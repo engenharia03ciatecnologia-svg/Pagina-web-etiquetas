@@ -31,7 +31,9 @@ Também aceita PNG/JPG; nesse caso informe a largura real em mm.
 
 **Montar pela logo**: monta a etiqueta no padrão ICV (71 × 43 mm) com a logo da marca.
 
-Os tamanhos de etiqueta na tela de geração (Original, 70% … 140%) partem do tamanho real de cada marca.
+Na tela de geração, ao escolher a marca, largura e altura já vêm com a medida real da etiqueta e podem ser ajustadas ali mesmo (com ou sem manter a proporção, e atalhos de 70% a 140%). Se a proporção ficar diferente da etiqueta real, o site avisa que ela vai sair esticada.
+
+Se a medida real de uma marca estiver errada, use **Corrigir medida real** (ou Editar na aba Modelos). Em modelos disponíveis para todos, o ajuste fica salvo só no navegador até ser levado para o repositório; **Restaurar original** desfaz.
 
 Modelos criados na página ficam salvos **só no navegador** de quem criou.
 

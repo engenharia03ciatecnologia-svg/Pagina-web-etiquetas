@@ -99,7 +99,13 @@ details{border-top:1px solid var(--line);padding-top:8px;display:grid}
 summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mut);min-height:36px;display:flex;align-items:center}
 details[open] summary{margin-bottom:12px}
 details .r2{margin-bottom:12px}
-#tambox{display:grid;gap:10px}
+.real{margin:0;font-size:14px;color:var(--mut);background:var(--field);border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.real b{color:var(--ink)}
+.real button{font:inherit;font-size:13px;font-weight:600;color:var(--blue2);background:none;border:0;text-decoration:underline;cursor:pointer;padding:4px 2px}
+.escs{display:flex;flex-wrap:wrap;gap:6px}
+.escs button{font:inherit;font-size:13px;font-weight:600;min-height:36px;padding:0 10px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--mut);cursor:pointer;font-variant-numeric:tabular-nums}
+.escs button[aria-pressed=true]{border-color:var(--blue);background:var(--blue);color:#fff}
+.escala.alerta{color:var(--err);font-weight:600}
 .escala{margin:0;font-size:13px;color:var(--mut)}
 .escala:empty{display:none}
 .chk{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;color:var(--ink);min-height:40px;cursor:pointer}
@@ -153,14 +159,13 @@ details .reset{margin-top:12px}
 </div>
 </fieldset>
 <fieldset><legend>Etiqueta</legend>
-<label>Tamanho da etiqueta<select id="tam" required><option value="" selected disabled>Escolha o tamanho…</option><option value="p100">Original (padrão)</option><option value="p70">Mini (70%)</option><option value="p80">Pequena (80%)</option><option value="p90">Compacta (90%)</option><option value="p110">Média (110%)</option><option value="p120">Grande (120%)</option><option value="p140">Extra grande (140%)</option><option value="pers">Personalizado…</option></select></label>
-<div id="tambox" hidden>
+<p class="real" id="real">Escolha a marca para carregar as medidas reais da etiqueta.</p>
 <div class="r2">
 <label>Largura <small>mm</small><input id="lw" inputmode="decimal" value="71"></label>
 <label>Altura <small>mm</small><input id="lh" inputmode="decimal" value="43"></label>
 </div>
-<label class="chk"><input type="checkbox" id="prop" checked> Manter proporção</label>
-</div>
+<label class="chk"><input type="checkbox" id="prop" checked> Manter proporção da etiqueta</label>
+<div class="escs" id="escs" role="group" aria-label="Tamanhos rápidos"></div>
 <p class="escala" id="escala"></p>
 </fieldset>
 <details>
@@ -273,6 +278,7 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
 
 <section class="card ed" id="editor" hidden>
 <h2 id="edtit">Novo modelo</h2>
+<p class="dica" id="edaviso" hidden></p>
 <label>Nome da marca<input id="enome" autocomplete="off" placeholder="Ex.: Amós, Coimma, Beckhauser"></label>
 <div class="seg" role="group" aria-label="Como montar o modelo">
 <button type="button" id="tpronta" aria-pressed="true">Etiqueta pronta</button>
@@ -300,6 +306,13 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
 </div>
 
 <div id="ctcampos" class="ctl" hidden>
+<div id="medreal" class="ctl">
+<div class="r2">
+<label>Largura real <small>mm</small><input id="mw" inputmode="decimal"></label>
+<label>Altura real <small>mm</small><input id="mh" inputmode="decimal"></label>
+</div>
+<p class="escala">Confira com a medida da cota do desenho. A prévia muda junto e a impressão usa essa medida.</p>
+</div>
 <div class="r2">
 <label>Cor do texto<input type="color" id="ecor" value="#222222"></label>
 <div class="sl sl2"><span>Tamanho do texto</span><input type="range" id="efonte" min="50" max="140" value="100"><output id="ofonte">100%</output></div>
@@ -349,8 +362,6 @@ const CAMPOS_ICV = {
 };
 const AREA_LOGO = { x: 4 / LW_ICV, y: 50 / LH_ICV, w: 114 / LW_ICV, h: 52 / LH_ICV };
 const FOLHAS = { A4: [210, 297, 'A4'], carta: [215.9, 279.4, 'Carta'], oficio: [216, 330, 'Ofício'], A5: [148, 210, 'A5'], A3: [297, 420, 'A3'] };
-const ESCALAS = { p100: 100, p70: 70, p80: 80, p90: 90, p110: 110, p120: 120, p140: 140 };
-const NOMES_ESC = { p100: 'Original', p70: 'Mini', p80: 'Pequena', p90: 'Compacta', p110: 'Média', p120: 'Grande', p140: 'Extra grande' };
 const PADRAO = { ori: 'retrato', fw: '210', fh: '297', mar: '8', esp: '3', dig: '0' };
 const OPC = ['ano', 'ori', 'fw', 'fh', 'mar', 'esp', 'lw', 'lh', 'dig'];
 const $ = id => document.getElementById(id);
@@ -389,7 +400,8 @@ const idb = {
 let fixos = [], meus = [];
 const cache = new Map();   // id -> { canvas, png }
 let base = null;
-const todos = () => [...fixos, ...meus];
+const ehFixo = id => fixos.some(f => f.id === id);
+const todos = () => [...fixos.filter(f => !meus.some(m => m.id === f.id)), ...meus];
 const dims = m => ({ wmm: m && m.wmm || ICV.wmm, hmm: m && m.hmm || ICV.hmm });
 const camposDe = m => (m && m.campos) || CAMPOS_ICV;
 
@@ -479,16 +491,28 @@ const modeloAtual = () => todos().find(x => x.id === $('modelo').value);
 function preencherSelect() {
   const sel = $('modelo'), v = sel.value;
   sel.querySelectorAll('option:not([disabled])').forEach(o => o.remove());
-  todos().forEach(m => { const o = document.createElement('option'); o.value = m.id; const d = dims(m); o.textContent = m.nome + ' · ' + mm(d.wmm) + ' × ' + mm(d.hmm) + ' mm' + (fixos.includes(m) ? '' : ' (neste navegador)'); sel.append(o); });
+  todos().forEach(m => { const o = document.createElement('option'); o.value = m.id; const d = dims(m); o.textContent = m.nome + ' · ' + mm(d.wmm) + ' × ' + mm(d.hmm) + ' mm' + (fixos.includes(m) ? '' : ehFixo(m.id) ? ' (ajustado neste navegador)' : ' (neste navegador)'); sel.append(o); });
   sel.value = todos().some(m => m.id === v) ? v : '';
   $('nmod').textContent = todos().length;
   rotularTamanhos();
 }
 function rotularTamanhos() {
-  const d = dims(modeloAtual());
-  for (const o of $('tam').options) {
-    if (ESCALAS[o.value]) o.textContent = NOMES_ESC[o.value] + ' · ' + mm(d.wmm * ESCALAS[o.value] / 100) + ' × ' + mm(d.hmm * ESCALAS[o.value] / 100) + ' mm' + (o.value === 'p100' ? ' (padrão)' : ' (' + ESCALAS[o.value] + '%)');
-  }
+  const m = modeloAtual(), d = dims(m), box = $('escs');
+  box.textContent = '';
+  if (!m) { $('real').textContent = 'Escolha a marca para carregar as medidas reais da etiqueta.'; return; }
+  $('real').textContent = '';
+  const b = document.createElement('b'); b.textContent = mm(d.wmm) + ' × ' + mm(d.hmm) + ' mm';
+  const sp = document.createElement('span'); sp.append('Medida real da etiqueta ' + m.nome + ': ', b);
+  const aj = document.createElement('button'); aj.type = 'button'; aj.textContent = 'Corrigir medida real';
+  aj.addEventListener('click', () => { aba('modelos'); abrirEditor(m); });
+  $('real').append(sp, aj);
+  [70, 80, 90, 100, 110, 120, 140].forEach(p => {
+    const bt = document.createElement('button'); bt.type = 'button'; bt.dataset.p = p;
+    bt.textContent = p === 100 ? 'Real (100%)' : p + '%';
+    bt.title = mm(d.wmm * p / 100) + ' × ' + mm(d.hmm * p / 100) + ' mm';
+    bt.addEventListener('click', () => { $('lw').value = mm(d.wmm * p / 100); $('lh').value = mm(d.hmm * p / 100); $('prop').checked = true; pagina = 0; atualizar(); });
+    box.append(bt);
+  });
 }
 
 function ler() {
@@ -497,9 +521,8 @@ function ler() {
     modelo: $('modelo').value, ano: $('ano').value.trim(), ini: num($('ini').value), qtd: num($('qtd').value),
     folha: $('folha').value, ori: $('ori').value, dig: +$('dig').value,
     esp: pf($('esp').value), mar: pf($('mar').value), fw: pf($('fw').value), fh: pf($('fh').value),
-    tam: $('tam').value, lwmm: pf($('lw').value), lhmm: pf($('lh').value)
+    lwmm: pf($('lw').value), lhmm: pf($('lh').value)
   };
-  if (ESCALAS[v.tam]) { v.lwmm = d.wmm * ESCALAS[v.tam] / 100; v.lhmm = d.hmm * ESCALAS[v.tam] / 100; }
   let erro = '', campo = '';
   if (!/^\d{4}$/.test(v.ano)) { erro = 'O ano precisa ter 4 dígitos.'; campo = 'ano'; }
   else if (isNaN(v.ini)) { erro = 'A série inicial precisa ser um número inteiro.'; campo = 'ini'; }
@@ -507,12 +530,12 @@ function ler() {
   else if (v.qtd > 5000) { erro = 'Gere no máximo 5000 etiquetas por vez.'; campo = 'qtd'; }
   else if (!(v.esp >= 2)) { erro = 'Deixe pelo menos 2 mm entre as etiquetas para o corte.'; campo = 'esp'; }
   else if (!(v.mar >= 0)) { erro = 'Margem inválida.'; campo = 'mar'; }
-  else if (v.tam === 'pers' && !(v.lwmm >= 15 && v.lwmm <= 400)) { erro = 'A largura da etiqueta precisa ficar entre 15 e 400 mm.'; campo = 'lw'; }
-  else if (v.tam === 'pers' && !(v.lhmm >= 10 && v.lhmm <= 400)) { erro = 'A altura da etiqueta precisa ficar entre 10 e 400 mm.'; campo = 'lh'; }
+  else if (!(v.lwmm >= 15 && v.lwmm <= 400)) { erro = 'A largura da etiqueta precisa ficar entre 15 e 400 mm.'; campo = 'lw'; }
+  else if (!(v.lhmm >= 10 && v.lhmm <= 400)) { erro = 'A altura da etiqueta precisa ficar entre 10 e 400 mm.'; campo = 'lh'; }
   else if (v.folha === 'pers' && !(v.fw >= 50 && v.fw <= 1500)) { erro = 'A largura da folha precisa ficar entre 50 e 1500 mm.'; campo = 'fw'; }
   else if (v.folha === 'pers' && !(v.fh >= 50 && v.fh <= 1500)) { erro = 'A altura da folha precisa ficar entre 50 e 1500 mm.'; campo = 'fh'; }
   ['ano', 'ini', 'qtd', 'esp', 'mar', 'lw', 'lh', 'fw', 'fh'].forEach(k => $(k).setAttribute('aria-invalid', k === campo));
-  const falta = [!v.modelo && 'a marca', !v.folha && 'a folha', !v.tam && 'o tamanho da etiqueta'].filter(Boolean);
+  const falta = [!v.modelo && 'a marca', !v.folha && 'a folha'].filter(Boolean);
   v.pend = erro ? '' : falta.length ? 'Escolha ' + (falta.length > 1 ? falta.slice(0, -1).join(', ') + ' e ' + falta.at(-1) : falta[0]) + ' para liberar a impressão.' : '';
   v.lw = v.lwmm * MM; v.lh = v.lhmm * MM; v.base = d;
   return { v, erro, m };
@@ -534,11 +557,15 @@ const pos = (L, k) => [L.x0 + (k % L.cols) * (L.lw + L.g), L.y0 + Math.floor(k /
 function atualizar() {
   const { v, erro, m } = ler(), msg = $('msg'), r = $('resumo');
   $('persbox').hidden = v.folha !== 'pers';
-  $('tambox').hidden = v.tam !== 'pers';
   $('ori').disabled = v.folha === 'etiqueta';
   $('btn').setAttribute('aria-disabled', !!(erro || v.pend));
   const px = Math.round(v.lwmm / v.base.wmm * 100), py = Math.round(v.lhmm / v.base.hmm * 100);
-  $('escala').textContent = !v.tam || isNaN(px) || isNaN(py) ? '' : mm(v.lwmm) + ' × ' + mm(v.lhmm) + ' mm · ' + (px === py ? px + '% do original' : px + '% × ' + py + '% do original (distorcida)');
+  const dist = m && !isNaN(px) && !isNaN(py) && Math.abs(v.lwmm / v.lhmm - v.base.wmm / v.base.hmm) / (v.base.wmm / v.base.hmm) > .01;
+  $('escala').className = 'escala' + (dist ? ' alerta' : '');
+  $('escala').textContent = !m || isNaN(px) || isNaN(py) ? '' : dist
+    ? 'Atenção: a proporção ficou diferente da etiqueta real (' + px + '% na largura, ' + py + '% na altura). A etiqueta vai sair esticada.'
+    : px === 100 ? 'Tamanho real da etiqueta.' : px + '% do tamanho real.';
+  for (const bt of $('escs').children) bt.setAttribute('aria-pressed', !dist && Math.abs(+bt.dataset.p - v.lwmm / v.base.wmm * 100) < .6);
   $('chipM').textContent = m ? 'Marca: ' + m.nome : 'Todas as marcas';
   const L = erro || v.pend ? null : layout(v);
   const s = {}; OPC.forEach(k => s[k] = $(k).value); s.prop = $('prop').checked; store.set('etq-icv', s);
@@ -594,8 +621,8 @@ function desenharFolha() {
   if (!A) {
     ctx.fillStyle = '#6a7a96'; ctx.textAlign = 'center';
     ctx.font = '600 ' + Math.round(W / 34) + 'px Inter, system-ui, sans-serif';
-    ctx.fillText('Escolha a marca, a folha e o tamanho', W / 2, cv.height / 2 - W / 40);
-    ctx.fillText('da etiqueta para ver a prévia', W / 2, cv.height / 2 + W / 40);
+    ctx.fillText('Escolha a marca e a folha', W / 2, cv.height / 2 - W / 40);
+    ctx.fillText('para ver a prévia', W / 2, cv.height / 2 + W / 40);
     ctx.textAlign = 'start'; return;
   }
   const ini = pagina * A.porPag, fim = Math.min(A.v.qtd, ini + A.porPag);
@@ -636,7 +663,7 @@ async function gerar(e) {
   e.preventDefault(); atualizar();
   const msg = $('msg');
   if (!A) {
-    const f = ['modelo', 'folha', 'tam'].find(k => !$(k).value); if (f) $(f).focus();
+    const f = ['modelo', 'folha'].find(k => !$(k).value); if (f) $(f).focus();
     if ($('resumo').textContent.startsWith('Escolha')) { msg.className = 'msg err'; msg.textContent = $('resumo').textContent; }
     return;
   }
@@ -693,13 +720,13 @@ function listarModelos() {
     const cv = document.createElement('canvas'); cv.width = 420; cv.height = Math.round(420 * d.hmm / d.wmm);
     const h3 = document.createElement('h3'); h3.textContent = m.nome;
     const tp = document.createElement('span'); tp.className = 'tp';
-    tp.textContent = mm(d.wmm) + ' × ' + mm(d.hmm) + ' mm · ' + (fixos.includes(m) ? 'disponível para todos' : 'salvo neste navegador');
+    tp.textContent = mm(d.wmm) + ' × ' + mm(d.hmm) + ' mm · ' + (fixos.includes(m) ? 'disponível para todos' : ehFixo(m.id) ? 'ajustado neste navegador' : 'salvo neste navegador');
     const row = document.createElement('div'); row.className = 'row';
     const bt = (txt, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; if (cls) b.className = cls; b.addEventListener('click', fn); row.append(b); };
     bt('Usar', 'usar', () => { $('modelo').value = m.id; trocouModelo(); aba('gerar'); });
-    if (!fixos.includes(m)) bt('Editar', '', () => abrirEditor(m));
+    bt('Editar', '', () => abrirEditor(m));
     bt('Exportar', '', () => exportar(m));
-    if (!fixos.includes(m)) bt('Excluir', 'x', () => excluirModelo(m));
+    if (!fixos.includes(m)) bt(ehFixo(m.id) ? 'Restaurar original' : 'Excluir', 'x', () => excluirModelo(m));
     li.append(cv, h3, tp, row); ul.append(li);
     modeloPronto(m.id).then(r => {
       const W = cv.width / (d.wmm * MM);
@@ -719,15 +746,15 @@ let excluirPendente = null;
 async function excluirModelo(m) {
   if (excluirPendente !== m.id) {
     excluirPendente = m.id; $('mmsg').className = 'msg err';
-    $('mmsg').textContent = 'Clique em Excluir de novo para apagar o modelo "' + m.nome + '".';
+    $('mmsg').textContent = ehFixo(m.id) ? 'Clique em Restaurar original de novo para desfazer os ajustes de "' + m.nome + '".' : 'Clique em Excluir de novo para apagar o modelo "' + m.nome + '".';
     setTimeout(() => { if (excluirPendente === m.id) { excluirPendente = null; $('mmsg').textContent = ''; } }, 5000);
     return;
   }
   excluirPendente = null;
   try { await idb.apagar(m.id); } catch (e) {}
   meus = meus.filter(x => x.id !== m.id); cache.delete(m.id);
-  preencherSelect(); listarModelos(); atualizar();
-  $('mmsg').className = 'msg'; $('mmsg').textContent = 'Modelo "' + m.nome + '" excluído.';
+  preencherSelect(); listarModelos(); if ($('modelo').value === m.id || !$('modelo').value) trocouModelo(); else atualizar();
+  $('mmsg').className = 'msg'; $('mmsg').textContent = ehFixo(m.id) ? 'Modelo "' + m.nome + '" voltou ao original.' : 'Modelo "' + m.nome + '" excluído.';
 }
 async function guardar(m) {
   try { await idb.por(m); } catch (e) { $('mmsg').className = 'msg err'; $('mmsg').textContent = 'Não foi possível salvar o modelo neste navegador.'; return false; }
@@ -765,6 +792,9 @@ function abrirEditor(m) {
   $('elimpar').checked = ed.limpar !== false; $('ebranco').checked = false; $('emsg').textContent = '';
   $('ecor').value = ed.cor || '#222222'; $('efonte').value = ed.fonte || 100; $('ofonte').textContent = (ed.fonte || 100) + '%';
   definirTipo(ed.tipo, true);
+  $('mw').value = ed.wmm ? mm(ed.wmm) : ''; $('mh').value = ed.hmm ? mm(ed.hmm) : '';
+  $('edaviso').hidden = !(m && ehFixo(m.id));
+  $('edaviso').textContent = 'Este modelo é usado por todos. Os ajustes ficam salvos só neste navegador; para valer para todos, exporte e atualize o repositório.';
   if (ed.src) carregarImg(ed.src).then(i => { fonteImg = i; modo = ed.tipo === 'logo' ? 'logo' : 'campos'; painel(); });
   $('editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -788,7 +818,7 @@ function painel() {
   $('p1').toggleAttribute('aria-current', modo === 'recorte'); $('p2').toggleAttribute('aria-current', modo === 'campos');
   if (modo === 'recorte') $('p1').setAttribute('aria-current', 'step'); if (modo === 'campos') $('p2').setAttribute('aria-current', 'step');
   $('ctrecorte').hidden = modo !== 'recorte'; $('ctcampos').hidden = !(modo === 'campos' || (modo === 'logo' && fonteImg)); $('ctlogo').hidden = modo !== 'logo' || !fonteImg;
-  $('elimpar').closest('label').hidden = t === 'logo'; $('edetcx').hidden = t === 'logo'; $('erecorte').hidden = t === 'logo' || !pagina0;
+  $('elimpar').closest('label').hidden = t === 'logo'; $('medreal').hidden = t === 'logo'; $('edetcx').hidden = t === 'logo'; $('erecorte').hidden = t === 'logo' || !pagina0;
   $('esalvar').disabled = false;
   $('dica').textContent = {
     vazio: t === 'logo' ? 'A etiqueta será montada no padrão ICV (71 × 43 mm) com a logo da marca.' : 'Envie o PDF da etiqueta. Pode ser a folha inteira com as cotas: o site acha a etiqueta e mede o tamanho real.',
@@ -1007,6 +1037,7 @@ $('cok').addEventListener('click', async () => {
     }
     limparCotas(ctx, c.width, c.height);
     ed.wmm = Math.round(w * 10) / 10; ed.hmm = Math.round(h * 10) / 10;
+    $('mw').value = mm(ed.wmm); $('mh').value = mm(ed.hmm);
     ed.src = c.toDataURL('image/jpeg', .93);
     fonteImg = await carregarImg(ed.src);
     detectarCampos(c);
@@ -1104,6 +1135,11 @@ $('edetcx').addEventListener('click', () => {
   ed.esc = +$('eesc').value; ed.dx = +$('edx').value; ed.dy = +$('edy').value;
   $('oesc').textContent = ed.esc + '%'; $('odx').textContent = ed.dx; $('ody').textContent = ed.dy; edDesenhar();
 }));
+['mw', 'mh'].forEach(k => $(k).addEventListener('input', () => {
+  const w = pf($('mw').value), h = pf($('mh').value);
+  if (w >= 10 && w <= 400 && h >= 8 && h <= 400) { ed.wmm = w; ed.hmm = h; $(k).setAttribute('aria-invalid', false); edDesenhar(); }
+  else $(k).setAttribute('aria-invalid', true);
+}));
 $('efonte').addEventListener('input', () => { $('ofonte').textContent = $('efonte').value + '%'; edDesenhar(); });
 ['ecor', 'ebranco', 'elimpar', 'eguias'].forEach(k => $(k).addEventListener(k === 'ecor' ? 'input' : 'change', edDesenhar));
 $('ecentro').addEventListener('click', () => { $('edx').value = 0; $('edy').value = 0; $('eesc').value = 100; $('eesc').dispatchEvent(new Event('input')); });
@@ -1171,6 +1207,11 @@ $('esalvar').addEventListener('click', async () => {
   if (!nome) { em.className = 'msg err'; em.textContent = 'Dê um nome para o modelo (a marca).'; $('enome').focus(); return; }
   if (modo === 'recorte') { em.className = 'msg err'; em.textContent = 'Clique em "Usar este recorte" antes de salvar.'; return; }
   if (!ed.src || !fonteImg) { em.className = 'msg err'; em.textContent = ed.tipo === 'logo' ? 'Envie a logo da marca.' : 'Envie a etiqueta da marca.'; return; }
+  if (ed.tipo === 'pronta') {
+    const w = pf($('mw').value), h = pf($('mh').value);
+    if (!(w >= 10 && w <= 400 && h >= 8 && h <= 400)) { em.className = 'msg err'; em.textContent = 'Confira a largura e a altura reais da etiqueta (em mm).'; $('mw').focus(); return; }
+    ed.wmm = Math.round(w * 10) / 10; ed.hmm = Math.round(h * 10) / 10;
+  }
   if (todos().some(m => m.nome.toLowerCase() === nome.toLowerCase() && m.id !== ed.id)) { em.className = 'msg err'; em.textContent = 'Já existe um modelo com esse nome.'; return; }
   let src = ed.src;
   if (ed.tipo === 'logo' && $('ebranco').checked) src = edLogoFonte().toDataURL('image/png');
@@ -1192,14 +1233,13 @@ function trocouModelo() {
 $('f').addEventListener('submit', gerar);
 $('modelo').addEventListener('change', trocouModelo);
 ['ini', 'qtd'].forEach(k => $(k).addEventListener('input', () => { pagina = 0; atualizar(); }));
-['folha', 'tam'].forEach(k => $(k).addEventListener('change', () => { pagina = 0; atualizar(); }));
+['folha'].forEach(k => $(k).addEventListener('change', () => { pagina = 0; atualizar(); }));
 OPC.forEach(k => $(k).addEventListener('input', () => { pagina = 0; atualizar(); }));
 const proporcao = () => { const d = dims(modeloAtual()); return d.hmm / d.wmm; };
 $('lw').addEventListener('input', () => { const w = pf($('lw').value); if ($('prop').checked && w > 0) { $('lh').value = mm(w * proporcao()); atualizar(); } });
 $('lh').addEventListener('input', () => { const h = pf($('lh').value); if ($('prop').checked && h > 0) { $('lw').value = mm(h / proporcao()); atualizar(); } });
 $('prop').addEventListener('change', () => { if ($('prop').checked) { const w = pf($('lw').value); if (w > 0) $('lh').value = mm(w * proporcao()); } atualizar(); });
 $('reset').addEventListener('click', () => { Object.entries(PADRAO).forEach(([k, val]) => $(k).value = val); const d = dims(modeloAtual()); $('lw').value = mm(d.wmm); $('lh').value = mm(d.hmm); $('prop').checked = true; pagina = 0; atualizar(); });
-$('tam').addEventListener('change', () => { if ($('tam').value === 'pers') $('lw').focus(); });
 $('folha').addEventListener('change', () => { if ($('folha').value === 'pers') $('fw').focus(); });
 $('nextbtn').addEventListener('click', () => { $('ini').value = $('nextbtn').dataset.n; pagina = 0; atualizar(); $('qtd').focus(); });
 $('prev').addEventListener('click', () => { if (pagina > 0) { pagina--; desenharFolha(); } });
