@@ -9,23 +9,24 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: ferramenta de fábrica da Sigmacia, direta, confiável, azul e branco
-   IDEA: a folha de etiquetas saindo da impressora, com a linha de corte rosa tracejada
+   IDEA: a folha de etiquetas saindo da impressora, com a linha de corte
    PICTURE: a etiqueta real, grande e ao vivo no topo, recortada por uma linha tracejada com tesoura
    COLOUR and TYPE: azul Sigmacia #1559B0 e branco, azul-marinho de apoio, rosa só na linha de corte; Montserrat + Inter
-   LAYOUT: faixa azul com título e etiqueta; abaixo formulário à esquerda e folha à direita; empilha no celular */
+   LAYOUT: faixa azul com título e etiqueta; abas Gerar / Modelos; formulário à esquerda e prévia à direita */
 :root{color-scheme:light dark;--bg:light-dark(#f3f7fc,#07142b);--card:light-dark(#fff,#0e2142);--ink:light-dark(#0e1f3d,#eaf2ff);--mut:light-dark(#52627f,#9fb3d3);--line:light-dark(#d7e2f0,#1d3863);--blue:#1559b0;--blue2:light-dark(#1559b0,#7fb6ff);--deep:#0b2552;--sky:#3aa3d0;--pink:#e6007e;--err:light-dark(#c62828,#ff7a7a);--field:light-dark(#f6f9fd,#0a1a36)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-family:Montserrat,Inter,sans-serif;margin:0;text-wrap:balance}
+h1,h2,h3{font-family:Montserrat,Inter,sans-serif;margin:0;text-wrap:balance}
 .inner{max-width:1200px;margin:0 auto;padding-inline:max(4vw,16px)}
+[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-.top{background:#fff;color:#151738;position:relative}
+.top{background:#fff;color:#0e1f3d;position:relative}
 .top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:repeating-linear-gradient(90deg,var(--blue) 0 14px,transparent 14px 22px)}
 .top .inner{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:76px;padding-block:12px}
 .top img{height:40px;width:auto;display:block}
@@ -39,12 +40,12 @@ h1,h2{font-family:Montserrat,Inter,sans-serif;margin:0;text-wrap:balance}
 
 <style>
 .hero{background:radial-gradient(120% 140% at 85% 20%,#2a7fe0 0%,var(--blue) 45%,var(--deep) 100%);color:#fff;overflow:hidden}
-.hero .inner{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,5vw,64px);align-items:center;padding-block:clamp(32px,5vw,64px)}
+.hero .inner{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,5vw,64px);align-items:center;padding-block:clamp(32px,5vw,60px)}
 .hero h1{font-size:clamp(30px,4.2vw,48px);line-height:1.05;font-weight:800}
 .hero p{margin:14px 0 0;color:#dcebff;font-size:17px;max-width:46ch}
 .hero .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
 .hero .chips span{font-size:13px;font-weight:600;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:6px 12px;white-space:nowrap}
-.stage{position:relative;padding:22px}
+.stage{position:relative;padding:22px;margin:0}
 .stage .cut{position:absolute;inset:0;border:2px dashed rgba(255,255,255,.55);border-radius:22px}
 .stage .sc{position:absolute;top:-13px;left:34px;width:26px;height:26px;background:var(--blue);padding:2px;border-radius:50%}
 .stage canvas{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 2px 0 rgba(0,0,0,.08),0 30px 60px -20px rgba(3,16,40,.7);transform:rotate(-1.2deg);transition:transform .4s}
@@ -55,81 +56,88 @@ h1,h2{font-family:Montserrat,Inter,sans-serif;margin:0;text-wrap:balance}
 <section class="hero"><div class="inner">
 <div>
 <h1>Etiquetas de número de série</h1>
-<p>Indicador de Peso ICV · TraceOX. Escolha o ano e a numeração: o PDF sai pronto para imprimir e recortar, com a linha de corte em cada etiqueta.</p>
-<div class="chips"><span id="chipT">71 × 43 mm</span><span>Numeração sequencial</span><span id="chipF">12 por folha A4</span></div>
+<p>Indicador de Peso ICV. Escolha a marca, o ano e a numeração: o PDF sai pronto para imprimir e recortar, com a linha de corte em cada etiqueta.</p>
+<div class="chips"><span id="chipM">Todas as marcas</span><span id="chipT">71 × 43 mm</span><span>Numeração sequencial</span><span id="chipF">12 por folha A4</span></div>
 </div>
-<figure class="stage" style="margin:0">
+<figure class="stage">
 <div class="cut"></div>
 <svg class="sc" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1 20 20M8.1 15.9 20 4"/></svg>
 <canvas id="big" width="1000" height="606" aria-label="Prévia da primeira etiqueta"></canvas>
-<figcaption id="bigcap">Primeira etiqueta</figcaption>
+<figcaption id="bigcap">Prévia</figcaption>
 </figure>
 </div></section>
 
 <style>
+.tabs{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.tabs .inner{display:flex;gap:4px;overflow-x:auto}
+.tab{font:inherit;font-family:Montserrat,Inter,sans-serif;font-weight:700;font-size:15px;color:var(--mut);background:none;border:0;border-bottom:3px solid transparent;padding:16px 18px 13px;min-height:52px;cursor:pointer;white-space:nowrap;display:flex;gap:8px;align-items:center}
+.tab[aria-selected=true]{color:var(--blue2);border-bottom-color:var(--blue)}
+.tab .n{font-family:Inter,sans-serif;font-size:12px;background:var(--field);border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--mut)}
+</style>
+<nav class="tabs" aria-label="Seções"><div class="inner" role="tablist">
+<button class="tab" role="tab" id="tab-gerar" aria-controls="gerar" aria-selected="true">Gerar etiquetas</button>
+<button class="tab" role="tab" id="tab-modelos" aria-controls="modelos" aria-selected="false">Modelos das marcas <span class="n" id="nmod">1</span></button>
+</div></nav>
+
+<style>
 .main{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:clamp(20px,3.5vw,44px);align-items:start;padding-block:clamp(28px,4vw,52px)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,2.4vw,26px)}
-.card h2{font-size:20px;color:var(--blue2);margin-bottom:16px}
 form{display:grid;gap:16px}
 label{display:grid;gap:6px;font-weight:600;font-size:14px}
 label small{font-weight:400;color:var(--mut);font-size:13px}
 input,select{font:inherit;font-size:16px;font-variant-numeric:tabular-nums;padding:10px 12px;min-height:46px;border-radius:10px;border:1.5px solid var(--line);background:var(--field);color:var(--ink);width:100%}
-input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
-input[aria-invalid=true]{border-color:var(--err)}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+input[aria-invalid=true],select[aria-invalid=true]{border-color:var(--err)}
+select:invalid{color:var(--mut)}
 .r2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.next{justify-self:start;font:inherit;font-size:14px;font-weight:600;color:var(--blue2);background:transparent;border:1.5px dashed var(--blue2);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
-.next[hidden]{display:none}
-details{border-top:1px solid var(--line);padding-top:8px}
-summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mut);min-height:36px;display:flex;align-items:center}
-details[open] summary{margin-bottom:12px}
-details .r2{margin-bottom:12px}
-details{display:grid;gap:0}
-details .reset{justify-self:start;margin-top:12px}
 fieldset{border:0;margin:0;padding:0;display:grid;gap:12px}
 fieldset+fieldset{padding-top:6px}
 legend{font-family:Montserrat,Inter,sans-serif;font-weight:700;font-size:16px;color:var(--blue2);padding:0 0 8px;margin-bottom:4px;width:100%;border-bottom:1px solid var(--line)}
+.next,.lnk{justify-self:start;font:inherit;font-size:14px;font-weight:600;color:var(--blue2);background:transparent;border:1.5px dashed var(--blue2);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+.lnk{border:0;padding:4px 2px;min-height:32px;text-decoration:underline;border-radius:4px}
+details{border-top:1px solid var(--line);padding-top:8px;display:grid}
+summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mut);min-height:36px;display:flex;align-items:center}
+details[open] summary{margin-bottom:12px}
+details .r2{margin-bottom:12px}
 #tambox{display:grid;gap:10px}
 .escala{margin:0;font-size:13px;color:var(--mut)}
 .escala:empty{display:none}
-select:invalid,select.pend{color:var(--mut)}
-.go[aria-disabled=true]{background:light-dark(#9db6d8,#2a4670);box-shadow:none;cursor:not-allowed}
-.grp{margin:4px 0 8px;font-family:Montserrat,Inter,sans-serif;font-weight:700;font-size:13px;color:var(--blue2);letter-spacing:.01em}
-.grp:not(:first-of-type){padding-top:10px;border-top:1px dashed var(--line)}
-.tam{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;font-size:13px;color:var(--mut)}
 .chk{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;color:var(--ink);min-height:40px;cursor:pointer}
 .chk input{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--blue)}
-.reset{font:inherit;font-size:13px;font-weight:600;color:var(--blue2);background:transparent;border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer}
-[hidden]{display:none!important}
+.reset{justify-self:start;font:inherit;font-size:13px;font-weight:600;color:var(--blue2);background:transparent;border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer}
+details .reset{margin-top:12px}
 .resumo{font-size:14px;color:var(--mut);margin:0;background:var(--field);border-radius:10px;padding:10px 12px;border-left:4px solid var(--blue)}
 .resumo b{color:var(--ink)}
-.go{font:inherit;font-family:Montserrat,Inter,sans-serif;font-weight:700;font-size:17px;min-height:54px;border:0;border-radius:12px;background:var(--blue);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 10px 24px -12px rgba(21,89,176,.8)}
+.go{font:inherit;font-family:Montserrat,Inter,sans-serif;font-weight:700;font-size:17px;min-height:54px;border:0;border-radius:12px;background:var(--blue);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 10px 24px -12px rgba(21,89,176,.8);padding:0 18px}
 .go:hover{background:#0f4a96}
+.go[aria-disabled=true]{background:light-dark(#9db6d8,#2a4670);box-shadow:none;cursor:not-allowed}
 .go:disabled{opacity:.6;cursor:wait}
 .msg{font-size:14px;margin:0;min-height:1.4em}
 .msg.err{color:var(--err)}.msg.ok{color:light-dark(#137a3a,#5fd98b)}
 .aviso{font-size:13px;color:var(--mut);margin:0}
 .hist{margin-top:20px}
-.hist h2{font-size:16px;margin-bottom:4px}
+.hist h2{font-size:16px;margin-bottom:4px;color:var(--blue2)}
 .hist p.sub{font-size:13px;color:var(--mut);margin:0 0 10px}
 .hist ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .hist li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 10px;font-size:14px;padding:8px 8px 8px 12px;border-radius:10px;background:var(--field)}
 .hist li div{display:flex;flex-wrap:wrap;gap:0 10px;justify-content:space-between}
-.hist .del{grid-row:1;grid-column:2;width:40px;height:40px;border-radius:9px;border:1.5px solid transparent;background:transparent;color:var(--mut);cursor:pointer;display:grid;place-items:center}
-.hist .del:hover{border-color:var(--line);color:var(--err)}
-.hist .undo{font-size:13px;color:var(--mut);margin:10px 0 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.hist .undo button{font:inherit;font-weight:600;color:var(--blue2);background:none;border:0;padding:6px 4px;cursor:pointer;text-decoration:underline}
 .hist li b{font-variant-numeric:tabular-nums}
-.hist li span{color:var(--mut);white-space:nowrap}
+.hist li span{color:var(--mut)}
+.del{width:40px;height:40px;border-radius:9px;border:1.5px solid transparent;background:transparent;color:var(--mut);cursor:pointer;display:grid;place-items:center}
+.del:hover{border-color:var(--line);color:var(--err)}
 .hist .vazio{font-size:14px;color:var(--mut)}
+.undo{font-size:13px;color:var(--mut);margin:10px 0 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.undo button{font:inherit;font-weight:600;color:var(--blue2);background:none;border:0;padding:6px 4px;cursor:pointer;text-decoration:underline}
 @media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
 </style>
-<main class="inner main">
+<main class="inner main" id="gerar" role="tabpanel" aria-labelledby="tab-gerar">
 <div>
 <section class="card">
 <form id="f" novalidate>
 <fieldset><legend>Lote</legend>
-<label>Ano de fabricação
-<input id="ano" inputmode="numeric" maxlength="4" value="2026" autocomplete="off"></label>
+<label>Marca (modelo da etiqueta)<select id="modelo" required><option value="" selected disabled>Escolha a marca…</option></select></label>
+<button type="button" class="lnk" id="irModelos">Cadastrar modelo de outra marca</button>
+<label>Ano de fabricação<input id="ano" inputmode="numeric" maxlength="4" value="2026" autocomplete="off"></label>
 <div class="r2">
 <label>Série inicial<input id="ini" inputmode="numeric" value="1" autocomplete="off"></label>
 <label>Quantidade<input id="qtd" inputmode="numeric" value="12" autocomplete="off"></label>
@@ -151,7 +159,7 @@ select:invalid,select.pend{color:var(--mut)}
 <label>Largura <small>mm</small><input id="lw" inputmode="decimal" value="71"></label>
 <label>Altura <small>mm</small><input id="lh" inputmode="decimal" value="43"></label>
 </div>
-<div class="tam"><label class="chk"><input type="checkbox" id="prop" checked> Manter proporção</label></div>
+<label class="chk"><input type="checkbox" id="prop" checked> Manter proporção</label>
 </div>
 <p class="escala" id="escala"></p>
 </fieldset>
@@ -179,7 +187,7 @@ select:invalid,select.pend{color:var(--mut)}
 </div>
 
 <style>
-.sheet{position:sticky;top:20px}
+.sheet{position:sticky;top:72px}
 .sheet-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .sheet-head h2{font-size:18px;color:var(--blue2)}
 .pager{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}
@@ -200,57 +208,188 @@ select:invalid,select.pend{color:var(--mut)}
 </main>
 
 <style>
+.mods{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,3.5vw,44px);align-items:start;padding-block:clamp(28px,4vw,52px)}
+.mods h2{font-size:20px;color:var(--blue2)}
+.mods .lead{color:var(--mut);margin:6px 0 16px;font-size:15px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.btn2{font:inherit;font-weight:600;font-size:14px;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--blue2);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn2.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.mlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.mcard{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:10px}
+.mcard.sel{border-color:var(--blue);box-shadow:0 0 0 3px light-dark(rgba(21,89,176,.15),rgba(127,182,255,.2))}
+.mcard canvas{width:100%;height:auto;border-radius:8px;background:#fff;box-shadow:0 1px 3px rgba(11,37,82,.15)}
+.mcard h3{font-size:15px;overflow-wrap:anywhere}
+.mcard .tp{font-size:12px;color:var(--mut)}
+.mcard .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mcard .row button{font:inherit;font-size:13px;font-weight:600;min-height:36px;padding:0 10px;border-radius:8px;border:1.5px solid var(--line);background:transparent;color:var(--blue2);cursor:pointer}
+.mcard .row button.usar{background:var(--blue);border-color:var(--blue);color:#fff}
+.mcard .row button.x{color:var(--err)}
+.nota{font-size:13px;color:var(--mut);margin:16px 0 0}
+.ed{position:sticky;top:72px;display:grid;gap:16px}
+.ed h2 small{display:block;font-family:Inter,sans-serif;font-weight:400;font-size:14px;color:var(--mut);margin-top:4px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--line);border-radius:12px;padding:4px;gap:4px;background:var(--field)}
+.seg button{font:inherit;font-size:14px;font-weight:600;min-height:44px;border:0;border-radius:9px;background:transparent;color:var(--mut);cursor:pointer;padding:6px 8px}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--blue2);box-shadow:0 1px 3px rgba(11,37,82,.18)}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:18px;text-align:center;font-size:14px;color:var(--mut);cursor:pointer;display:grid;gap:6px;justify-items:center;background:var(--field)}
+.drop.on{border-color:var(--blue);background:light-dark(#eaf2fd,#0d2a52)}
+.drop b{color:var(--blue2);font-size:15px}
+.drop input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.edprev{background:light-dark(#e2eaf5,#051022);border-radius:14px;padding:clamp(10px,2vw,20px)}
+.edprev canvas{display:block;width:100%;height:auto;border-radius:10px;background:#fff;box-shadow:0 10px 30px -14px rgba(11,37,82,.5);touch-action:none;cursor:grab}
+.edprev canvas.drag{cursor:grabbing}
+.guia{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);margin-top:10px}
+.guia i{display:inline-block;width:16px;height:10px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.sl{display:grid;grid-template-columns:auto minmax(0,1fr) 3.5em;align-items:center;gap:10px;font-size:14px;font-weight:600}
+.sl input[type=range]{min-height:32px;padding:0;accent-color:var(--blue);background:none;border:0}
+.sl output{font-variant-numeric:tabular-nums;color:var(--mut);text-align:right;font-weight:500}
+.edbtns{display:flex;flex-wrap:wrap;gap:10px}
+.mods:has(#editor[hidden]){grid-template-columns:minmax(0,1fr)}
+@media(max-width:860px){.mods{grid-template-columns:minmax(0,1fr)}.ed{position:static}}
+</style>
+<main class="inner mods" id="modelos" role="tabpanel" aria-labelledby="tab-modelos" hidden>
+<section>
+<h2>Modelos das marcas</h2>
+<p class="lead">Cada marca tem a sua etiqueta. Cadastre pela logo da marca (o site monta a etiqueta no padrão ICV) ou envie a etiqueta pronta.</p>
+<div class="acts">
+<button type="button" class="btn2 pri" id="novo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Novo modelo</button>
+<button type="button" class="btn2" id="importar">Importar modelo (.json)</button>
+<input type="file" id="impfile" accept=".json,application/json" hidden>
+</div>
+<ul class="mlist" id="mlist"></ul>
+<p class="nota">Modelos novos ficam salvos neste navegador. Para liberar uma marca para todos, use <b>Exportar</b> e coloque o arquivo no repositório (veja o README).</p>
+<p class="msg" id="mmsg" role="status"></p>
+</section>
+
+<section class="card ed" id="editor" hidden>
+<h2 id="edtit">Novo modelo<small>Envie a logo e ajuste na prévia. As guias mostram onde ficam a logo, o ano e o número.</small></h2>
+<label>Nome da marca<input id="enome" autocomplete="off" placeholder="Ex.: Coimma, Valfran, Beckhauser"></label>
+<div class="seg" role="group" aria-label="Como montar o modelo">
+<button type="button" id="tlogo" aria-pressed="true">A partir da logo</button>
+<button type="button" id="tpronta" aria-pressed="false">Etiqueta pronta</button>
+</div>
+<label class="drop" id="drop">
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+<b id="droptit">Enviar logo da marca</b>
+<span id="dropsub">PNG, JPG ou SVG · arraste aqui ou clique</span>
+<input type="file" id="efile" accept="image/png,image/jpeg,image/svg+xml,image/webp">
+</label>
+<div class="edprev"><canvas id="ecv" width="1000" height="606" aria-label="Prévia do modelo com guias"></canvas>
+<div class="guia"><span><i style="border:2px dashed #1559b0"></i>Área da logo</span><span><i style="background:rgba(58,163,208,.35);border:1.5px solid #3aa3d0"></i>Ano e número (preenchidos na impressão)</span></div></div>
+<div id="ctlogo">
+<div class="sl"><span>Tamanho</span><input type="range" id="eesc" min="30" max="160" value="100"><output id="oesc">100%</output></div>
+<div class="sl"><span>Horizontal</span><input type="range" id="edx" min="-50" max="50" value="0"><output id="odx">0</output></div>
+<div class="sl"><span>Vertical</span><input type="range" id="edy" min="-50" max="50" value="0"><output id="ody">0</output></div>
+<label class="chk"><input type="checkbox" id="ebranco"> Tirar o fundo branco da logo</label>
+<button type="button" class="reset" id="ecentro">Centralizar logo</button>
+</div>
+<div id="ctpronta" hidden>
+<label class="chk"><input type="checkbox" id="elimpar" checked> Apagar o que já estiver escrito nas caixas de ano e número</label>
+<p class="escala" id="easp"></p>
+</div>
+<label class="chk"><input type="checkbox" id="eguias" checked> Mostrar guias na prévia</label>
+<div class="edbtns"><button type="button" class="go" id="esalvar">Salvar modelo</button><button type="button" class="btn2" id="ecancel">Cancelar</button></div>
+<p class="msg" id="emsg" role="status"></p>
+</section>
+</main>
+
+<style>
 .foot{background:var(--deep);color:#cfdff5;font-size:14px}
 .foot .inner{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;padding-block:22px}
 .foot .plate{background:#fff;border-radius:12px;padding:8px 14px;display:flex}
-.foot .plate img{height:44px;width:auto}
+.foot .plate img{height:30px;width:auto}
 .foot p{margin:0}
 .foot a{color:#fff;font-weight:600}
 </style>
 <footer class="foot"><div class="inner">
-<div class="plate"><img src="assets/logo_traceox.png" alt="TraceOX" width="721" height="316"></div>
+<div class="plate"><img src="assets/logo_sigmacia.png" alt="Sigmacia" width="426" height="89"></div>
 <p>Cia Tecnologia de Eletrônica LTDA · Rolândia – PR · <a href="https://sigmacia.com.br">sigmacia.com.br</a></p>
 </div></footer>
 
 <script src="vendor/jspdf-2.5.1.umd.min.js"></script>
 <script>
 {
-const AVULSO = true;
+/* ---------- constantes da etiqueta (em pontos PDF, origem no canto superior esquerdo) ---------- */
 const MM = 72 / 25.4;
 const LW = 201.2598, LH = 121.8898, LWmm = 71, LHmm = 43;
+const PXW = 1678, PXH = 1016, K = PXW / LW;          // resolução do modelo (600 dpi)
 const FS = 12.13366, COR = [46, 48, 146];
-const CAMPOS = { ano: { x: 125.3489, w: 64.995, base: 77.5137 }, serie: { x: 125.8038, w: 64.995, base: 104.0148 } };
+const CAMPOS = { ano: { x: 125.3489, w: 64.995, base: 77.5137, y: 66.9147, h: 12.7139 }, serie: { x: 125.8038, w: 64.995, base: 104.0148, y: 93.4155, h: 12.7142 } };
+const AREA_LOGO = { x: 4, y: 50, w: 114, h: 52 };
 const FOLHAS = { A4: [210, 297, 'A4'], carta: [215.9, 279.4, 'Carta'], oficio: [216, 330, 'Ofício'], A5: [148, 210, 'A5'], A3: [297, 420, 'A3'] };
-const $ = id => document.getElementById(id);
-const OPC = ['ano', 'ori', 'fw', 'fh', 'mar', 'esp', 'lw', 'lh', 'dig'];
 const TAMS = { orig: [71, 43], p50: [50, 30.3], p57: [57, 34.5], p64: [64, 38.8], m78: [78, 47.2], m85: [85, 51.5], g99: [99.4, 60.2] };
 const PADRAO = { ori: 'retrato', fw: '210', fh: '297', mar: '8', esp: '3', lw: '71', lh: '43', dig: '0' };
-let img = null, pagina = 0, A = null;
-const dlPromise = AVULSO ? Promise.resolve(null) : new Promise(res => {
-  let t = 0;
-  const tick = () => {
-    if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then(res, () => res(null));
-    else if (t++ < 40) setTimeout(tick, 100); else res(null);
-  };
-  tick();
-});
+const OPC = ['ano', 'ori', 'fw', 'fh', 'mar', 'esp', 'lw', 'lh', 'dig'];
+const $ = id => document.getElementById(id);
 
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
 };
-const salvo = store.get('etq-icv', {});
-OPC.forEach(k => { if (salvo[k] != null) $(k).value = salvo[k]; });
-if (salvo.prop === false) $('prop').checked = false;
-
 const num = s => /^\d+$/.test(String(s).trim()) ? +String(s).trim() : NaN;
 const fmt = (n, dig) => String(n).padStart(dig, '0');
 const pf = s => parseFloat(String(s).replace(',', '.'));
 const mm = n => String(Math.round(n * 10) / 10).replace('.', ',');
+const carregarImg = src => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = src; });
+
+/* ---------- modelos ---------- */
+let fixos = [], meus = store.get('etq-icv-modelos', []);
+const cache = new Map();   // id -> { canvas, png }
+let base = null;           // etiqueta sem logo
+
+async function montar(m) {
+  const c = document.createElement('canvas'); c.width = PXW; c.height = PXH;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, PXW, PXH);
+  if (m.tipo === 'logo') {
+    if (!base) base = await carregarImg('assets/base_sem_logo.png');
+    ctx.drawImage(base, 0, 0, PXW, PXH);
+    const logo = await carregarImg(m.src);
+    desenharLogo(ctx, logo, m, K);
+  } else {
+    const im = await carregarImg(m.src);
+    ctx.drawImage(im, 0, 0, PXW, PXH);
+    if (m.limpar) limparCaixas(ctx, K);
+  }
+  return c;
+}
+function desenharLogo(ctx, logo, m, k) {
+  const A = AREA_LOGO, lw = logo.naturalWidth || logo.width, lh = logo.naturalHeight || logo.height;
+  const s = Math.min(A.w / lw, A.h / lh) * (m.esc || 100) / 100;
+  const w = lw * s, h = lh * s;
+  const x = A.x + (A.w - w) / 2 + (m.dx || 0) / 100 * A.w, y = A.y + (A.h - h) / 2 + (m.dy || 0) / 100 * A.h;
+  ctx.save(); ctx.beginPath(); ctx.rect(A.x * k, A.y * k, A.w * k, A.h * k); ctx.clip();
+  ctx.drawImage(logo, x * k, y * k, w * k, h * k); ctx.restore();
+}
+function limparCaixas(ctx, k) {
+  ctx.fillStyle = '#fff';
+  for (const c of Object.values(CAMPOS)) ctx.fillRect((c.x + .8) * k, (c.y + .8) * k, (c.w - 1.6) * k, (c.h - 1.6) * k);
+}
+async function modeloPronto(id) {
+  if (cache.has(id)) return cache.get(id);
+  const m = todos().find(x => x.id === id); if (!m) return null;
+  const canvas = await montar(m);
+  const r = { canvas, png: null };
+  cache.set(id, r); return r;
+}
+const todos = () => [...fixos, ...meus];
+
+/* ---------- estado da tela Gerar ---------- */
+let pagina = 0, A = null, atual = null;
+const salvo = store.get('etq-icv', {});
+OPC.forEach(k => { if (salvo[k] != null) $(k).value = salvo[k]; });
+if (salvo.prop === false) $('prop').checked = false;
+
+function preencherSelect() {
+  const sel = $('modelo'), v = sel.value;
+  sel.querySelectorAll('option:not([disabled])').forEach(o => o.remove());
+  todos().forEach(m => { const o = document.createElement('option'); o.value = m.id; o.textContent = m.nome + (fixos.includes(m) ? '' : ' (neste navegador)'); sel.append(o); });
+  if (todos().some(m => m.id === v)) sel.value = v; else sel.value = '';
+  $('nmod').textContent = todos().length;
+}
 
 function ler() {
   const v = {
-    ano: $('ano').value.trim(), ini: num($('ini').value), qtd: num($('qtd').value),
+    modelo: $('modelo').value, ano: $('ano').value.trim(), ini: num($('ini').value), qtd: num($('qtd').value),
     folha: $('folha').value, ori: $('ori').value, dig: +$('dig').value,
     esp: pf($('esp').value), mar: pf($('mar').value), fw: pf($('fw').value), fh: pf($('fh').value),
     tam: $('tam').value, lwmm: pf($('lw').value), lhmm: pf($('lh').value)
@@ -268,8 +407,8 @@ function ler() {
   else if (v.folha === 'pers' && !(v.fw >= 50 && v.fw <= 1500)) { erro = 'A largura da folha precisa ficar entre 50 e 1500 mm.'; campo = 'fw'; }
   else if (v.folha === 'pers' && !(v.fh >= 50 && v.fh <= 1500)) { erro = 'A altura da folha precisa ficar entre 50 e 1500 mm.'; campo = 'fh'; }
   ['ano', 'ini', 'qtd', 'esp', 'mar', 'lw', 'lh', 'fw', 'fh'].forEach(k => $(k).setAttribute('aria-invalid', k === campo));
-  const falta = [!v.folha && 'a folha', !v.tam && 'o tamanho da etiqueta'].filter(Boolean);
-  v.pend = erro ? '' : falta.length ? 'Escolha ' + falta.join(' e ') + ' para liberar a impressão.' : '';
+  const falta = [!v.modelo && 'a marca', !v.folha && 'a folha', !v.tam && 'o tamanho da etiqueta'].filter(Boolean);
+  v.pend = erro ? '' : falta.length ? 'Escolha ' + (falta.length > 1 ? falta.slice(0, -1).join(', ') + ' e ' + falta.at(-1) : falta[0]) + ' para liberar a impressão.' : '';
   v.lw = v.lwmm * MM; v.lh = v.lhmm * MM; v.sx = v.lw / LW; v.sy = v.lh / LH;
   return { v, erro };
 }
@@ -291,34 +430,34 @@ function atualizar() {
   const { v, erro } = ler(), msg = $('msg'), r = $('resumo');
   $('persbox').hidden = v.folha !== 'pers';
   $('tambox').hidden = v.tam !== 'pers';
-  $('btn').setAttribute('aria-disabled', !!(erro || v.pend));
   $('ori').disabled = v.folha === 'etiqueta';
+  $('btn').setAttribute('aria-disabled', !!(erro || v.pend));
   const px = Math.round(v.lwmm / LWmm * 100), py = Math.round(v.lhmm / LHmm * 100);
-  $('escala').textContent = !v.tam || isNaN(px) || isNaN(py) ? '' : px === py ? mm(v.lwmm) + ' × ' + mm(v.lhmm) + ' mm · ' + px + '% do original' : mm(v.lwmm) + ' × ' + mm(v.lhmm) + ' mm · ' + px + '% × ' + py + '% do original (distorcida)';
+  $('escala').textContent = !v.tam || isNaN(px) || isNaN(py) ? '' : mm(v.lwmm) + ' × ' + mm(v.lhmm) + ' mm · ' + (px === py ? px + '% do original' : px + '% × ' + py + '% do original (distorcida)');
+  const m = todos().find(x => x.id === v.modelo);
+  $('chipM').textContent = m ? 'Marca: ' + m.nome : 'Todas as marcas';
   const L = erro || v.pend ? null : layout(v);
+  const s = {}; OPC.forEach(k => s[k] = $(k).value); s.prop = $('prop').checked; store.set('etq-icv', s);
   if (!erro && v.pend) {
     A = null; r.textContent = v.pend;
     if (msg.classList.contains('err')) { msg.className = 'msg'; msg.textContent = ''; }
-    const s = {}; OPC.forEach(k => s[k] = $(k).value); s.prop = $('prop').checked; store.set('etq-icv', s);
   } else if (erro || !L) {
     A = null; r.textContent = 'Corrija o campo destacado para ver a prévia.';
     msg.className = 'msg err'; msg.textContent = erro || 'A etiqueta não cabe na folha com essa margem e espaço.';
   } else {
     if (msg.classList.contains('err')) { msg.className = 'msg'; msg.textContent = ''; }
     const porPag = L.cols * L.rows, pags = Math.ceil(v.qtd / porPag);
-    A = { v, L, porPag, pags };
+    A = { v, L, porPag, pags, m };
     if (pagina >= pags) pagina = pags - 1;
-    r.textContent = '';
-    const b = document.createElement('b');
-    b.textContent = v.qtd + (v.qtd > 1 ? ' etiquetas' : ' etiqueta') + ', série ' + fmt(v.ini, v.dig) + ' a ' + fmt(v.ini + v.qtd - 1, v.dig);
     const orig = Math.abs(v.lwmm - LWmm) < .05 && Math.abs(v.lhmm - LHmm) < .05;
     const tam = mm(v.lwmm) + ' × ' + mm(v.lhmm) + ' mm';
+    r.textContent = '';
+    const b = document.createElement('b');
+    b.textContent = m.nome + ': ' + v.qtd + (v.qtd > 1 ? ' etiquetas' : ' etiqueta') + ', série ' + fmt(v.ini, v.dig) + ' a ' + fmt(v.ini + v.qtd - 1, v.dig);
     r.append(b, ' · ano ' + v.ano + ' · ' + pags + (pags > 1 ? ' páginas' : ' página') + (v.folha === 'etiqueta' ? '' : ', ' + porPag + ' por página (' + L.cols + ' × ' + L.rows + ')') + (orig ? '' : ' · etiqueta ' + tam));
     $('dim').textContent = 'Etiqueta ' + tam + (v.folha === 'etiqueta' ? '' : ' · ' + mm(v.esp) + ' mm entre etiquetas');
-    $('chipT').textContent = tam;
-    $('avisoT').textContent = tam;
+    $('chipT').textContent = tam; $('avisoT').textContent = tam;
     $('chipF').textContent = v.folha === 'etiqueta' ? '1 por página' : porPag + ' por folha ' + L.nome;
-    const s = {}; OPC.forEach(k => s[k] = $(k).value); s.prop = $('prop').checked; store.set('etq-icv', s);
   }
   desenharGrande(); desenharFolha();
 }
@@ -330,43 +469,49 @@ function texto(ctx, s, c, dx, dy, k, sx, sy) {
   if (w > bw - 4 * sx) { fs *= (bw - 4 * sx) / w; ctx.font = '700 ' + fs * k + 'px Helvetica, Arial, sans-serif'; w = ctx.measureText(s).width / k; }
   ctx.fillText(s, (dx + c.x * sx + (bw - w) / 2) * k, (dy + c.base * sy) * k);
 }
-function etiqueta(ctx, dx, dy, k, ano, serie, sx = 1, sy = 1) {
+function etiqueta(ctx, img, dx, dy, k, ano, serie, sx = 1, sy = 1) {
   ctx.drawImage(img, dx * k, dy * k, LW * sx * k, LH * sy * k);
   ctx.fillStyle = 'rgb(' + COR.join(',') + ')';
   texto(ctx, ano, CAMPOS.ano, dx, dy, k, sx, sy); texto(ctx, serie, CAMPOS.serie, dx, dy, k, sx, sy);
 }
+function tamCanvas(cv, maxW, ratio) {
+  const W = Math.min(maxW, Math.round((cv.clientWidth || 500) * (window.devicePixelRatio || 1)));
+  cv.width = W; cv.height = Math.round(W * ratio); return W;
+}
 
 function desenharGrande() {
   const cv = $('big'), ctx = cv.getContext('2d');
-  const W = Math.min(1400, Math.round((cv.clientWidth || 500) * (window.devicePixelRatio || 1)));
   const sx = A ? A.v.sx : 1, sy = A ? A.v.sy : 1;
-  cv.width = W; cv.height = Math.round(W * (LH * sy) / (LW * sx));
+  const W = tamCanvas(cv, 1400, (LH * sy) / (LW * sx));
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
-  if (!img) return;
-  const v = A ? A.v : { ano: $('ano').value || '----', ini: '—', dig: 0 };
-  etiqueta(ctx, 0, 0, W / (LW * sx), v.ano, A ? fmt(v.ini, v.dig) : '—', sx, sy);
-  $('bigcap').textContent = A ? 'Primeira: nº ' + fmt(v.ini, v.dig) : 'Prévia';
+  const id = $('modelo').value || (fixos[0] && fixos[0].id);
+  const r = id && cache.get(id);
+  if (!r) { if (id) modeloPronto(id).then(() => desenharGrande()).catch(() => {}); return; }
+  const v = A ? A.v : { ano: /^\d{4}$/.test($('ano').value) ? $('ano').value : '2026', ini: num($('ini').value) || 1, dig: +$('dig').value };
+  etiqueta(ctx, r.canvas, 0, 0, W / (LW * sx), v.ano, fmt(v.ini, v.dig), sx, sy);
+  const m = todos().find(x => x.id === id);
+  $('bigcap').textContent = (m ? m.nome + ' · ' : '') + 'nº ' + fmt(v.ini, v.dig);
 }
 
 function desenharFolha() {
   const cv = $('cv'), ctx = cv.getContext('2d');
   const pw = A ? A.L.pw : 595.28, ph = A ? A.L.ph : 841.89;
-  const W = Math.min(1200, Math.round((cv.clientWidth || 600) * (window.devicePixelRatio || 1)));
-  cv.width = W; cv.height = Math.round(W * ph / pw);
-  const k = W / pw;
+  const W = tamCanvas(cv, 1200, ph / pw), k = W / pw;
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
   $('pnum').textContent = A ? (pagina + 1) + ' / ' + A.pags : '–';
   $('prev').disabled = !A || pagina === 0; $('next').disabled = !A || pagina >= A.pags - 1;
   $('ptitle').textContent = A && A.pags > 1 ? 'Prévia da página ' + (pagina + 1) : 'Prévia da folha';
-  if (!A || !img) {
+  const r = A && cache.get(A.v.modelo);
+  if (A && !r) { modeloPronto(A.v.modelo).then(() => desenharFolha()).catch(() => {}); return; }
+  if (!A) {
     ctx.fillStyle = '#6a7a96'; ctx.textAlign = 'center';
     ctx.font = '600 ' + Math.round(W / 34) + 'px Inter, system-ui, sans-serif';
-    ctx.fillText('Escolha a folha e o tamanho', W / 2, cv.height / 2 - W / 40);
+    ctx.fillText('Escolha a marca, a folha e o tamanho', W / 2, cv.height / 2 - W / 40);
     ctx.fillText('da etiqueta para ver a prévia', W / 2, cv.height / 2 + W / 40);
     ctx.textAlign = 'start'; return;
   }
   const ini = pagina * A.porPag, fim = Math.min(A.v.qtd, ini + A.porPag);
-  for (let i = ini; i < fim; i++) { const [dx, dy] = pos(A.L, i - ini); etiqueta(ctx, dx, dy, k, A.v.ano, fmt(A.v.ini + i, A.v.dig), A.v.sx, A.v.sy); }
+  for (let i = ini; i < fim; i++) { const [dx, dy] = pos(A.L, i - ini); etiqueta(ctx, r.canvas, dx, dy, k, A.v.ano, fmt(A.v.ini + i, A.v.dig), A.v.sx, A.v.sy); }
 }
 
 function pdfTexto(doc, s, c, dx, dy, sx, sy) {
@@ -379,14 +524,14 @@ function pdfTexto(doc, s, c, dx, dy, sx, sy) {
 function historico() {
   const h = store.get('etq-icv-hist', []), ol = $('hist');
   ol.textContent = '';
-  if (!h.length) { const li = document.createElement('li'); li.className = 'vazio'; li.style.background = 'none'; li.style.padding = '0'; li.textContent = 'Nenhum lote gerado ainda.'; ol.append(li); }
+  if (!h.length) { const p = document.createElement('li'); p.className = 'vazio'; p.style.background = 'none'; p.style.padding = '0'; p.textContent = 'Nenhum lote gerado ainda.'; ol.append(p); }
   h.forEach((x, i) => {
     const li = document.createElement('li'), dv = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span');
-    b.textContent = 'Ano ' + x.ano + ' · nº ' + x.de + ' a ' + x.ate;
+    b.textContent = (x.marca ? x.marca + ' · ' : '') + 'Ano ' + x.ano + ' · nº ' + x.de + ' a ' + x.ate;
     s.textContent = x.qtd + ' un · ' + x.quando;
     const del = document.createElement('button');
-    del.type = 'button'; del.className = 'del'; del.dataset.i = i;
-    del.setAttribute('aria-label', 'Excluir lote nº ' + x.de + ' a ' + x.ate); del.title = 'Excluir lote';
+    del.type = 'button'; del.className = 'del'; del.dataset.i = i; del.title = 'Excluir lote';
+    del.setAttribute('aria-label', 'Excluir lote nº ' + x.de + ' a ' + x.ate);
     del.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
     dv.append(b, s); li.append(dv, del); ol.append(li);
   });
@@ -394,77 +539,309 @@ function historico() {
   if (h.length) { const prox = num(h[0].ate) + 1; nb.hidden = false; nb.textContent = 'Continuar do nº ' + prox; nb.dataset.n = prox; }
   else nb.hidden = true;
 }
+function registrar(x) {
+  const d = new Date(), p2 = n => String(n).padStart(2, '0');
+  const h = store.get('etq-icv-hist', []).filter(y => !(y.marca === x.marca && y.ano === x.ano && y.de === x.de && y.ate === x.ate));
+  h.unshift({ id: Date.now(), ...x, quando: p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) });
+  store.set('etq-icv-hist', h.slice(0, 8)); historico();
+}
+function baixar(blob, nome) {
+  const u = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = u; a.download = nome; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 60000);
+}
 
 async function gerar(e) {
   e.preventDefault(); atualizar();
   const msg = $('msg');
   if (!A) {
-    if (!$('folha').value) $('folha').focus(); else if (!$('tam').value) $('tam').focus();
+    const f = ['modelo', 'folha', 'tam'].find(k => !$(k).value); if (f) $(f).focus();
     if ($('resumo').textContent.startsWith('Escolha')) { msg.className = 'msg err'; msg.textContent = $('resumo').textContent; }
     return;
   }
-  if (!window.jspdf || !img) { msg.className = 'msg err'; msg.textContent = 'Ainda carregando… tente de novo em alguns segundos.'; return; }
+  if (!window.jspdf) { msg.className = 'msg err'; msg.textContent = 'Ainda carregando… tente de novo em alguns segundos.'; return; }
   $('btn').disabled = true; msg.className = 'msg'; msg.textContent = 'Gerando PDF…';
   try {
-    const { v, L } = A, ori = L.pw > L.ph ? 'landscape' : 'portrait';
+    const { v, L, m } = A, ori = L.pw > L.ph ? 'landscape' : 'portrait';
+    const r = await modeloPronto(v.modelo);
+    if (!r.png) r.png = r.canvas.toDataURL('image/png');
     const doc = new window.jspdf.jsPDF({ unit: 'pt', format: [L.pw, L.ph], orientation: ori, compress: true });
     for (let i = 0; i < v.qtd; i++) {
       const k = i % A.porPag;
       if (i > 0 && k === 0) doc.addPage([L.pw, L.ph], ori);
       if (k === 0) { doc.setFont('helvetica', 'bold'); doc.setTextColor(...COR); }
       const [dx, dy] = pos(L, k);
-      doc.addImage(img, 'PNG', dx, dy, L.lw, L.lh, 'modelo', 'NONE');
+      doc.addImage(r.png, 'PNG', dx, dy, L.lw, L.lh, 'modelo-' + v.modelo, 'NONE');
       pdfTexto(doc, v.ano, CAMPOS.ano, dx, dy, v.sx, v.sy);
       pdfTexto(doc, fmt(v.ini + i, v.dig), CAMPOS.serie, dx, dy, v.sx, v.sy);
     }
     const de = fmt(v.ini, v.dig), ate = fmt(v.ini + v.qtd - 1, v.dig);
-    const nome = 'Etiquetas ICV ' + v.ano + ' serie ' + de + '-' + ate + '.pdf';
-    const blob = doc.output('blob');
-    const lote = { ano: v.ano, de, ate, qtd: v.qtd };
-    const dl = await dlPromise;
-    if (!dl) {
-      if (AVULSO) { baixarDireto(blob, nome); registrar(lote); msg.className = 'msg ok'; msg.textContent = 'Pronto: ' + nome; return; }
-      msg.className = 'msg err';
-      msg.textContent = 'O download por esta página só funciona para quem entra no Claude com uma conta da organização dona dela. Entre com essa conta ou use a versão em arquivo da página.';
-      return;
-    }
-    const res = await dl.save({ filename: nome, data: blob });
-    if (!res || res.status !== 'saved') { msg.className = 'msg'; msg.textContent = 'PDF enviado.'; return; }
-    registrar(lote);
+    const nome = ('Etiquetas ' + m.nome + ' ' + v.ano + ' serie ' + de + '-' + ate).replace(/[^\p{L}\p{N} ._-]/gu, '') + '.pdf';
+    baixar(doc.output('blob'), nome);
+    registrar({ marca: m.nome, ano: v.ano, de, ate, qtd: v.qtd });
     msg.className = 'msg ok'; msg.textContent = 'Pronto: ' + nome;
   } catch (err) {
-    msg.className = 'msg err';
-    msg.textContent = err && err.code === 'declined' ? 'Download cancelado.' :
-      err && err.code === 'host_unavailable' ? 'Este app não consegue salvar arquivos. Abra a página num navegador ou computador.' :
-      err && err.code === 'rate_limited' ? 'Já existe um download aguardando confirmação.' :
-      'O download não foi concluído. Tente de novo.';
+    msg.className = 'msg err'; msg.textContent = 'Não foi possível gerar o PDF. Tente de novo.';
   } finally { $('btn').disabled = false; }
 }
 
-function registrar(x) {
-    const d = new Date(), p2 = n => String(n).padStart(2, '0');
-    const h = store.get('etq-icv-hist', []).filter(y => !(y.ano === x.ano && y.de === x.de && y.ate === x.ate));
-    h.unshift({ id: Date.now(), ...x, quando: p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) });
-    store.set('etq-icv-hist', h.slice(0, 8)); historico();
+/* ---------- abas ---------- */
+function aba(nome) {
+  const g = nome !== 'modelos';
+  $('gerar').hidden = !g; $('modelos').hidden = g;
+  $('tab-gerar').setAttribute('aria-selected', g); $('tab-modelos').setAttribute('aria-selected', !g);
+  if (location.hash !== (g ? '' : '#modelos')) history.replaceState(null, '', g ? location.pathname : '#modelos');
+  if (g) { desenharGrande(); desenharFolha(); } else listarModelos();
+}
+$('tab-gerar').addEventListener('click', () => aba('gerar'));
+$('tab-modelos').addEventListener('click', () => aba('modelos'));
+$('irModelos').addEventListener('click', () => { aba('modelos'); abrirEditor(); });
+window.addEventListener('hashchange', () => aba(location.hash === '#modelos' ? 'modelos' : 'gerar'));
+
+/* ---------- lista de modelos ---------- */
+function listarModelos() {
+  const ul = $('mlist'); ul.textContent = '';
+  todos().forEach(m => {
+    const li = document.createElement('li'); li.className = 'mcard' + ($('modelo').value === m.id ? ' sel' : '');
+    const cv = document.createElement('canvas'); cv.width = 420; cv.height = 254;
+    const h3 = document.createElement('h3'); h3.textContent = m.nome;
+    const tp = document.createElement('span'); tp.className = 'tp';
+    tp.textContent = (fixos.includes(m) ? 'Disponível para todos' : 'Salvo neste navegador') + ' · ' + (m.tipo === 'logo' ? 'montado pela logo' : 'etiqueta pronta');
+    const row = document.createElement('div'); row.className = 'row';
+    const bt = (txt, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; if (cls) b.className = cls; b.addEventListener('click', fn); row.append(b); };
+    bt('Usar', 'usar', () => { $('modelo').value = m.id; pagina = 0; aba('gerar'); atualizar(); });
+    if (!fixos.includes(m)) { bt('Editar', '', () => abrirEditor(m)); }
+    bt('Exportar', '', () => exportar(m));
+    if (!fixos.includes(m)) bt('Excluir', 'x', () => excluirModelo(m));
+    li.append(cv, h3, tp, row); ul.append(li);
+    modeloPronto(m.id).then(r => {
+      const ctx = cv.getContext('2d'); etiqueta(ctx, r.canvas, 0, 0, cv.width / LW, '2026', '123');
+    }).catch(() => { tp.textContent = 'Não foi possível carregar este modelo.'; });
+  });
+}
+async function exportar(m) {
+  let src = m.src;
+  if (!src.startsWith('data:')) { const r = await modeloPronto(m.id); src = r.canvas.toDataURL('image/png'); }
+  const dados = { ...m, src, tipo: m.tipo === 'logo' ? 'logo' : 'pronta' };
+  baixar(new Blob([JSON.stringify(dados)], { type: 'application/json' }), 'modelo-' + m.nome.normalize('NFD').replace(/[^\w]+/g, '-').toLowerCase() + '.json');
+  $('mmsg').className = 'msg ok'; $('mmsg').textContent = 'Modelo "' + m.nome + '" exportado.';
+}
+function excluirModelo(m) {
+  if (!excluirPendente || excluirPendente !== m.id) {
+    excluirPendente = m.id; $('mmsg').className = 'msg err';
+    $('mmsg').textContent = 'Clique em Excluir de novo para apagar o modelo "' + m.nome + '".';
+    setTimeout(() => { if (excluirPendente === m.id) { excluirPendente = null; $('mmsg').textContent = ''; } }, 5000);
+    return;
+  }
+  excluirPendente = null;
+  meus = meus.filter(x => x.id !== m.id); store.set('etq-icv-modelos', meus); cache.delete(m.id);
+  preencherSelect(); listarModelos(); atualizar();
+  $('mmsg').className = 'msg'; $('mmsg').textContent = 'Modelo "' + m.nome + '" excluído.';
+}
+let excluirPendente = null;
+$('importar').addEventListener('click', () => $('impfile').click());
+$('impfile').addEventListener('change', async () => {
+  const f = $('impfile').files[0]; $('impfile').value = ''; if (!f) return;
+  try {
+    const m = JSON.parse(await f.text());
+    if (!m || !m.nome || typeof m.src !== 'string' || !m.src.startsWith('data:image/')) throw 0;
+    const novo = { id: 'm' + Date.now(), nome: String(m.nome).slice(0, 60), tipo: m.tipo === 'logo' ? 'logo' : 'pronta', src: m.src, esc: +m.esc || 100, dx: +m.dx || 0, dy: +m.dy || 0, limpar: !!m.limpar };
+    await carregarImg(novo.src);
+    salvarMeus([...meus, novo]) ? ($('mmsg').className = 'msg ok', $('mmsg').textContent = 'Modelo "' + novo.nome + '" importado.') : 0;
+  } catch (e) { $('mmsg').className = 'msg err'; $('mmsg').textContent = 'Esse arquivo não é um modelo válido.'; }
+});
+function salvarMeus(lista) {
+  if (!store.set('etq-icv-modelos', lista)) { $('mmsg').className = 'msg err'; $('mmsg').textContent = 'Sem espaço no navegador para mais modelos. Exclua algum ou use imagens menores.'; return false; }
+  meus = lista; preencherSelect(); listarModelos(); return true;
 }
 
-function baixarDireto(blob, nome) {
-  const u = URL.createObjectURL(blob), a = document.createElement('a');
-  a.href = u; a.download = nome; document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(u), 60000);
+/* ---------- editor de modelo ---------- */
+let ed = null, edImg = null;
+function abrirEditor(m) {
+  ed = m ? { ...m } : { id: 'm' + Date.now(), nome: '', tipo: 'logo', src: '', esc: 100, dx: 0, dy: 0, limpar: true, branco: false };
+  ed.novo = !m; edImg = null;
+  $('editor').hidden = false; $('edtit').firstChild.textContent = m ? 'Editar modelo' : 'Novo modelo';
+  $('enome').value = ed.nome; $('eesc').value = ed.esc; $('edx').value = ed.dx; $('edy').value = ed.dy;
+  $('elimpar').checked = ed.limpar !== false; $('ebranco').checked = !!ed.branco; $('emsg').textContent = '';
+  tipo(ed.tipo);
+  if (ed.src) carregarImg(ed.src).then(i => { edImg = i; edDesenhar(); });
+  else edDesenhar();
+  $('editor').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('enome').focus({ preventScroll: true });
+}
+function tipo(t) {
+  if (ed.tipo !== t && ed.src) { ed.src = ''; edImg = null; }
+  ed.tipo = t;
+  $('tlogo').setAttribute('aria-pressed', t === 'logo'); $('tpronta').setAttribute('aria-pressed', t === 'pronta');
+  $('ctlogo').hidden = t !== 'logo'; $('ctpronta').hidden = t !== 'pronta';
+  $('droptit').textContent = ed.src ? (t === 'logo' ? 'Trocar logo' : 'Trocar etiqueta') : (t === 'logo' ? 'Enviar logo da marca' : 'Enviar etiqueta pronta');
+  $('dropsub').textContent = t === 'logo' ? 'PNG, JPG ou SVG · arraste aqui ou clique' : 'PDF, PNG ou JPG da etiqueta 71 × 43 mm · arraste aqui ou clique';
+  $('efile').accept = t === 'logo' ? 'image/png,image/jpeg,image/svg+xml,image/webp' : 'application/pdf,image/png,image/jpeg,image/webp';
+  edDesenhar();
+}
+$('tlogo').addEventListener('click', () => tipo('logo'));
+$('tpronta').addEventListener('click', () => tipo('pronta'));
+
+function edDesenhar() {
+  if (!ed) return;
+  const cv = $('ecv'), ctx = cv.getContext('2d');
+  const W = tamCanvas(cv, 1400, LH / LW), k = W / LW;
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, cv.height);
+  const fim = () => {
+    ctx.fillStyle = 'rgb(' + COR.join(',') + ')';
+    texto(ctx, '2026', CAMPOS.ano, 0, 0, k, 1, 1); texto(ctx, '123', CAMPOS.serie, 0, 0, k, 1, 1);
+    if ($('eguias').checked) guias(ctx, k);
+  };
+  if (ed.tipo === 'logo') {
+    const go = () => {
+      ctx.drawImage(base, 0, 0, W, cv.height);
+      if (edImg) desenharLogo(ctx, edLogoFonte(), ed, k);
+      else { ctx.fillStyle = '#8a9ab5'; ctx.textAlign = 'center'; ctx.font = '600 ' + 5 * k + 'px Inter, sans-serif'; ctx.fillText('Sua logo aqui', (AREA_LOGO.x + AREA_LOGO.w / 2) * k, (AREA_LOGO.y + AREA_LOGO.h / 2 + 2) * k); ctx.textAlign = 'start'; }
+      fim();
+    };
+    if (base) go(); else carregarImg('assets/base_sem_logo.png').then(b => { base = b; edDesenhar(); });
+  } else {
+    if (edImg) { ctx.drawImage(edImg, 0, 0, W, cv.height); if ($('elimpar').checked) limparCaixas(ctx, k); }
+    else { ctx.fillStyle = '#8a9ab5'; ctx.textAlign = 'center'; ctx.font = '600 ' + 6 * k + 'px Inter, sans-serif'; ctx.fillText('Envie a etiqueta pronta', W / 2, cv.height / 2); ctx.textAlign = 'start'; }
+    fim();
+  }
+}
+function guias(ctx, k) {
+  ctx.save(); ctx.lineWidth = Math.max(2, k * .5);
+  if (ed.tipo === 'logo') {
+    const a = AREA_LOGO; ctx.setLineDash([k * 2, k * 1.4]); ctx.strokeStyle = '#1559b0';
+    ctx.strokeRect(a.x * k, a.y * k, a.w * k, a.h * k);
+    ctx.setLineDash([]); ctx.fillStyle = '#1559b0'; ctx.font = '700 ' + 3.4 * k + 'px Inter, sans-serif';
+    const t = 'ÁREA DA LOGO', tw = ctx.measureText(t).width;
+    ctx.fillRect(a.x * k, (a.y - 4.6) * k, tw + 3 * k, 4.6 * k); ctx.fillStyle = '#fff'; ctx.fillText(t, (a.x + 1.5) * k, (a.y - 1.2) * k);
+  }
+  for (const c of Object.values(CAMPOS)) {
+    ctx.fillStyle = 'rgba(58,163,208,.22)'; ctx.fillRect(c.x * k, c.y * k, c.w * k, c.h * k);
+    ctx.strokeStyle = '#3aa3d0'; ctx.setLineDash([]); ctx.strokeRect(c.x * k, c.y * k, c.w * k, c.h * k);
+  }
+  ctx.restore();
+}
+let semBranco = null;
+function edLogoFonte() {
+  if (!$('ebranco').checked) return edImg;
+  if (semBranco && semBranco.src === edImg) return semBranco.c;
+  const c = document.createElement('canvas'); c.width = edImg.naturalWidth || edImg.width; c.height = edImg.naturalHeight || edImg.height;
+  const x = c.getContext('2d'); x.drawImage(edImg, 0, 0);
+  try {
+    const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+    for (let i = 0; i < p.length; i += 4) { const mn = Math.min(p[i], p[i + 1], p[i + 2]); if (mn > 235) p[i + 3] = 0; else if (mn > 200) p[i + 3] = Math.min(p[i + 3], (255 - mn) * 255 / 55); }
+    x.putImageData(d, 0, 0);
+  } catch (e) {}
+  semBranco = { src: edImg, c }; return c;
+}
+['eesc', 'edx', 'edy'].forEach(k => $(k).addEventListener('input', () => {
+  ed.esc = +$('eesc').value; ed.dx = +$('edx').value; ed.dy = +$('edy').value;
+  $('oesc').textContent = ed.esc + '%'; $('odx').textContent = ed.dx; $('ody').textContent = ed.dy; edDesenhar();
+}));
+['ebranco', 'elimpar', 'eguias'].forEach(k => $(k).addEventListener('change', edDesenhar));
+$('ecentro').addEventListener('click', () => { $('edx').value = 0; $('edy').value = 0; $('eesc').value = 100; $('eesc').dispatchEvent(new Event('input')); });
+
+/* arrastar a logo na prévia */
+let arr = null;
+$('ecv').addEventListener('pointerdown', e => {
+  if (!ed || ed.tipo !== 'logo' || !edImg) return;
+  arr = { x: e.clientX, y: e.clientY, dx: ed.dx, dy: ed.dy, w: $('ecv').clientWidth };
+  $('ecv').setPointerCapture(e.pointerId); $('ecv').classList.add('drag');
+});
+$('ecv').addEventListener('pointermove', e => {
+  if (!arr) return;
+  const kpt = arr.w / LW;
+  $('edx').value = Math.max(-50, Math.min(50, Math.round(arr.dx + (e.clientX - arr.x) / kpt / AREA_LOGO.w * 100)));
+  $('edy').value = Math.max(-50, Math.min(50, Math.round(arr.dy + (e.clientY - arr.y) / kpt / AREA_LOGO.h * 100)));
+  $('edx').dispatchEvent(new Event('input'));
+});
+['pointerup', 'pointercancel'].forEach(t => $('ecv').addEventListener(t, () => { arr = null; $('ecv').classList.remove('drag'); }));
+
+/* envio de arquivo */
+const drop = $('drop');
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('on'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('on'); }));
+drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) receber(f); });
+$('efile').addEventListener('change', () => { const f = $('efile').files[0]; $('efile').value = ''; if (f) receber(f); });
+
+async function receber(f) {
+  const em = $('emsg'); em.className = 'msg'; em.textContent = 'Carregando arquivo…';
+  try {
+    let src;
+    if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
+      if (ed.tipo === 'logo') throw new Error('Para logo, envie PNG, JPG ou SVG.');
+      src = await pdfParaImagem(f);
+    } else if (/^image\//.test(f.type)) {
+      src = await reduzir(await lerURL(f), ed.tipo === 'logo' ? 1600 : PXW);
+    } else throw new Error('Formato não aceito.');
+    edImg = await carregarImg(src); ed.src = src; semBranco = null;
+    if (!$('enome').value.trim()) $('enome').value = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 60);
+    if (ed.tipo === 'pronta') {
+      const ar = (edImg.naturalWidth / edImg.naturalHeight) / (LW / LH);
+      $('easp').textContent = Math.abs(ar - 1) > .04 ? 'Atenção: a proporção do arquivo é diferente de 71 × 43 mm, então a etiqueta será esticada para caber.' : 'Proporção conferida: 71 × 43 mm.';
+    }
+    tipo(ed.tipo); em.textContent = '';
+  } catch (err) { em.className = 'msg err'; em.textContent = (err && err.message) || 'Não foi possível ler esse arquivo.'; }
+}
+const lerURL = f => new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = erro; r.readAsDataURL(f); });
+async function reduzir(src, max) {
+  const i = await carregarImg(src);
+  let w = i.naturalWidth || 1200, h = i.naturalHeight || 600;
+  const s = Math.min(1, max / Math.max(w, h)); w = Math.round(w * s); h = Math.round(h * s);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(i, 0, 0, w, h);
+  return c.toDataURL('image/png');
+}
+function carregarPdfJs() {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  return new Promise((ok, erro) => {
+    const s = document.createElement('script'); s.src = 'vendor/pdfjs-3.11.174/pdf.min.js';
+    s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs-3.11.174/pdf.worker.min.js'; ok(window.pdfjsLib); };
+    s.onerror = () => erro(new Error('Não foi possível carregar o leitor de PDF.'));
+    document.head.append(s);
+  });
+}
+async function pdfParaImagem(f) {
+  const lib = await carregarPdfJs();
+  const pdf = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+  const pg = await pdf.getPage(1), vp0 = pg.getViewport({ scale: 1 });
+  const vp = pg.getViewport({ scale: PXW / vp0.width });
+  const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+  const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  await pg.render({ canvasContext: ctx, viewport: vp }).promise;
+  return c.toDataURL('image/png');
 }
 
+$('esalvar').addEventListener('click', async () => {
+  const em = $('emsg'), nome = $('enome').value.trim();
+  if (!nome) { em.className = 'msg err'; em.textContent = 'Dê um nome para o modelo (a marca).'; $('enome').focus(); return; }
+  if (!ed.src) { em.className = 'msg err'; em.textContent = ed.tipo === 'logo' ? 'Envie a logo da marca.' : 'Envie a etiqueta pronta.'; return; }
+  if (todos().some(m => m.nome.toLowerCase() === nome.toLowerCase() && m.id !== ed.id)) { em.className = 'msg err'; em.textContent = 'Já existe um modelo com esse nome.'; return; }
+  let src = ed.src;
+  if (ed.tipo === 'logo' && $('ebranco').checked) src = edLogoFonte().toDataURL('image/png');
+  const m = { id: ed.id, nome: nome.slice(0, 60), tipo: ed.tipo, src, esc: ed.esc, dx: ed.dx, dy: ed.dy, limpar: $('elimpar').checked };
+  const lista = ed.novo ? [...meus, m] : meus.map(x => x.id === m.id ? m : x);
+  cache.delete(m.id);
+  if (!salvarMeus(lista)) return;
+  $('modelo').value = m.id; atualizar();
+  $('editor').hidden = true; ed = null;
+  $('mmsg').className = 'msg ok'; $('mmsg').textContent = 'Modelo "' + m.nome + '" salvo e selecionado.';
+});
+$('ecancel').addEventListener('click', () => { $('editor').hidden = true; ed = null; });
+$('novo').addEventListener('click', () => abrirEditor());
+
+/* ---------- eventos da tela Gerar ---------- */
 $('f').addEventListener('submit', gerar);
-['ini', 'qtd'].forEach(k => $(k).addEventListener('input', () => { pagina = 0; atualizar(); }));
+['modelo', 'ini', 'qtd', 'folha', 'tam'].forEach(k => $(k).addEventListener(k === 'ini' || k === 'qtd' ? 'input' : 'change', () => { pagina = 0; atualizar(); }));
 OPC.forEach(k => $(k).addEventListener('input', () => { pagina = 0; atualizar(); }));
 const arred = n => String(Math.round(n * 10) / 10).replace('.', ',');
 $('lw').addEventListener('input', () => { const w = pf($('lw').value); if ($('prop').checked && w > 0) { $('lh').value = arred(w * LHmm / LWmm); atualizar(); } });
 $('lh').addEventListener('input', () => { const h = pf($('lh').value); if ($('prop').checked && h > 0) { $('lw').value = arred(h * LWmm / LHmm); atualizar(); } });
 $('prop').addEventListener('change', () => { if ($('prop').checked) { const w = pf($('lw').value); if (w > 0) $('lh').value = arred(w * LHmm / LWmm); } atualizar(); });
 $('reset').addEventListener('click', () => { Object.entries(PADRAO).forEach(([k, val]) => $(k).value = val); $('prop').checked = true; pagina = 0; atualizar(); });
-['folha', 'tam'].forEach(k => $(k).addEventListener('change', () => { pagina = 0; atualizar(); }));
 $('tam').addEventListener('change', () => { if ($('tam').value === 'pers') $('lw').focus(); });
 $('folha').addEventListener('change', () => { if ($('folha').value === 'pers') $('fw').focus(); });
+$('nextbtn').addEventListener('click', () => { $('ini').value = $('nextbtn').dataset.n; pagina = 0; atualizar(); $('qtd').focus(); });
+$('prev').addEventListener('click', () => { if (pagina > 0) { pagina--; desenharFolha(); } });
+$('next').addEventListener('click', () => { if (A && pagina < A.pags - 1) { pagina++; desenharFolha(); } });
 let excluido = null, undoTimer = 0;
 $('hist').addEventListener('click', e => {
   const bt = e.target.closest('.del'); if (!bt) return;
@@ -478,18 +855,16 @@ $('undobtn').addEventListener('click', () => {
   const h = store.get('etq-icv-hist', []); h.splice(excluido.i, 0, excluido.item); store.set('etq-icv-hist', h);
   excluido = null; $('undo').hidden = true; historico();
 });
+const ro = new ResizeObserver(() => { desenharGrande(); desenharFolha(); edDesenhar(); });
+ro.observe($('cv')); ro.observe($('big')); ro.observe($('ecv'));
 
-$('nextbtn').addEventListener('click', () => { $('ini').value = $('nextbtn').dataset.n; pagina = 0; atualizar(); $('qtd').focus(); });
-$('prev').addEventListener('click', () => { if (pagina > 0) { pagina--; desenharFolha(); } });
-$('next').addEventListener('click', () => { if (A && pagina < A.pags - 1) { pagina++; desenharFolha(); } });
-const ro = new ResizeObserver(() => { desenharGrande(); desenharFolha(); });
-ro.observe($('cv')); ro.observe($('big'));
-
-const im = new Image();
-im.onload = () => { img = im; desenharGrande(); desenharFolha(); };
-im.onerror = () => { $('msg').className = 'msg err'; $('msg').textContent = 'Não foi possível carregar o modelo da etiqueta.'; };
-im.src = 'assets/modelo.png';
-historico(); atualizar();
+/* ---------- início ---------- */
+(async () => {
+  try { const r = await fetch('modelos/modelos.json', { cache: 'no-cache' }); if (r.ok) fixos = await r.json(); } catch (e) {}
+  if (!Array.isArray(fixos) || !fixos.length) fixos = [{ id: 'traceox', nome: 'TraceOX', tipo: 'pronta', src: 'assets/modelo.png', limpar: false }];
+  preencherSelect(); historico(); atualizar();
+  aba(location.hash === '#modelos' ? 'modelos' : 'gerar');
+})();
 }
 </script>
 </body>
