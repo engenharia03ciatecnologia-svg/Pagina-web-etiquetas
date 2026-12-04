@@ -19,25 +19,35 @@ O histórico de "Últimos lotes" fica salvo só no navegador de cada computador.
 
 ## Modelos das marcas
 
-Cada marca tem a sua etiqueta. Na aba **Modelos das marcas**:
+Cada marca tem a sua etiqueta, com tamanho e layout próprios. Na aba **Modelos das marcas** → **Novo modelo**:
 
-- **A partir da logo:** envie a logo da marca (PNG, JPG ou SVG). O site monta a etiqueta no padrão ICV, com a logo na área da esquerda. Ajuste tamanho e posição (dá para arrastar a logo na prévia). As guias mostram a área da logo e as caixas de ano e número.
-- **Etiqueta pronta:** envie a etiqueta da marca em PDF, PNG ou JPG (71 × 43 mm, mesmo layout). O que estiver escrito nas caixas de ano e número é apagado.
+**Etiqueta pronta (recomendado)**
+1. Envie o PDF da etiqueta. Pode ser a folha inteira com as linhas de cota: o site acha a etiqueta, recorta e mede o tamanho real em mm (confira e corrija se precisar).
+2. Ajuste o recorte se necessário e clique em **Usar este recorte**. Restos das linhas de cota nas bordas são apagados.
+3. O site procura as caixas de ano e número. Se não achar, arraste as caixas **ANO** e **Nº SÉRIE** até o lugar certo (o canto de baixo à direita muda o tamanho).
+4. Confira a cor e o tamanho do texto e clique em **Salvar modelo**.
+
+Também aceita PNG/JPG; nesse caso informe a largura real em mm.
+
+**Montar pela logo**: monta a etiqueta no padrão ICV (71 × 43 mm) com a logo da marca.
+
+Os tamanhos de etiqueta na tela de geração (Original, 70% … 140%) partem do tamanho real de cada marca.
 
 Modelos criados na página ficam salvos **só no navegador** de quem criou.
 
 ### Liberar uma marca para todos
 
 1. Na aba Modelos, clique em **Exportar** no modelo. Sai um arquivo `.json`.
-2. Abra `modelos/modelos.json` e acrescente o conteúdo desse arquivo como um novo item da lista.
+2. Salve a imagem da etiqueta em `assets/` e acrescente um item em `modelos/modelos.json` com `nome`, `src` (caminho da imagem), `wmm`, `hmm`, `campos`, `cor` e `limpar` (veja os exemplos TraceOX e Amós). Também dá para colar o `src` em data URL direto do `.json` exportado.
 3. Faça commit. Depois que o GitHub Pages atualizar, a marca aparece para todo mundo.
 
 ## Estrutura
 
 ```
 index.html                     página completa (HTML, CSS e JS)
-modelos/modelos.json           marcas disponíveis para todos
+modelos/modelos.json           marcas disponíveis para todos (TraceOX, Amós)
 assets/modelo.png              etiqueta TraceOX sem ano e número (600 dpi)
+assets/modelo_amos.jpg         etiqueta Amós (77 × 37 mm)
 assets/base_sem_logo.png       etiqueta padrão ICV sem logo (base dos modelos por logo)
 assets/logo_sigmacia.png       logo Sigmacia
 assets/logo_traceox.png        logo TraceOX

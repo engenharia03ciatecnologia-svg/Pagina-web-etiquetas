@@ -1,3 +1,5 @@
 [
-  { "id": "traceox", "nome": "TraceOX", "tipo": "pronta", "src": "assets/modelo.png", "limpar": false }
+  { "id": "traceox", "nome": "TraceOX", "tipo": "pronta", "src": "assets/modelo.png", "wmm": 71, "hmm": 43, "cor": "#2e3092", "limpar": false },
+  { "id": "amos", "nome": "Amós", "tipo": "pronta", "src": "assets/modelo_amos.jpg", "wmm": 77, "hmm": 37, "cor": "#282425", "limpar": true, "fonte": 100,
+    "campos": { "ano": { "x": 0.5633, "y": 0.5069, "w": 0.3267, "h": 0.1069 }, "serie": { "x": 0.5633, "y": 0.7276, "w": 0.3267, "h": 0.1069 } } }
 ]

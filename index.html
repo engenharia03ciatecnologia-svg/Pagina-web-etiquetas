@@ -153,7 +153,7 @@ details .reset{margin-top:12px}
 </div>
 </fieldset>
 <fieldset><legend>Etiqueta</legend>
-<label>Tamanho da etiqueta<select id="tam" required><option value="" selected disabled>Escolha o tamanho…</option><option value="orig">Original · 71 × 43 mm (padrão)</option><option value="p50">Mini · 50 × 30,3 mm (70%)</option><option value="p57">Pequena · 57 × 34,5 mm (80%)</option><option value="p64">Compacta · 64 × 38,8 mm (90%)</option><option value="m78">Média · 78 × 47,2 mm (110%)</option><option value="m85">Grande · 85 × 51,5 mm (120%)</option><option value="g99">Extra grande · 99,4 × 60,2 mm (140%)</option><option value="pers">Personalizado…</option></select></label>
+<label>Tamanho da etiqueta<select id="tam" required><option value="" selected disabled>Escolha o tamanho…</option><option value="p100">Original (padrão)</option><option value="p70">Mini (70%)</option><option value="p80">Pequena (80%)</option><option value="p90">Compacta (90%)</option><option value="p110">Média (110%)</option><option value="p120">Grande (120%)</option><option value="p140">Extra grande (140%)</option><option value="pers">Personalizado…</option></select></label>
 <div id="tambox" hidden>
 <div class="r2">
 <label>Largura <small>mm</small><input id="lw" inputmode="decimal" value="71"></label>
@@ -203,7 +203,7 @@ details .reset{margin-top:12px}
 <div class="sheet-head"><h2 id="ptitle">Prévia da folha</h2>
 <div class="pager"><button type="button" id="prev" aria-label="Página anterior">‹</button><span id="pnum">–</span><button type="button" id="next" aria-label="Próxima página">›</button></div></div>
 <div class="paper"><canvas id="cv" width="800" height="1131"></canvas></div>
-<div class="legend"><span><i></i>Recorte pela borda rosa de cada etiqueta</span><span id="dim"></span></div>
+<div class="legend"><span><i></i>Recorte pela borda de cada etiqueta</span><span id="dim"></span></div>
 </section>
 </main>
 
@@ -242,6 +242,17 @@ details .reset{margin-top:12px}
 .sl{display:grid;grid-template-columns:auto minmax(0,1fr) 3.5em;align-items:center;gap:10px;font-size:14px;font-weight:600}
 .sl input[type=range]{min-height:32px;padding:0;accent-color:var(--blue);background:none;border:0}
 .sl output{font-variant-numeric:tabular-nums;color:var(--mut);text-align:right;font-weight:500}
+.passos{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;counter-reset:p}
+.passos li{counter-increment:p;font-size:13px;font-weight:600;color:var(--mut);padding:8px 10px;border-radius:10px;background:var(--field);border:1.5px solid var(--line);display:flex;gap:8px;align-items:center}
+.passos li::before{content:counter(p);display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--line);color:var(--ink);font-size:12px;flex:none}
+.passos li[aria-current]{color:var(--blue2);border-color:var(--blue)}
+.passos li[aria-current]::before{background:var(--blue);color:#fff}
+.dica{margin:0;font-size:14px;color:var(--mut)}
+.dica:empty{display:none}
+.ctl{display:grid;gap:12px}
+.sl2{grid-template-columns:minmax(0,1fr) 3.5em;align-self:end}
+.sl2 span{grid-column:1/-1}
+input[type=color]{padding:4px;height:46px;cursor:pointer}
 .edbtns{display:flex;flex-wrap:wrap;gap:10px}
 .mods:has(#editor[hidden]){grid-template-columns:minmax(0,1fr)}
 @media(max-width:860px){.mods{grid-template-columns:minmax(0,1fr)}.ed{position:static}}
@@ -249,7 +260,7 @@ details .reset{margin-top:12px}
 <main class="inner mods" id="modelos" role="tabpanel" aria-labelledby="tab-modelos" hidden>
 <section>
 <h2>Modelos das marcas</h2>
-<p class="lead">Cada marca tem a sua etiqueta. Cadastre pela logo da marca (o site monta a etiqueta no padrão ICV) ou envie a etiqueta pronta.</p>
+<p class="lead">Cada marca tem a sua etiqueta, com tamanho e layout próprios. Envie a etiqueta pronta da marca (PDF ou imagem) ou monte uma no padrão ICV a partir da logo.</p>
 <div class="acts">
 <button type="button" class="btn2 pri" id="novo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Novo modelo</button>
 <button type="button" class="btn2" id="importar">Importar modelo (.json)</button>
@@ -261,31 +272,50 @@ details .reset{margin-top:12px}
 </section>
 
 <section class="card ed" id="editor" hidden>
-<h2 id="edtit">Novo modelo<small>Envie a logo e ajuste na prévia. As guias mostram onde ficam a logo, o ano e o número.</small></h2>
-<label>Nome da marca<input id="enome" autocomplete="off" placeholder="Ex.: Coimma, Valfran, Beckhauser"></label>
+<h2 id="edtit">Novo modelo</h2>
+<label>Nome da marca<input id="enome" autocomplete="off" placeholder="Ex.: Amós, Coimma, Beckhauser"></label>
 <div class="seg" role="group" aria-label="Como montar o modelo">
-<button type="button" id="tlogo" aria-pressed="true">A partir da logo</button>
-<button type="button" id="tpronta" aria-pressed="false">Etiqueta pronta</button>
+<button type="button" id="tpronta" aria-pressed="true">Etiqueta pronta</button>
+<button type="button" id="tlogo" aria-pressed="false">Montar pela logo</button>
 </div>
 <label class="drop" id="drop">
 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
-<b id="droptit">Enviar logo da marca</b>
-<span id="dropsub">PNG, JPG ou SVG · arraste aqui ou clique</span>
-<input type="file" id="efile" accept="image/png,image/jpeg,image/svg+xml,image/webp">
+<b id="droptit">Enviar etiqueta da marca</b>
+<span id="dropsub">PDF, PNG ou JPG · arraste aqui ou clique</span>
+<input type="file" id="efile" accept="application/pdf,image/png,image/jpeg,image/webp">
 </label>
+<ol class="passos" id="passos" hidden><li id="p1" aria-current="step">Recortar a etiqueta</li><li id="p2">Posicionar ano e número</li></ol>
+<p class="dica" id="dica"></p>
 <div class="edprev"><canvas id="ecv" width="1000" height="606" aria-label="Prévia do modelo com guias"></canvas>
-<div class="guia"><span><i style="border:2px dashed #1559b0"></i>Área da logo</span><span><i style="background:rgba(58,163,208,.35);border:1.5px solid #3aa3d0"></i>Ano e número (preenchidos na impressão)</span></div></div>
-<div id="ctlogo">
+<div class="guia" id="guia"></div></div>
+
+<div id="ctrecorte" class="ctl" hidden>
+<div class="r2">
+<label>Largura real <small>mm</small><input id="cw" inputmode="decimal"></label>
+<label>Altura real <small>mm</small><input id="ch" inputmode="decimal"></label>
+</div>
+<p class="escala" id="cinfo"></p>
+<div class="edbtns"><button type="button" class="reset" id="cauto">Ajustar às bordas</button><button type="button" class="reset" id="cdetect">Detectar etiqueta de novo</button><button type="button" class="reset" id="czoom">Ver folha inteira</button></div>
+<button type="button" class="go" id="cok">Usar este recorte</button>
+</div>
+
+<div id="ctcampos" class="ctl" hidden>
+<div class="r2">
+<label>Cor do texto<input type="color" id="ecor" value="#222222"></label>
+<div class="sl sl2"><span>Tamanho do texto</span><input type="range" id="efonte" min="50" max="140" value="100"><output id="ofonte">100%</output></div>
+</div>
+<label class="chk"><input type="checkbox" id="elimpar" checked> Apagar o que já estiver escrito nas caixas</label>
+<div class="edbtns"><button type="button" class="reset" id="edetcx">Detectar caixas</button><button type="button" class="reset" id="erecorte">Refazer recorte</button></div>
+</div>
+
+<div id="ctlogo" class="ctl" hidden>
 <div class="sl"><span>Tamanho</span><input type="range" id="eesc" min="30" max="160" value="100"><output id="oesc">100%</output></div>
 <div class="sl"><span>Horizontal</span><input type="range" id="edx" min="-50" max="50" value="0"><output id="odx">0</output></div>
 <div class="sl"><span>Vertical</span><input type="range" id="edy" min="-50" max="50" value="0"><output id="ody">0</output></div>
 <label class="chk"><input type="checkbox" id="ebranco"> Tirar o fundo branco da logo</label>
 <button type="button" class="reset" id="ecentro">Centralizar logo</button>
 </div>
-<div id="ctpronta" hidden>
-<label class="chk"><input type="checkbox" id="elimpar" checked> Apagar o que já estiver escrito nas caixas de ano e número</label>
-<p class="escala" id="easp"></p>
-</div>
+
 <label class="chk"><input type="checkbox" id="eguias" checked> Mostrar guias na prévia</label>
 <div class="edbtns"><button type="button" class="go" id="esalvar">Salvar modelo</button><button type="button" class="btn2" id="ecancel">Cancelar</button></div>
 <p class="msg" id="emsg" role="status"></p>
@@ -308,16 +338,20 @@ details .reset{margin-top:12px}
 <script src="vendor/jspdf-2.5.1.umd.min.js"></script>
 <script>
 {
-/* ---------- constantes da etiqueta (em pontos PDF, origem no canto superior esquerdo) ---------- */
-const MM = 72 / 25.4;
-const LW = 201.2598, LH = 121.8898, LWmm = 71, LHmm = 43;
-const PXW = 1678, PXH = 1016, K = PXW / LW;          // resolução do modelo (600 dpi)
-const FS = 12.13366, COR = [46, 48, 146];
-const CAMPOS = { ano: { x: 125.3489, w: 64.995, base: 77.5137, y: 66.9147, h: 12.7139 }, serie: { x: 125.8038, w: 64.995, base: 104.0148, y: 93.4155, h: 12.7142 } };
-const AREA_LOGO = { x: 4, y: 50, w: 114, h: 52 };
+/* ================= constantes ================= */
+const MM = 72 / 25.4;                 // pontos PDF por mm
+const PXMM = 600 / 25.4;              // pixels por mm nos modelos (600 dpi)
+const ICV = { wmm: 71, hmm: 43 };
+const LW_ICV = 201.2598, LH_ICV = 121.8898;
+const CAMPOS_ICV = {
+  ano: { x: 125.3489 / LW_ICV, y: 66.9147 / LH_ICV, w: 64.995 / LW_ICV, h: 12.7139 / LH_ICV },
+  serie: { x: 125.8038 / LW_ICV, y: 93.4155 / LH_ICV, w: 64.995 / LW_ICV, h: 12.7142 / LH_ICV }
+};
+const AREA_LOGO = { x: 4 / LW_ICV, y: 50 / LH_ICV, w: 114 / LW_ICV, h: 52 / LH_ICV };
 const FOLHAS = { A4: [210, 297, 'A4'], carta: [215.9, 279.4, 'Carta'], oficio: [216, 330, 'Ofício'], A5: [148, 210, 'A5'], A3: [297, 420, 'A3'] };
-const TAMS = { orig: [71, 43], p50: [50, 30.3], p57: [57, 34.5], p64: [64, 38.8], m78: [78, 47.2], m85: [85, 51.5], g99: [99.4, 60.2] };
-const PADRAO = { ori: 'retrato', fw: '210', fh: '297', mar: '8', esp: '3', lw: '71', lh: '43', dig: '0' };
+const ESCALAS = { p100: 100, p70: 70, p80: 80, p90: 90, p110: 110, p120: 120, p140: 140 };
+const NOMES_ESC = { p100: 'Original', p70: 'Mini', p80: 'Pequena', p90: 'Compacta', p110: 'Média', p120: 'Grande', p140: 'Extra grande' };
+const PADRAO = { ori: 'retrato', fw: '210', fh: '297', mar: '8', esp: '3', dig: '0' };
 const OPC = ['ano', 'ori', 'fw', 'fh', 'mar', 'esp', 'lw', 'lh', 'dig'];
 const $ = id => document.getElementById(id);
 
@@ -330,71 +364,142 @@ const fmt = (n, dig) => String(n).padStart(dig, '0');
 const pf = s => parseFloat(String(s).replace(',', '.'));
 const mm = n => String(Math.round(n * 10) / 10).replace('.', ',');
 const carregarImg = src => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = src; });
+const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const rgbHex = c => '#' + c.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
 
-/* ---------- modelos ---------- */
-let fixos = [], meus = store.get('etq-icv-modelos', []);
+/* ================= armazenamento de modelos (IndexedDB) ================= */
+const idb = {
+  db: null,
+  abrir() {
+    if (this.db) return Promise.resolve(this.db);
+    return new Promise((ok, erro) => {
+      let r; try { r = indexedDB.open('etiquetas-icv', 1); } catch (e) { return erro(e); }
+      r.onupgradeneeded = () => r.result.createObjectStore('modelos', { keyPath: 'id' });
+      r.onsuccess = () => { this.db = r.result; ok(this.db); };
+      r.onerror = () => erro(r.error);
+    });
+  },
+  async op(modo, fn) { const db = await this.abrir(); return new Promise((ok, erro) => { const t = db.transaction('modelos', modo); const st = t.objectStore('modelos'); const q = fn(st); t.oncomplete = () => ok(q && q.result); t.onerror = () => erro(t.error); }); },
+  todos() { return this.op('readonly', s => s.getAll()); },
+  por(m) { return this.op('readwrite', s => s.put(m)); },
+  apagar(id) { return this.op('readwrite', s => s.delete(id)); }
+};
+
+/* ================= modelos ================= */
+let fixos = [], meus = [];
 const cache = new Map();   // id -> { canvas, png }
-let base = null;           // etiqueta sem logo
+let base = null;
+const todos = () => [...fixos, ...meus];
+const dims = m => ({ wmm: m && m.wmm || ICV.wmm, hmm: m && m.hmm || ICV.hmm });
+const camposDe = m => (m && m.campos) || CAMPOS_ICV;
+
+function normalizar(m) {
+  const n = { id: String(m.id || 'm' + Date.now()), nome: String(m.nome || 'Sem nome').slice(0, 60), tipo: m.tipo === 'logo' ? 'logo' : 'pronta', src: m.src };
+  if (n.tipo === 'logo') { n.wmm = ICV.wmm; n.hmm = ICV.hmm; n.campos = CAMPOS_ICV; n.esc = +m.esc || 100; n.dx = +m.dx || 0; n.dy = +m.dy || 0; n.cor = m.cor || '#2e3092'; }
+  else { n.wmm = +m.wmm || ICV.wmm; n.hmm = +m.hmm || ICV.hmm; n.campos = m.campos || CAMPOS_ICV; n.cor = m.cor || '#2e3092'; n.limpar = m.limpar !== false; }
+  n.fonte = +m.fonte || 100;
+  return n;
+}
 
 async function montar(m) {
-  const c = document.createElement('canvas'); c.width = PXW; c.height = PXH;
+  const { wmm, hmm } = dims(m);
+  const c = document.createElement('canvas'); c.width = Math.round(wmm * PXMM); c.height = Math.round(hmm * PXMM);
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, PXW, PXH);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
   if (m.tipo === 'logo') {
     if (!base) base = await carregarImg('assets/base_sem_logo.png');
-    ctx.drawImage(base, 0, 0, PXW, PXH);
-    const logo = await carregarImg(m.src);
-    desenharLogo(ctx, logo, m, K);
+    ctx.drawImage(base, 0, 0, c.width, c.height);
+    desenharLogo(ctx, await carregarImg(m.src), m, c.width, c.height);
   } else {
-    const im = await carregarImg(m.src);
-    ctx.drawImage(im, 0, 0, PXW, PXH);
-    if (m.limpar) limparCaixas(ctx, K);
+    ctx.drawImage(await carregarImg(m.src), 0, 0, c.width, c.height);
+    if (m.limpar) limparCaixas(ctx, camposDe(m), c.width, c.height);
   }
   return c;
 }
-function desenharLogo(ctx, logo, m, k) {
-  const A = AREA_LOGO, lw = logo.naturalWidth || logo.width, lh = logo.naturalHeight || logo.height;
-  const s = Math.min(A.w / lw, A.h / lh) * (m.esc || 100) / 100;
-  const w = lw * s, h = lh * s;
+function desenharLogo(ctx, logo, m, W, H, fonte) {
+  const A = { x: AREA_LOGO.x * W, y: AREA_LOGO.y * H, w: AREA_LOGO.w * W, h: AREA_LOGO.h * H };
+  const lw = logo.naturalWidth || logo.width, lh = logo.naturalHeight || logo.height;
+  const s = Math.min(A.w / lw, A.h / lh) * (m.esc || 100) / 100, w = lw * s, h = lh * s;
   const x = A.x + (A.w - w) / 2 + (m.dx || 0) / 100 * A.w, y = A.y + (A.h - h) / 2 + (m.dy || 0) / 100 * A.h;
-  ctx.save(); ctx.beginPath(); ctx.rect(A.x * k, A.y * k, A.w * k, A.h * k); ctx.clip();
-  ctx.drawImage(logo, x * k, y * k, w * k, h * k); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.rect(A.x, A.y, A.w, A.h); ctx.clip(); ctx.drawImage(fonte || logo, x, y, w, h); ctx.restore();
 }
-function limparCaixas(ctx, k) {
-  ctx.fillStyle = '#fff';
-  for (const c of Object.values(CAMPOS)) ctx.fillRect((c.x + .8) * k, (c.y + .8) * k, (c.w - 1.6) * k, (c.h - 1.6) * k);
+/* fundo de uma caixa: mediana dos pixels perto das bordas internas */
+function fundoCaixa(ctx, r) {
+  const pts = [], d = ctx.getImageData(Math.round(r.x), Math.round(r.y), Math.max(1, Math.round(r.w)), Math.max(1, Math.round(r.h))), W = d.width, H = d.height;
+  const amostra = (x, y) => { const i = (Math.min(H - 1, Math.max(0, Math.round(y))) * W + Math.min(W - 1, Math.max(0, Math.round(x)))) * 4; pts.push([d.data[i], d.data[i + 1], d.data[i + 2]]); };
+  for (let t = .2; t <= .8; t += .05) { amostra(W * t, H * .14); amostra(W * t, H * .86); }
+  for (let t = .25; t <= .75; t += .1) { amostra(W * .1, H * t); amostra(W * .9, H * t); }
+  const med = k => pts.map(p => p[k]).sort((a, b) => a - b)[pts.length >> 1];
+  return [med(0), med(1), med(2)];
+}
+function limparCaixas(ctx, campos, W, H) {
+  for (const c of Object.values(campos)) {
+    const r = { x: c.x * W, y: c.y * H, w: c.w * W, h: c.h * H };
+    const bg = fundoCaixa(ctx, r), ix = Math.min(r.h * .38, r.w * .2), iy = r.h * .1;
+    ctx.fillStyle = rgbHex(bg); ctx.fillRect(r.x + ix, r.y + iy, r.w - 2 * ix, r.h - 2 * iy);
+  }
 }
 async function modeloPronto(id) {
   if (cache.has(id)) return cache.get(id);
   const m = todos().find(x => x.id === id); if (!m) return null;
-  const canvas = await montar(m);
-  const r = { canvas, png: null };
+  const r = { canvas: await montar(m), png: null };
   cache.set(id, r); return r;
 }
-const todos = () => [...fixos, ...meus];
 
-/* ---------- estado da tela Gerar ---------- */
-let pagina = 0, A = null, atual = null;
+/* texto centralizado numa caixa (coordenadas em unidades do destino) */
+function caixaTexto(m, wDest, hDest) {
+  const out = {};
+  for (const [k, c] of Object.entries(camposDe(m))) out[k] = { x: c.x * wDest, y: c.y * hDest, w: c.w * wDest, h: c.h * hDest };
+  return out;
+}
+function medidasTexto(medir, s, b, m) {
+  let fs = b.h * .95 * (m.fonte || 100) / 100, w = medir(s, fs);
+  if (w > b.w * .92) { fs *= b.w * .92 / w; w = medir(s, fs); }
+  return { fs, x: b.x + (b.w - w) / 2, y: b.y + b.h / 2 + .716 * fs / 2 };
+}
+function etiqueta(ctx, img, m, dx, dy, k, wpt, hpt, ano, serie) {
+  ctx.drawImage(img, dx * k, dy * k, wpt * k, hpt * k);
+  ctx.fillStyle = m.cor || '#2e3092';
+  const cx = caixaTexto(m, wpt, hpt);
+  const medir = (s, fs) => { ctx.font = '700 ' + fs * k + 'px Helvetica, Arial, sans-serif'; return ctx.measureText(s).width / k; };
+  for (const [s, b] of [[ano, cx.ano], [serie, cx.serie]]) {
+    const t = medidasTexto(medir, s, b, m);
+    ctx.font = '700 ' + t.fs * k + 'px Helvetica, Arial, sans-serif';
+    ctx.fillText(s, (dx + t.x) * k, (dy + t.y) * k);
+  }
+}
+
+/* ================= tela Gerar ================= */
+let pagina = 0, A = null;
 const salvo = store.get('etq-icv', {});
 OPC.forEach(k => { if (salvo[k] != null) $(k).value = salvo[k]; });
 if (salvo.prop === false) $('prop').checked = false;
+const modeloAtual = () => todos().find(x => x.id === $('modelo').value);
 
 function preencherSelect() {
   const sel = $('modelo'), v = sel.value;
   sel.querySelectorAll('option:not([disabled])').forEach(o => o.remove());
-  todos().forEach(m => { const o = document.createElement('option'); o.value = m.id; o.textContent = m.nome + (fixos.includes(m) ? '' : ' (neste navegador)'); sel.append(o); });
-  if (todos().some(m => m.id === v)) sel.value = v; else sel.value = '';
+  todos().forEach(m => { const o = document.createElement('option'); o.value = m.id; const d = dims(m); o.textContent = m.nome + ' · ' + mm(d.wmm) + ' × ' + mm(d.hmm) + ' mm' + (fixos.includes(m) ? '' : ' (neste navegador)'); sel.append(o); });
+  sel.value = todos().some(m => m.id === v) ? v : '';
   $('nmod').textContent = todos().length;
+  rotularTamanhos();
+}
+function rotularTamanhos() {
+  const d = dims(modeloAtual());
+  for (const o of $('tam').options) {
+    if (ESCALAS[o.value]) o.textContent = NOMES_ESC[o.value] + ' · ' + mm(d.wmm * ESCALAS[o.value] / 100) + ' × ' + mm(d.hmm * ESCALAS[o.value] / 100) + ' mm' + (o.value === 'p100' ? ' (padrão)' : ' (' + ESCALAS[o.value] + '%)');
+  }
 }
 
 function ler() {
+  const m = modeloAtual(), d = dims(m);
   const v = {
     modelo: $('modelo').value, ano: $('ano').value.trim(), ini: num($('ini').value), qtd: num($('qtd').value),
     folha: $('folha').value, ori: $('ori').value, dig: +$('dig').value,
     esp: pf($('esp').value), mar: pf($('mar').value), fw: pf($('fw').value), fh: pf($('fh').value),
     tam: $('tam').value, lwmm: pf($('lw').value), lhmm: pf($('lh').value)
   };
-  if (TAMS[v.tam]) [v.lwmm, v.lhmm] = TAMS[v.tam];
+  if (ESCALAS[v.tam]) { v.lwmm = d.wmm * ESCALAS[v.tam] / 100; v.lhmm = d.hmm * ESCALAS[v.tam] / 100; }
   let erro = '', campo = '';
   if (!/^\d{4}$/.test(v.ano)) { erro = 'O ano precisa ter 4 dígitos.'; campo = 'ano'; }
   else if (isNaN(v.ini)) { erro = 'A série inicial precisa ser um número inteiro.'; campo = 'ini'; }
@@ -402,15 +507,15 @@ function ler() {
   else if (v.qtd > 5000) { erro = 'Gere no máximo 5000 etiquetas por vez.'; campo = 'qtd'; }
   else if (!(v.esp >= 2)) { erro = 'Deixe pelo menos 2 mm entre as etiquetas para o corte.'; campo = 'esp'; }
   else if (!(v.mar >= 0)) { erro = 'Margem inválida.'; campo = 'mar'; }
-  else if (!(v.lwmm >= 15 && v.lwmm <= 400)) { erro = 'A largura da etiqueta precisa ficar entre 15 e 400 mm.'; campo = 'lw'; }
-  else if (!(v.lhmm >= 10 && v.lhmm <= 400)) { erro = 'A altura da etiqueta precisa ficar entre 10 e 400 mm.'; campo = 'lh'; }
+  else if (v.tam === 'pers' && !(v.lwmm >= 15 && v.lwmm <= 400)) { erro = 'A largura da etiqueta precisa ficar entre 15 e 400 mm.'; campo = 'lw'; }
+  else if (v.tam === 'pers' && !(v.lhmm >= 10 && v.lhmm <= 400)) { erro = 'A altura da etiqueta precisa ficar entre 10 e 400 mm.'; campo = 'lh'; }
   else if (v.folha === 'pers' && !(v.fw >= 50 && v.fw <= 1500)) { erro = 'A largura da folha precisa ficar entre 50 e 1500 mm.'; campo = 'fw'; }
   else if (v.folha === 'pers' && !(v.fh >= 50 && v.fh <= 1500)) { erro = 'A altura da folha precisa ficar entre 50 e 1500 mm.'; campo = 'fh'; }
   ['ano', 'ini', 'qtd', 'esp', 'mar', 'lw', 'lh', 'fw', 'fh'].forEach(k => $(k).setAttribute('aria-invalid', k === campo));
   const falta = [!v.modelo && 'a marca', !v.folha && 'a folha', !v.tam && 'o tamanho da etiqueta'].filter(Boolean);
   v.pend = erro ? '' : falta.length ? 'Escolha ' + (falta.length > 1 ? falta.slice(0, -1).join(', ') + ' e ' + falta.at(-1) : falta[0]) + ' para liberar a impressão.' : '';
-  v.lw = v.lwmm * MM; v.lh = v.lhmm * MM; v.sx = v.lw / LW; v.sy = v.lh / LH;
-  return { v, erro };
+  v.lw = v.lwmm * MM; v.lh = v.lhmm * MM; v.base = d;
+  return { v, erro, m };
 }
 
 function layout(v) {
@@ -418,8 +523,8 @@ function layout(v) {
   if (v.folha === 'etiqueta') return { pw: lw, ph: lh, cols: 1, rows: 1, x0: 0, y0: 0, g: 0, lw, lh, nome: 'etiqueta' };
   let [a, b, nome] = v.folha === 'pers' ? [v.fw, v.fh, 'personalizada'] : FOLHAS[v.folha] || FOLHAS.A4;
   if ((v.ori === 'paisagem') !== (a > b)) [a, b] = [b, a];
-  const pw = a * MM, ph = b * MM, g = v.esp * MM, m = v.mar * MM;
-  const cols = Math.floor((pw - 2 * m + g) / (lw + g)), rows = Math.floor((ph - 2 * m + g) / (lh + g));
+  const pw = a * MM, ph = b * MM, g = v.esp * MM, mg = v.mar * MM;
+  const cols = Math.floor((pw - 2 * mg + g) / (lw + g)), rows = Math.floor((ph - 2 * mg + g) / (lh + g));
   if (cols < 1 || rows < 1) return null;
   const gw = cols * lw + (cols - 1) * g, gh = rows * lh + (rows - 1) * g;
   return { pw, ph, cols, rows, g, x0: (pw - gw) / 2, y0: (ph - gh) / 2, lw, lh, nome };
@@ -427,14 +532,13 @@ function layout(v) {
 const pos = (L, k) => [L.x0 + (k % L.cols) * (L.lw + L.g), L.y0 + Math.floor(k / L.cols) * (L.lh + L.g)];
 
 function atualizar() {
-  const { v, erro } = ler(), msg = $('msg'), r = $('resumo');
+  const { v, erro, m } = ler(), msg = $('msg'), r = $('resumo');
   $('persbox').hidden = v.folha !== 'pers';
   $('tambox').hidden = v.tam !== 'pers';
   $('ori').disabled = v.folha === 'etiqueta';
   $('btn').setAttribute('aria-disabled', !!(erro || v.pend));
-  const px = Math.round(v.lwmm / LWmm * 100), py = Math.round(v.lhmm / LHmm * 100);
+  const px = Math.round(v.lwmm / v.base.wmm * 100), py = Math.round(v.lhmm / v.base.hmm * 100);
   $('escala').textContent = !v.tam || isNaN(px) || isNaN(py) ? '' : mm(v.lwmm) + ' × ' + mm(v.lhmm) + ' mm · ' + (px === py ? px + '% do original' : px + '% × ' + py + '% do original (distorcida)');
-  const m = todos().find(x => x.id === v.modelo);
   $('chipM').textContent = m ? 'Marca: ' + m.nome : 'Todas as marcas';
   const L = erro || v.pend ? null : layout(v);
   const s = {}; OPC.forEach(k => s[k] = $(k).value); s.prop = $('prop').checked; store.set('etq-icv', s);
@@ -449,12 +553,11 @@ function atualizar() {
     const porPag = L.cols * L.rows, pags = Math.ceil(v.qtd / porPag);
     A = { v, L, porPag, pags, m };
     if (pagina >= pags) pagina = pags - 1;
-    const orig = Math.abs(v.lwmm - LWmm) < .05 && Math.abs(v.lhmm - LHmm) < .05;
     const tam = mm(v.lwmm) + ' × ' + mm(v.lhmm) + ' mm';
     r.textContent = '';
     const b = document.createElement('b');
     b.textContent = m.nome + ': ' + v.qtd + (v.qtd > 1 ? ' etiquetas' : ' etiqueta') + ', série ' + fmt(v.ini, v.dig) + ' a ' + fmt(v.ini + v.qtd - 1, v.dig);
-    r.append(b, ' · ano ' + v.ano + ' · ' + pags + (pags > 1 ? ' páginas' : ' página') + (v.folha === 'etiqueta' ? '' : ', ' + porPag + ' por página (' + L.cols + ' × ' + L.rows + ')') + (orig ? '' : ' · etiqueta ' + tam));
+    r.append(b, ' · ano ' + v.ano + ' · ' + pags + (pags > 1 ? ' páginas' : ' página') + (v.folha === 'etiqueta' ? '' : ', ' + porPag + ' por página (' + L.cols + ' × ' + L.rows + ')') + ' · etiqueta ' + tam);
     $('dim').textContent = 'Etiqueta ' + tam + (v.folha === 'etiqueta' ? '' : ' · ' + mm(v.esp) + ' mm entre etiquetas');
     $('chipT').textContent = tam; $('avisoT').textContent = tam;
     $('chipF').textContent = v.folha === 'etiqueta' ? '1 por página' : porPag + ' por folha ' + L.nome;
@@ -462,37 +565,22 @@ function atualizar() {
   desenharGrande(); desenharFolha();
 }
 
-function texto(ctx, s, c, dx, dy, k, sx, sy) {
-  const bw = c.w * sx;
-  let fs = FS * sy; ctx.font = '700 ' + fs * k + 'px Helvetica, Arial, sans-serif';
-  let w = ctx.measureText(s).width / k;
-  if (w > bw - 4 * sx) { fs *= (bw - 4 * sx) / w; ctx.font = '700 ' + fs * k + 'px Helvetica, Arial, sans-serif'; w = ctx.measureText(s).width / k; }
-  ctx.fillText(s, (dx + c.x * sx + (bw - w) / 2) * k, (dy + c.base * sy) * k);
-}
-function etiqueta(ctx, img, dx, dy, k, ano, serie, sx = 1, sy = 1) {
-  ctx.drawImage(img, dx * k, dy * k, LW * sx * k, LH * sy * k);
-  ctx.fillStyle = 'rgb(' + COR.join(',') + ')';
-  texto(ctx, ano, CAMPOS.ano, dx, dy, k, sx, sy); texto(ctx, serie, CAMPOS.serie, dx, dy, k, sx, sy);
-}
 function tamCanvas(cv, maxW, ratio) {
   const W = Math.min(maxW, Math.round((cv.clientWidth || 500) * (window.devicePixelRatio || 1)));
   cv.width = W; cv.height = Math.round(W * ratio); return W;
 }
-
 function desenharGrande() {
   const cv = $('big'), ctx = cv.getContext('2d');
-  const sx = A ? A.v.sx : 1, sy = A ? A.v.sy : 1;
-  const W = tamCanvas(cv, 1400, (LH * sy) / (LW * sx));
+  const m = modeloAtual() || fixos[0]; if (!m) return;
+  const wpt = A ? A.v.lw : dims(m).wmm * MM, hpt = A ? A.v.lh : dims(m).hmm * MM;
+  const W = tamCanvas(cv, 1400, hpt / wpt);
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
-  const id = $('modelo').value || (fixos[0] && fixos[0].id);
-  const r = id && cache.get(id);
-  if (!r) { if (id) modeloPronto(id).then(() => desenharGrande()).catch(() => {}); return; }
+  const r = cache.get(m.id);
+  if (!r) { modeloPronto(m.id).then(() => desenharGrande()).catch(() => {}); return; }
   const v = A ? A.v : { ano: /^\d{4}$/.test($('ano').value) ? $('ano').value : '2026', ini: num($('ini').value) || 1, dig: +$('dig').value };
-  etiqueta(ctx, r.canvas, 0, 0, W / (LW * sx), v.ano, fmt(v.ini, v.dig), sx, sy);
-  const m = todos().find(x => x.id === id);
-  $('bigcap').textContent = (m ? m.nome + ' · ' : '') + 'nº ' + fmt(v.ini, v.dig);
+  etiqueta(ctx, r.canvas, m, 0, 0, W / wpt, wpt, hpt, v.ano, fmt(v.ini, v.dig));
+  $('bigcap').textContent = m.nome + ' · nº ' + fmt(v.ini, v.dig);
 }
-
 function desenharFolha() {
   const cv = $('cv'), ctx = cv.getContext('2d');
   const pw = A ? A.L.pw : 595.28, ph = A ? A.L.ph : 841.89;
@@ -501,8 +589,8 @@ function desenharFolha() {
   $('pnum').textContent = A ? (pagina + 1) + ' / ' + A.pags : '–';
   $('prev').disabled = !A || pagina === 0; $('next').disabled = !A || pagina >= A.pags - 1;
   $('ptitle').textContent = A && A.pags > 1 ? 'Prévia da página ' + (pagina + 1) : 'Prévia da folha';
-  const r = A && cache.get(A.v.modelo);
-  if (A && !r) { modeloPronto(A.v.modelo).then(() => desenharFolha()).catch(() => {}); return; }
+  const r = A && cache.get(A.m.id);
+  if (A && !r) { modeloPronto(A.m.id).then(() => desenharFolha()).catch(() => {}); return; }
   if (!A) {
     ctx.fillStyle = '#6a7a96'; ctx.textAlign = 'center';
     ctx.font = '600 ' + Math.round(W / 34) + 'px Inter, system-ui, sans-serif';
@@ -511,14 +599,7 @@ function desenharFolha() {
     ctx.textAlign = 'start'; return;
   }
   const ini = pagina * A.porPag, fim = Math.min(A.v.qtd, ini + A.porPag);
-  for (let i = ini; i < fim; i++) { const [dx, dy] = pos(A.L, i - ini); etiqueta(ctx, r.canvas, dx, dy, k, A.v.ano, fmt(A.v.ini + i, A.v.dig), A.v.sx, A.v.sy); }
-}
-
-function pdfTexto(doc, s, c, dx, dy, sx, sy) {
-  const bw = c.w * sx;
-  let fs = FS * sy; doc.setFontSize(fs); let w = doc.getTextWidth(s);
-  if (w > bw - 4 * sx) { fs *= (bw - 4 * sx) / w; doc.setFontSize(fs); w = doc.getTextWidth(s); }
-  doc.text(s, dx + c.x * sx + (bw - w) / 2, dy + c.base * sy);
+  for (let i = ini; i < fim; i++) { const [dx, dy] = pos(A.L, i - ini); etiqueta(ctx, r.canvas, A.m, dx, dy, k, A.L.lw, A.L.lh, A.v.ano, fmt(A.v.ini + i, A.v.dig)); }
 }
 
 function historico() {
@@ -563,17 +644,21 @@ async function gerar(e) {
   $('btn').disabled = true; msg.className = 'msg'; msg.textContent = 'Gerando PDF…';
   try {
     const { v, L, m } = A, ori = L.pw > L.ph ? 'landscape' : 'portrait';
-    const r = await modeloPronto(v.modelo);
-    if (!r.png) r.png = r.canvas.toDataURL('image/png');
+    const r = await modeloPronto(m.id);
+    if (!r.png) r.png = m.tipo === 'pronta' && /^data:image\/jpeg/.test(m.src) ? r.canvas.toDataURL('image/jpeg', .93) : r.canvas.toDataURL('image/png');
+    const fmtImg = r.png.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG';
     const doc = new window.jspdf.jsPDF({ unit: 'pt', format: [L.pw, L.ph], orientation: ori, compress: true });
+    const cor = hexRgb(m.cor || '#2e3092'), cx = caixaTexto(m, L.lw, L.lh);
+    const medir = (s, fs) => { doc.setFontSize(fs); return doc.getTextWidth(s); };
     for (let i = 0; i < v.qtd; i++) {
       const k = i % A.porPag;
       if (i > 0 && k === 0) doc.addPage([L.pw, L.ph], ori);
-      if (k === 0) { doc.setFont('helvetica', 'bold'); doc.setTextColor(...COR); }
+      if (k === 0) { doc.setFont('helvetica', 'bold'); doc.setTextColor(...cor); }
       const [dx, dy] = pos(L, k);
-      doc.addImage(r.png, 'PNG', dx, dy, L.lw, L.lh, 'modelo-' + v.modelo, 'NONE');
-      pdfTexto(doc, v.ano, CAMPOS.ano, dx, dy, v.sx, v.sy);
-      pdfTexto(doc, fmt(v.ini + i, v.dig), CAMPOS.serie, dx, dy, v.sx, v.sy);
+      doc.addImage(r.png, fmtImg, dx, dy, L.lw, L.lh, 'modelo-' + m.id, 'NONE');
+      for (const [s, b] of [[v.ano, cx.ano], [fmt(v.ini + i, v.dig), cx.serie]]) {
+        const t = medidasTexto(medir, s, b, m); doc.setFontSize(t.fs); doc.text(s, dx + t.x, dy + t.y);
+      }
     }
     const de = fmt(v.ini, v.dig), ate = fmt(v.ini + v.qtd - 1, v.dig);
     const nome = ('Etiquetas ' + m.nome + ' ' + v.ano + ' serie ' + de + '-' + ate).replace(/[^\p{L}\p{N} ._-]/gu, '') + '.pdf';
@@ -581,11 +666,12 @@ async function gerar(e) {
     registrar({ marca: m.nome, ano: v.ano, de, ate, qtd: v.qtd });
     msg.className = 'msg ok'; msg.textContent = 'Pronto: ' + nome;
   } catch (err) {
+    console.error(err);
     msg.className = 'msg err'; msg.textContent = 'Não foi possível gerar o PDF. Tente de novo.';
   } finally { $('btn').disabled = false; }
 }
 
-/* ---------- abas ---------- */
+/* ================= abas ================= */
 function aba(nome) {
   const g = nome !== 'modelos';
   $('gerar').hidden = !g; $('modelos').hidden = g;
@@ -598,24 +684,26 @@ $('tab-modelos').addEventListener('click', () => aba('modelos'));
 $('irModelos').addEventListener('click', () => { aba('modelos'); abrirEditor(); });
 window.addEventListener('hashchange', () => aba(location.hash === '#modelos' ? 'modelos' : 'gerar'));
 
-/* ---------- lista de modelos ---------- */
+/* ================= lista de modelos ================= */
 function listarModelos() {
   const ul = $('mlist'); ul.textContent = '';
   todos().forEach(m => {
+    const d = dims(m);
     const li = document.createElement('li'); li.className = 'mcard' + ($('modelo').value === m.id ? ' sel' : '');
-    const cv = document.createElement('canvas'); cv.width = 420; cv.height = 254;
+    const cv = document.createElement('canvas'); cv.width = 420; cv.height = Math.round(420 * d.hmm / d.wmm);
     const h3 = document.createElement('h3'); h3.textContent = m.nome;
     const tp = document.createElement('span'); tp.className = 'tp';
-    tp.textContent = (fixos.includes(m) ? 'Disponível para todos' : 'Salvo neste navegador') + ' · ' + (m.tipo === 'logo' ? 'montado pela logo' : 'etiqueta pronta');
+    tp.textContent = mm(d.wmm) + ' × ' + mm(d.hmm) + ' mm · ' + (fixos.includes(m) ? 'disponível para todos' : 'salvo neste navegador');
     const row = document.createElement('div'); row.className = 'row';
     const bt = (txt, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; if (cls) b.className = cls; b.addEventListener('click', fn); row.append(b); };
-    bt('Usar', 'usar', () => { $('modelo').value = m.id; pagina = 0; aba('gerar'); atualizar(); });
-    if (!fixos.includes(m)) { bt('Editar', '', () => abrirEditor(m)); }
+    bt('Usar', 'usar', () => { $('modelo').value = m.id; trocouModelo(); aba('gerar'); });
+    if (!fixos.includes(m)) bt('Editar', '', () => abrirEditor(m));
     bt('Exportar', '', () => exportar(m));
     if (!fixos.includes(m)) bt('Excluir', 'x', () => excluirModelo(m));
     li.append(cv, h3, tp, row); ul.append(li);
     modeloPronto(m.id).then(r => {
-      const ctx = cv.getContext('2d'); etiqueta(ctx, r.canvas, 0, 0, cv.width / LW, '2026', '123');
+      const W = cv.width / (d.wmm * MM);
+      etiqueta(cv.getContext('2d'), r.canvas, m, 0, 0, W, d.wmm * MM, d.hmm * MM, '2026', '123');
     }).catch(() => { tp.textContent = 'Não foi possível carregar este modelo.'; });
   });
 }
@@ -623,140 +711,404 @@ async function exportar(m) {
   let src = m.src;
   if (!src.startsWith('data:')) { const r = await modeloPronto(m.id); src = r.canvas.toDataURL('image/png'); }
   const dados = { ...m, src, tipo: m.tipo === 'logo' ? 'logo' : 'pronta' };
+  if (dados.tipo === 'pronta' && m.limpar === false) dados.limpar = false;
   baixar(new Blob([JSON.stringify(dados)], { type: 'application/json' }), 'modelo-' + m.nome.normalize('NFD').replace(/[^\w]+/g, '-').toLowerCase() + '.json');
   $('mmsg').className = 'msg ok'; $('mmsg').textContent = 'Modelo "' + m.nome + '" exportado.';
 }
-function excluirModelo(m) {
-  if (!excluirPendente || excluirPendente !== m.id) {
+let excluirPendente = null;
+async function excluirModelo(m) {
+  if (excluirPendente !== m.id) {
     excluirPendente = m.id; $('mmsg').className = 'msg err';
     $('mmsg').textContent = 'Clique em Excluir de novo para apagar o modelo "' + m.nome + '".';
     setTimeout(() => { if (excluirPendente === m.id) { excluirPendente = null; $('mmsg').textContent = ''; } }, 5000);
     return;
   }
   excluirPendente = null;
-  meus = meus.filter(x => x.id !== m.id); store.set('etq-icv-modelos', meus); cache.delete(m.id);
+  try { await idb.apagar(m.id); } catch (e) {}
+  meus = meus.filter(x => x.id !== m.id); cache.delete(m.id);
   preencherSelect(); listarModelos(); atualizar();
   $('mmsg').className = 'msg'; $('mmsg').textContent = 'Modelo "' + m.nome + '" excluído.';
 }
-let excluirPendente = null;
+async function guardar(m) {
+  try { await idb.por(m); } catch (e) { $('mmsg').className = 'msg err'; $('mmsg').textContent = 'Não foi possível salvar o modelo neste navegador.'; return false; }
+  meus = [...meus.filter(x => x.id !== m.id), m]; cache.delete(m.id);
+  preencherSelect(); listarModelos(); return true;
+}
 $('importar').addEventListener('click', () => $('impfile').click());
 $('impfile').addEventListener('change', async () => {
   const f = $('impfile').files[0]; $('impfile').value = ''; if (!f) return;
   try {
     const m = JSON.parse(await f.text());
     if (!m || !m.nome || typeof m.src !== 'string' || !m.src.startsWith('data:image/')) throw 0;
-    const novo = { id: 'm' + Date.now(), nome: String(m.nome).slice(0, 60), tipo: m.tipo === 'logo' ? 'logo' : 'pronta', src: m.src, esc: +m.esc || 100, dx: +m.dx || 0, dy: +m.dy || 0, limpar: !!m.limpar };
+    const novo = normalizar({ ...m, id: 'm' + Date.now() });
     await carregarImg(novo.src);
-    salvarMeus([...meus, novo]) ? ($('mmsg').className = 'msg ok', $('mmsg').textContent = 'Modelo "' + novo.nome + '" importado.') : 0;
+    if (await guardar(novo)) { $('mmsg').className = 'msg ok'; $('mmsg').textContent = 'Modelo "' + novo.nome + '" importado.'; }
   } catch (e) { $('mmsg').className = 'msg err'; $('mmsg').textContent = 'Esse arquivo não é um modelo válido.'; }
 });
-function salvarMeus(lista) {
-  if (!store.set('etq-icv-modelos', lista)) { $('mmsg').className = 'msg err'; $('mmsg').textContent = 'Sem espaço no navegador para mais modelos. Exclua algum ou use imagens menores.'; return false; }
-  meus = lista; preencherSelect(); listarModelos(); return true;
-}
 
-/* ---------- editor de modelo ---------- */
-let ed = null, edImg = null;
+/* ================= editor de modelo ================= */
+let ed = null;        // modelo em edição
+let fonteImg = null;  // logo (modo logo) ou etiqueta recortada (modo pronta)
+let pagina0 = null;   // { canvas, pxmm, pdf?, pagina?, escala } — origem para recorte
+let sel = null;       // recorte em px de pagina0.canvas
+let modo = 'vazio';   // vazio | recorte | campos | logo
+let cxs = null;       // caixas {ano, serie} em frações
+let semBranco = null;
+let perto = true;
+
 function abrirEditor(m) {
-  ed = m ? { ...m } : { id: 'm' + Date.now(), nome: '', tipo: 'logo', src: '', esc: 100, dx: 0, dy: 0, limpar: true, branco: false };
-  ed.novo = !m; edImg = null;
-  $('editor').hidden = false; $('edtit').firstChild.textContent = m ? 'Editar modelo' : 'Novo modelo';
-  $('enome').value = ed.nome; $('eesc').value = ed.esc; $('edx').value = ed.dx; $('edy').value = ed.dy;
-  $('elimpar').checked = ed.limpar !== false; $('ebranco').checked = !!ed.branco; $('emsg').textContent = '';
-  tipo(ed.tipo);
-  if (ed.src) carregarImg(ed.src).then(i => { edImg = i; edDesenhar(); });
-  else edDesenhar();
-  $('editor').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('enome').focus({ preventScroll: true });
+  ed = m ? { ...m } : { id: 'm' + Date.now(), nome: '', tipo: 'pronta', src: '', esc: 100, dx: 0, dy: 0, limpar: true, cor: '#222222', fonte: 100 };
+  ed.novo = !m; fonteImg = null; pagina0 = null; sel = null; semBranco = null;
+  cxs = m ? JSON.parse(JSON.stringify(camposDe(m))) : null;
+  $('editor').hidden = false; $('edtit').textContent = m ? 'Editar modelo' : 'Novo modelo';
+  $('enome').value = ed.nome; $('eesc').value = ed.esc || 100; $('edx').value = ed.dx || 0; $('edy').value = ed.dy || 0;
+  $('elimpar').checked = ed.limpar !== false; $('ebranco').checked = false; $('emsg').textContent = '';
+  $('ecor').value = ed.cor || '#222222'; $('efonte').value = ed.fonte || 100; $('ofonte').textContent = (ed.fonte || 100) + '%';
+  definirTipo(ed.tipo, true);
+  if (ed.src) carregarImg(ed.src).then(i => { fonteImg = i; modo = ed.tipo === 'logo' ? 'logo' : 'campos'; painel(); });
+  $('editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-function tipo(t) {
-  if (ed.tipo !== t && ed.src) { ed.src = ''; edImg = null; }
+function definirTipo(t, manter) {
+  if (!manter && ed.tipo !== t) { ed.src = ''; fonteImg = null; pagina0 = null; cxs = null; }
   ed.tipo = t;
+  if (t === 'logo') { ed.wmm = ICV.wmm; ed.hmm = ICV.hmm; if (!ed.cor || ed.cor === '#222222') ed.cor = '#2e3092'; $('ecor').value = ed.cor; }
   $('tlogo').setAttribute('aria-pressed', t === 'logo'); $('tpronta').setAttribute('aria-pressed', t === 'pronta');
-  $('ctlogo').hidden = t !== 'logo'; $('ctpronta').hidden = t !== 'pronta';
-  $('droptit').textContent = ed.src ? (t === 'logo' ? 'Trocar logo' : 'Trocar etiqueta') : (t === 'logo' ? 'Enviar logo da marca' : 'Enviar etiqueta pronta');
-  $('dropsub').textContent = t === 'logo' ? 'PNG, JPG ou SVG · arraste aqui ou clique' : 'PDF, PNG ou JPG da etiqueta 71 × 43 mm · arraste aqui ou clique';
   $('efile').accept = t === 'logo' ? 'image/png,image/jpeg,image/svg+xml,image/webp' : 'application/pdf,image/png,image/jpeg,image/webp';
+  modo = fonteImg ? (t === 'logo' ? 'logo' : 'campos') : (t === 'logo' ? 'logo' : 'vazio');
+  painel();
+}
+$('tlogo').addEventListener('click', () => definirTipo('logo'));
+$('tpronta').addEventListener('click', () => definirTipo('pronta'));
+
+function painel() {
+  const t = ed.tipo, temArq = !!(fonteImg || pagina0);
+  $('droptit').textContent = t === 'logo' ? (fonteImg ? 'Trocar logo' : 'Enviar logo da marca') : (temArq ? 'Trocar etiqueta' : 'Enviar etiqueta da marca');
+  $('dropsub').textContent = t === 'logo' ? 'PNG, JPG ou SVG · arraste aqui ou clique' : 'PDF, PNG ou JPG · pode ser a folha com cotas, o site recorta · arraste aqui ou clique';
+  $('passos').hidden = t !== 'pronta' || !temArq;
+  $('p1').toggleAttribute('aria-current', modo === 'recorte'); $('p2').toggleAttribute('aria-current', modo === 'campos');
+  if (modo === 'recorte') $('p1').setAttribute('aria-current', 'step'); if (modo === 'campos') $('p2').setAttribute('aria-current', 'step');
+  $('ctrecorte').hidden = modo !== 'recorte'; $('ctcampos').hidden = !(modo === 'campos' || (modo === 'logo' && fonteImg)); $('ctlogo').hidden = modo !== 'logo' || !fonteImg;
+  $('elimpar').closest('label').hidden = t === 'logo'; $('edetcx').hidden = t === 'logo'; $('erecorte').hidden = t === 'logo' || !pagina0;
+  $('esalvar').disabled = false;
+  $('dica').textContent = {
+    vazio: t === 'logo' ? 'A etiqueta será montada no padrão ICV (71 × 43 mm) com a logo da marca.' : 'Envie o PDF da etiqueta. Pode ser a folha inteira com as cotas: o site acha a etiqueta e mede o tamanho real.',
+    recorte: 'Confira o retângulo azul em volta da etiqueta. Arraste os cantos para ajustar, arraste o meio para mover, ou desenhe outro retângulo.',
+    campos: 'Arraste as caixas ANO e Nº SÉRIE até ficarem em cima das caixas da etiqueta. Puxe o canto de baixo à direita para mudar o tamanho.',
+    logo: fonteImg ? 'Arraste a logo na prévia para posicionar. A área tracejada mostra o espaço da logo.' : 'Envie a logo da marca.'
+  }[modo];
+  $('guia').innerHTML = modo === 'recorte' ? '<span><i style="border:2px solid #1559b0"></i>Recorte da etiqueta</span>'
+    : modo === 'campos' || modo === 'logo' ? (modo === 'logo' ? '<span><i style="border:2px dashed #1559b0"></i>Área da logo</span>' : '') + '<span><i style="background:rgba(58,163,208,.35);border:1.5px solid #3aa3d0"></i>Ano e número (preenchidos na impressão)</span>' : '';
+  if (modo === 'recorte') atualizarMedidas();
   edDesenhar();
 }
-$('tlogo').addEventListener('click', () => tipo('logo'));
-$('tpronta').addEventListener('click', () => tipo('pronta'));
 
+/* ---------- desenho do editor ---------- */
+let vista = null; // { k, ox, oy } mapeia px da origem -> px do canvas
 function edDesenhar() {
   if (!ed) return;
   const cv = $('ecv'), ctx = cv.getContext('2d');
-  const W = tamCanvas(cv, 1400, LH / LW), k = W / LW;
-  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, cv.height);
-  const fim = () => {
-    ctx.fillStyle = 'rgb(' + COR.join(',') + ')';
-    texto(ctx, '2026', CAMPOS.ano, 0, 0, k, 1, 1); texto(ctx, '123', CAMPOS.serie, 0, 0, k, 1, 1);
-    if ($('eguias').checked) guias(ctx, k);
-  };
+  if (modo === 'recorte' && pagina0) {
+    const pc = pagina0.canvas;
+    let jan = { x: 0, y: 0, w: pc.width, h: pc.height };
+    if (perto && sel && !arr) {
+      const mg = Math.max(sel.w, sel.h) * .35;
+      const x0 = Math.max(0, sel.x - mg), y0 = Math.max(0, sel.y - mg);
+      jan = { x: x0, y: y0, w: Math.min(pc.width, sel.x + sel.w + mg) - x0, h: Math.min(pc.height, sel.y + sel.h + mg) - y0 };
+    } else if (arr && vista && vista.jan) jan = vista.jan;
+    const W = tamCanvas(cv, 1400, Math.min(1.3, Math.max(.45, jan.h / jan.w)));
+    const k = Math.min(W / jan.w, cv.height / jan.h), ox = (W - jan.w * k) / 2 - jan.x * k, oy = (cv.height - jan.h * k) / 2 - jan.y * k;
+    vista = { k, ox, oy, jan };
+    ctx.fillStyle = '#e9eef6'; ctx.fillRect(0, 0, W, cv.height);
+    ctx.drawImage(pc, ox, oy, pc.width * k, pc.height * k);
+    if (sel) {
+      const x = ox + sel.x * k, y = oy + sel.y * k, w = sel.w * k, h = sel.h * k;
+      ctx.fillStyle = 'rgba(11,37,82,.45)';
+      ctx.fillRect(0, 0, W, y); ctx.fillRect(0, y + h, W, cv.height - y - h); ctx.fillRect(0, y, x, h); ctx.fillRect(x + w, y, W - x - w, h);
+      ctx.strokeStyle = '#1559b0'; ctx.lineWidth = Math.max(2, W / 400); ctx.strokeRect(x, y, w, h);
+      alcas(ctx, x, y, w, h, W);
+    }
+    return;
+  }
+  const d = { wmm: ed.tipo === 'logo' ? ICV.wmm : ed.wmm || ICV.wmm, hmm: ed.tipo === 'logo' ? ICV.hmm : ed.hmm || ICV.hmm };
+  const W = tamCanvas(cv, 1400, d.hmm / d.wmm), H = cv.height;
+  vista = { k: W, ox: 0, oy: 0, W, H };
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
   if (ed.tipo === 'logo') {
-    const go = () => {
-      ctx.drawImage(base, 0, 0, W, cv.height);
-      if (edImg) desenharLogo(ctx, edLogoFonte(), ed, k);
-      else { ctx.fillStyle = '#8a9ab5'; ctx.textAlign = 'center'; ctx.font = '600 ' + 5 * k + 'px Inter, sans-serif'; ctx.fillText('Sua logo aqui', (AREA_LOGO.x + AREA_LOGO.w / 2) * k, (AREA_LOGO.y + AREA_LOGO.h / 2 + 2) * k); ctx.textAlign = 'start'; }
-      fim();
-    };
-    if (base) go(); else carregarImg('assets/base_sem_logo.png').then(b => { base = b; edDesenhar(); });
+    if (!base) { carregarImg('assets/base_sem_logo.png').then(b => { base = b; edDesenhar(); }); return; }
+    ctx.drawImage(base, 0, 0, W, H);
+    if (fonteImg) desenharLogo(ctx, fonteImg, ed, W, H, edLogoFonte());
+    else { ctx.fillStyle = '#8a9ab5'; ctx.textAlign = 'center'; ctx.font = '600 ' + W / 40 + 'px Inter, sans-serif'; ctx.fillText('Sua logo aqui', (AREA_LOGO.x + AREA_LOGO.w / 2) * W, (AREA_LOGO.y + AREA_LOGO.h / 2) * H); ctx.textAlign = 'start'; }
+    cxs = CAMPOS_ICV;
+  } else if (fonteImg) {
+    ctx.drawImage(fonteImg, 0, 0, W, H);
+    if (cxs && $('elimpar').checked) limparCaixas(ctx, cxs, W, H);
   } else {
-    if (edImg) { ctx.drawImage(edImg, 0, 0, W, cv.height); if ($('elimpar').checked) limparCaixas(ctx, k); }
-    else { ctx.fillStyle = '#8a9ab5'; ctx.textAlign = 'center'; ctx.font = '600 ' + 6 * k + 'px Inter, sans-serif'; ctx.fillText('Envie a etiqueta pronta', W / 2, cv.height / 2); ctx.textAlign = 'start'; }
-    fim();
+    ctx.fillStyle = '#8a9ab5'; ctx.textAlign = 'center'; ctx.font = '600 ' + W / 34 + 'px Inter, sans-serif'; ctx.fillText('Envie a etiqueta da marca', W / 2, H / 2); ctx.textAlign = 'start';
+    return;
+  }
+  if (cxs) {
+    const mTmp = { campos: cxs, cor: $('ecor').value, fonte: +$('efonte').value };
+    ctx.fillStyle = mTmp.cor;
+    for (const [s, c] of [['2026', cxs.ano], ['123', cxs.serie]]) {
+      const b = { x: c.x * W, y: c.y * H, w: c.w * W, h: c.h * H };
+      const t = medidasTexto((s2, fs) => { ctx.font = '700 ' + fs + 'px Helvetica, Arial, sans-serif'; return ctx.measureText(s2).width; }, s, b, mTmp);
+      ctx.font = '700 ' + t.fs + 'px Helvetica, Arial, sans-serif'; ctx.fillText(s, t.x, t.y);
+    }
+    if ($('eguias').checked) {
+      if (ed.tipo === 'logo') {
+        ctx.save(); ctx.setLineDash([W / 70, W / 100]); ctx.strokeStyle = '#1559b0'; ctx.lineWidth = Math.max(2, W / 400);
+        ctx.strokeRect(AREA_LOGO.x * W, AREA_LOGO.y * H, AREA_LOGO.w * W, AREA_LOGO.h * H); ctx.restore();
+      }
+      for (const [nome, c] of [['ANO', cxs.ano], ['Nº SÉRIE', cxs.serie]]) {
+        const x = c.x * W, y = c.y * H, w = c.w * W, h = c.h * H;
+        ctx.fillStyle = 'rgba(58,163,208,.25)'; ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = '#3aa3d0'; ctx.lineWidth = Math.max(2, W / 450); ctx.strokeRect(x, y, w, h);
+        ctx.font = '700 ' + Math.max(11, W / 70) + 'px Inter, sans-serif';
+        const tw = ctx.measureText(nome).width, th = Math.max(14, W / 55);
+        ctx.fillStyle = '#3aa3d0'; ctx.fillRect(x, y - th, tw + 8, th); ctx.fillStyle = '#fff'; ctx.fillText(nome, x + 4, y - th * .25);
+        if (ed.tipo === 'pronta') { const s = Math.max(10, W / 90); ctx.fillStyle = '#3aa3d0'; ctx.fillRect(x + w - s / 2, y + h - s / 2, s, s); }
+      }
+    }
   }
 }
-function guias(ctx, k) {
-  ctx.save(); ctx.lineWidth = Math.max(2, k * .5);
-  if (ed.tipo === 'logo') {
-    const a = AREA_LOGO; ctx.setLineDash([k * 2, k * 1.4]); ctx.strokeStyle = '#1559b0';
-    ctx.strokeRect(a.x * k, a.y * k, a.w * k, a.h * k);
-    ctx.setLineDash([]); ctx.fillStyle = '#1559b0'; ctx.font = '700 ' + 3.4 * k + 'px Inter, sans-serif';
-    const t = 'ÁREA DA LOGO', tw = ctx.measureText(t).width;
-    ctx.fillRect(a.x * k, (a.y - 4.6) * k, tw + 3 * k, 4.6 * k); ctx.fillStyle = '#fff'; ctx.fillText(t, (a.x + 1.5) * k, (a.y - 1.2) * k);
-  }
-  for (const c of Object.values(CAMPOS)) {
-    ctx.fillStyle = 'rgba(58,163,208,.22)'; ctx.fillRect(c.x * k, c.y * k, c.w * k, c.h * k);
-    ctx.strokeStyle = '#3aa3d0'; ctx.setLineDash([]); ctx.strokeRect(c.x * k, c.y * k, c.w * k, c.h * k);
-  }
-  ctx.restore();
+function alcas(ctx, x, y, w, h, W) {
+  const s = Math.max(10, W / 80); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1559b0'; ctx.lineWidth = 2;
+  for (const [px, py] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) { ctx.fillRect(px - s / 2, py - s / 2, s, s); ctx.strokeRect(px - s / 2, py - s / 2, s, s); }
 }
-let semBranco = null;
 function edLogoFonte() {
-  if (!$('ebranco').checked) return edImg;
-  if (semBranco && semBranco.src === edImg) return semBranco.c;
-  const c = document.createElement('canvas'); c.width = edImg.naturalWidth || edImg.width; c.height = edImg.naturalHeight || edImg.height;
-  const x = c.getContext('2d'); x.drawImage(edImg, 0, 0);
+  if (!$('ebranco').checked || !fonteImg) return fonteImg;
+  if (semBranco && semBranco.src === fonteImg) return semBranco.c;
+  const c = document.createElement('canvas'); c.width = fonteImg.naturalWidth || fonteImg.width; c.height = fonteImg.naturalHeight || fonteImg.height;
+  const x = c.getContext('2d'); x.drawImage(fonteImg, 0, 0);
   try {
     const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
     for (let i = 0; i < p.length; i += 4) { const mn = Math.min(p[i], p[i + 1], p[i + 2]); if (mn > 235) p[i + 3] = 0; else if (mn > 200) p[i + 3] = Math.min(p[i + 3], (255 - mn) * 255 / 55); }
     x.putImageData(d, 0, 0);
   } catch (e) {}
-  semBranco = { src: edImg, c }; return c;
+  semBranco = { src: fonteImg, c }; return c;
 }
+
+/* ---------- interação com o canvas do editor ---------- */
+let arr = null;
+function pontoCanvas(e) { const r = $('ecv').getBoundingClientRect(), s = $('ecv').width / r.width; return [(e.clientX - r.left) * s, (e.clientY - r.top) * s]; }
+$('ecv').addEventListener('pointerdown', e => {
+  if (!ed || !vista) return;
+  const [px, py] = pontoCanvas(e), tol = Math.max(14, $('ecv').width / 60);
+  if (modo === 'recorte' && pagina0) {
+    const { k, ox, oy } = vista, ix = (px - ox) / k, iy = (py - oy) / k;
+    let alvo = null;
+    if (sel) {
+      const cs = { nw: [sel.x, sel.y], ne: [sel.x + sel.w, sel.y], sw: [sel.x, sel.y + sel.h], se: [sel.x + sel.w, sel.y + sel.h] };
+      for (const [n, [cx, cy]] of Object.entries(cs)) if (Math.abs(ox + cx * k - px) < tol && Math.abs(oy + cy * k - py) < tol) alvo = n;
+      if (!alvo && ix > sel.x && ix < sel.x + sel.w && iy > sel.y && iy < sel.y + sel.h) alvo = 'mover';
+    }
+    if (!alvo) { sel = { x: ix, y: iy, w: 1, h: 1 }; alvo = 'se'; }
+    arr = { tipo: 'recorte', alvo, ix, iy, s0: { ...sel } };
+  } else if (modo === 'campos' && cxs) {
+    const { W, H } = vista;
+    for (const nome of ['ano', 'serie']) {
+      const c = cxs[nome], x = c.x * W, y = c.y * H, w = c.w * W, h = c.h * H;
+      if (Math.abs(px - (x + w)) < tol && Math.abs(py - (y + h)) < tol) { arr = { tipo: 'caixa', nome, alvo: 'se', px, py, c0: { ...c } }; break; }
+      if (px > x && px < x + w && py > y && py < y + h) { arr = { tipo: 'caixa', nome, alvo: 'mover', px, py, c0: { ...c } }; break; }
+    }
+  } else if (modo === 'logo' && fonteImg) {
+    arr = { tipo: 'logo', px, py, dx: ed.dx || 0, dy: ed.dy || 0 };
+  }
+  if (arr) { $('ecv').setPointerCapture(e.pointerId); $('ecv').classList.add('drag'); }
+});
+$('ecv').addEventListener('pointermove', e => {
+  if (!arr) return;
+  const [px, py] = pontoCanvas(e);
+  if (arr.tipo === 'recorte') {
+    const { k, ox, oy } = vista, ix = (px - ox) / k, iy = (py - oy) / k, s = arr.s0, pc = pagina0.canvas;
+    let x0 = s.x, y0 = s.y, x1 = s.x + s.w, y1 = s.y + s.h;
+    if (arr.alvo === 'mover') { const dx = ix - arr.ix, dy = iy - arr.iy; x0 += dx; x1 += dx; y0 += dy; y1 += dy; }
+    else { if (arr.alvo.includes('w')) x0 = ix; if (arr.alvo.includes('e')) x1 = ix; if (arr.alvo.includes('n')) y0 = iy; if (arr.alvo.includes('s')) y1 = iy; }
+    const cl = (v, m) => Math.max(0, Math.min(m, v));
+    sel = { x: cl(Math.min(x0, x1), pc.width), y: cl(Math.min(y0, y1), pc.height) };
+    sel.w = Math.max(4, cl(Math.max(x0, x1), pc.width) - sel.x); sel.h = Math.max(4, cl(Math.max(y0, y1), pc.height) - sel.y);
+    atualizarMedidas(); edDesenhar();
+  } else if (arr.tipo === 'caixa') {
+    const { W, H } = vista, c = cxs[arr.nome], c0 = arr.c0, dx = (px - arr.px) / W, dy = (py - arr.py) / H;
+    if (arr.alvo === 'mover') { c.x = Math.max(0, Math.min(1 - c0.w, c0.x + dx)); c.y = Math.max(0, Math.min(1 - c0.h, c0.y + dy)); }
+    else { c.w = Math.max(.04, Math.min(1 - c0.x, c0.w + dx)); c.h = Math.max(.03, Math.min(1 - c0.y, c0.h + dy)); }
+    edDesenhar();
+  } else if (arr.tipo === 'logo') {
+    const W = vista.W;
+    $('edx').value = Math.max(-50, Math.min(50, Math.round(arr.dx + (px - arr.px) / (AREA_LOGO.w * W) * 100)));
+    $('edy').value = Math.max(-50, Math.min(50, Math.round(arr.dy + (py - arr.py) / (AREA_LOGO.h * vista.H) * 100)));
+    $('edx').dispatchEvent(new Event('input'));
+  }
+});
+['pointerup', 'pointercancel'].forEach(t => $('ecv').addEventListener(t, () => { const eraRecorte = arr && arr.tipo === 'recorte'; arr = null; $('ecv').classList.remove('drag'); if (eraRecorte) edDesenhar(); }));
+
+/* ---------- recorte ---------- */
+function atualizarMedidas() {
+  if (!sel || !pagina0) return;
+  if (pagina0.pxmm) { $('cw').value = mm(sel.w / pagina0.pxmm); $('ch').value = mm(sel.h / pagina0.pxmm); $('cinfo').textContent = 'Medidas tiradas do PDF. Se precisar, corrija.'; }
+  else if (!$('cw').dataset.manual) { const w = pf($('cw').value) || ICV.wmm; $('cw').value = mm(w); $('ch').value = mm(w * sel.h / sel.w); $('cinfo').textContent = 'Imagem não traz o tamanho real: informe a largura em mm.'; }
+}
+$('cw').addEventListener('input', () => { $('cw').dataset.manual = '1'; if (sel && !pagina0.pxmm) { const w = pf($('cw').value); if (w > 0) $('ch').value = mm(w * sel.h / sel.w); } });
+
+/* acha o bloco principal de conteúdo (ignora linhas finas de cota e textos soltos) */
+function acharEtiqueta(canvas, r, pxmm) {
+  const ctx = canvas.getContext('2d');
+  r = r || { x: 0, y: 0, w: canvas.width, h: canvas.height };
+  const X = Math.round(r.x), Y = Math.round(r.y), W = Math.max(1, Math.round(r.w)), H = Math.max(1, Math.round(r.h));
+  const d = ctx.getImageData(X, Y, W, H).data;
+  const tinta = new Uint8Array(W * H);
+  for (let i = 0, j = 0; j < W * H; i += 4, j++) tinta[j] = Math.min(d[i], d[i + 1], d[i + 2]) < 225 && d[i + 3] > 20 ? 1 : 0;
+  const passo = (n, comp, get) => {
+    const dens = new Float32Array(n);
+    for (let a = 0; a < n; a++) { let s = 0; for (let b = 0; b < comp; b++) s += get(a, b); dens[a] = s / comp; }
+    return dens;
+  };
+  const corrida = (dens, lim, gap) => {
+    let melhor = null, ini = -1, ultimo = -1;
+    for (let a = 0; a <= dens.length; a++) {
+      const on = a < dens.length && dens[a] > lim;
+      if (on) { if (ini < 0) ini = a; ultimo = a; }
+      else if (ini >= 0 && (a - ultimo > gap || a === dens.length)) { if (!melhor || ultimo - ini > melhor[1] - melhor[0]) melhor = [ini, ultimo]; ini = -1; }
+    }
+    return melhor;
+  };
+  const gap = Math.max(2, Math.round((pxmm || canvas.width / 200) * 1.2));
+  let y0 = 0, y1 = H - 1, x0 = 0, x1 = W - 1;
+  for (let it = 0; it < 3; it++) {
+    const lim = .03;
+    const dy = passo(y1 - y0 + 1, x1 - x0 + 1, (a, b) => tinta[(y0 + a) * W + x0 + b]);
+    const ry = corrida(dy, lim, gap); if (!ry) return null;
+    const ny0 = y0 + ry[0], ny1 = y0 + ry[1];
+    const dx = passo(x1 - x0 + 1, ny1 - ny0 + 1, (a, b) => tinta[(ny0 + b) * W + x0 + a]);
+    const rx = corrida(dx, lim, gap); if (!rx) return null;
+    const nx0 = x0 + rx[0], nx1 = x0 + rx[1];
+    if (nx0 === x0 && nx1 === x1 && ny0 === y0 && ny1 === y1) break;
+    x0 = nx0; x1 = nx1; y0 = ny0; y1 = ny1;
+  }
+  return { x: X + x0, y: Y + y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+$('cauto').addEventListener('click', () => { if (!pagina0 || !sel) return; const r = acharEtiqueta(pagina0.canvas, sel, pagina0.pxmm); if (r) { sel = r; atualizarMedidas(); edDesenhar(); } });
+$('cdetect').addEventListener('click', () => { if (!pagina0) return; sel = acharEtiqueta(pagina0.canvas, null, pagina0.pxmm) || { x: 0, y: 0, w: pagina0.canvas.width, h: pagina0.canvas.height }; atualizarMedidas(); edDesenhar(); });
+
+$('cok').addEventListener('click', async () => {
+  const em = $('emsg'), w = pf($('cw').value), h = pf($('ch').value);
+  if (!(w >= 10 && w <= 400 && h >= 8 && h <= 400)) { em.className = 'msg err'; em.textContent = 'Confira a largura e a altura reais da etiqueta (em mm).'; return; }
+  em.className = 'msg'; em.textContent = 'Preparando a etiqueta em alta resolução…';
+  try {
+    const c = document.createElement('canvas'); c.width = Math.round(w * PXMM); c.height = Math.round(h * PXMM);
+    const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    if (pagina0.pdf) {
+      const esc0 = pagina0.escala, x0 = sel.x / esc0, y0 = sel.y / esc0, wpt = sel.w / esc0, hpt = sel.h / esc0;
+      const esc = c.width / wpt;
+      const vp = pagina0.pagina.getViewport({ scale: esc, offsetX: -x0 * esc, offsetY: -y0 * esc });
+      await pagina0.pagina.render({ canvasContext: ctx, viewport: vp }).promise;
+    } else {
+      ctx.drawImage(pagina0.canvas, sel.x, sel.y, sel.w, sel.h, 0, 0, c.width, c.height);
+    }
+    limparCotas(ctx, c.width, c.height);
+    ed.wmm = Math.round(w * 10) / 10; ed.hmm = Math.round(h * 10) / 10;
+    ed.src = c.toDataURL('image/jpeg', .93);
+    fonteImg = await carregarImg(ed.src);
+    detectarCampos(c);
+    modo = 'campos'; em.textContent = ''; painel();
+  } catch (err) { console.error(err); em.className = 'msg err'; em.textContent = 'Não foi possível recortar. Tente de novo.'; }
+});
+$('czoom').addEventListener('click', () => { perto = !perto; $('czoom').textContent = perto ? 'Ver folha inteira' : 'Aproximar da etiqueta'; edDesenhar(); });
+$('erecorte').addEventListener('click', () => { if (pagina0) { modo = 'recorte'; painel(); } });
+
+/* apaga restos de linhas de cota (cor dominante fora da etiqueta) numa faixa de 1 mm nas bordas */
+function corDasCotas() {
+  const pc = pagina0.canvas, d = pc.getContext('2d').getImageData(0, 0, pc.width, pc.height).data, cont = new Map();
+  const passo = Math.max(1, Math.round(Math.sqrt(pc.width * pc.height / 400000)));
+  for (let y = 0; y < pc.height; y += passo) for (let x = 0; x < pc.width; x += passo) {
+    if (x >= sel.x && x <= sel.x + sel.w && y >= sel.y && y <= sel.y + sel.h) continue;
+    const i = (y * pc.width + x) * 4, r = d[i], g = d[i + 1], b = d[i + 2];
+    if (Math.max(r, g, b) - Math.min(r, g, b) < 60) continue;
+    const key = (r >> 5) + ',' + (g >> 5) + ',' + (b >> 5), v = cont.get(key) || [0, 0, 0, 0];
+    v[0]++; v[1] += r; v[2] += g; v[3] += b; cont.set(key, v);
+  }
+  let melhor = null; for (const v of cont.values()) if (!melhor || v[0] > melhor[0]) melhor = v;
+  return melhor && melhor[0] > 30 ? [melhor[1] / melhor[0], melhor[2] / melhor[0], melhor[3] / melhor[0]] : null;
+}
+function limparCotas(ctx, W, H) {
+  if (!pagina0 || !sel) return;
+  const cor = corDasCotas(); if (!cor) return;
+  const faixa = Math.round(PXMM * 1), d = ctx.getImageData(0, 0, W, H), p = d.data;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (x > faixa && x < W - faixa && y > faixa && y < H - faixa) continue;
+    const i = (y * W + x) * 4;
+    if (Math.abs(p[i] - cor[0]) + Math.abs(p[i + 1] - cor[1]) + Math.abs(p[i + 2] - cor[2]) < 150) { p[i] = p[i + 1] = p[i + 2] = 255; }
+  }
+  ctx.putImageData(d, 0, 0);
+}
+
+/* ---------- detecção das caixas de ano e número ---------- */
+function detectarCampos(canvas) {
+  const Wd = 600, Hd = Math.round(600 * canvas.height / canvas.width);
+  const c = document.createElement('canvas'); c.width = Wd; c.height = Hd;
+  const x = c.getContext('2d'); x.drawImage(canvas, 0, 0, Wd, Hd);
+  const d = x.getImageData(0, 0, Wd, Hd).data, n = Wd * Hd;
+  const claro = new Uint8Array(n); for (let i = 0, j = 0; j < n; i += 4, j++) claro[j] = Math.min(d[i], d[i + 1], d[i + 2]) > 200 ? 1 : 0;
+  const rot = new Int32Array(n), achados = []; let id = 0; const fila = new Int32Array(n);
+  for (let s = 0; s < n; s++) {
+    if (!claro[s] || rot[s]) continue;
+    id++; let ini = 0, fim = 0; fila[fim++] = s; rot[s] = id;
+    let x0 = Wd, y0 = Hd, x1 = 0, y1 = 0, cnt = 0, borda = false;
+    while (ini < fim) {
+      const p = fila[ini++], px = p % Wd, py = (p / Wd) | 0; cnt++;
+      if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py;
+      if (px === 0 || py === 0 || px === Wd - 1 || py === Hd - 1) borda = true;
+      for (const q of [p - 1, p + 1, p - Wd, p + Wd]) {
+        if (q < 0 || q >= n || rot[q] || !claro[q]) continue;
+        if ((q === p - 1 && px === 0) || (q === p + 1 && px === Wd - 1)) continue;
+        rot[q] = id; fila[fim++] = q;
+      }
+    }
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1, ench = cnt / (bw * bh), asp = bw / bh;
+    if (!borda && ench > .55 && asp > 2 && asp < 14 && bw > Wd * .12 && bw < Wd * .75 && bh > Hd * .05 && bh < Hd * .32) achados.push({ x: x0, y: y0, w: bw, h: bh, a: bw * bh });
+  }
+  achados.sort((a, b) => b.a - a.a);
+  let par = null;
+  for (let i = 0; i < achados.length && !par; i++) for (let j = i + 1; j < achados.length; j++) {
+    const a = achados[i], b = achados[j];
+    if (Math.abs(a.w - b.w) / Math.max(a.w, b.w) < .35 && Math.abs(a.h - b.h) / Math.max(a.h, b.h) < .45) { par = [a, b].sort((p, q) => p.y - q.y); break; }
+  }
+  if (par) {
+    const f = r => ({ x: (r.x - 1) / Wd, y: (r.y - 1) / Hd, w: (r.w + 2) / Wd, h: (r.h + 2) / Hd });
+    cxs = { ano: f(par[0]), serie: f(par[1]) };
+  } else {
+    const asp = canvas.width / canvas.height, icv = LW_ICV / LH_ICV;
+    cxs = Math.abs(asp - icv) / icv < .05 ? JSON.parse(JSON.stringify(CAMPOS_ICV)) : { ano: { x: .6, y: .5, w: .33, h: .12 }, serie: { x: .6, y: .72, w: .33, h: .12 } };
+  }
+  /* cor do texto original: pixels que mais contrastam com o fundo da caixa */
+  try {
+    const ctx = canvas.getContext('2d'), c0 = cxs.ano;
+    const r = { x: c0.x * canvas.width, y: c0.y * canvas.height, w: c0.w * canvas.width, h: c0.h * canvas.height };
+    const bg = fundoCaixa(ctx, r);
+    const dd = ctx.getImageData(Math.round(r.x + r.w * .2), Math.round(r.y + r.h * .2), Math.round(r.w * .6), Math.round(r.h * .6)).data;
+    let s = [0, 0, 0], k = 0;
+    for (let i = 0; i < dd.length; i += 4) { const dist = Math.abs(dd[i] - bg[0]) + Math.abs(dd[i + 1] - bg[1]) + Math.abs(dd[i + 2] - bg[2]); if (dist > 200) { s[0] += dd[i]; s[1] += dd[i + 1]; s[2] += dd[i + 2]; k++; } }
+    if (k > 20) $('ecor').value = rgbHex(s.map(v => v / k));
+  } catch (e) {}
+  return !!par;
+}
+$('edetcx').addEventListener('click', () => {
+  if (!fonteImg) return;
+  const c = document.createElement('canvas'); c.width = fonteImg.naturalWidth; c.height = fonteImg.naturalHeight; c.getContext('2d').drawImage(fonteImg, 0, 0);
+  const ok = detectarCampos(c); edDesenhar();
+  $('emsg').className = ok ? 'msg ok' : 'msg err'; $('emsg').textContent = ok ? 'Caixas encontradas.' : 'Não achei as caixas sozinho: arraste ANO e Nº SÉRIE até o lugar certo.';
+});
+
+/* ---------- controles ---------- */
 ['eesc', 'edx', 'edy'].forEach(k => $(k).addEventListener('input', () => {
   ed.esc = +$('eesc').value; ed.dx = +$('edx').value; ed.dy = +$('edy').value;
   $('oesc').textContent = ed.esc + '%'; $('odx').textContent = ed.dx; $('ody').textContent = ed.dy; edDesenhar();
 }));
-['ebranco', 'elimpar', 'eguias'].forEach(k => $(k).addEventListener('change', edDesenhar));
+$('efonte').addEventListener('input', () => { $('ofonte').textContent = $('efonte').value + '%'; edDesenhar(); });
+['ecor', 'ebranco', 'elimpar', 'eguias'].forEach(k => $(k).addEventListener(k === 'ecor' ? 'input' : 'change', edDesenhar));
 $('ecentro').addEventListener('click', () => { $('edx').value = 0; $('edy').value = 0; $('eesc').value = 100; $('eesc').dispatchEvent(new Event('input')); });
 
-/* arrastar a logo na prévia */
-let arr = null;
-$('ecv').addEventListener('pointerdown', e => {
-  if (!ed || ed.tipo !== 'logo' || !edImg) return;
-  arr = { x: e.clientX, y: e.clientY, dx: ed.dx, dy: ed.dy, w: $('ecv').clientWidth };
-  $('ecv').setPointerCapture(e.pointerId); $('ecv').classList.add('drag');
-});
-$('ecv').addEventListener('pointermove', e => {
-  if (!arr) return;
-  const kpt = arr.w / LW;
-  $('edx').value = Math.max(-50, Math.min(50, Math.round(arr.dx + (e.clientX - arr.x) / kpt / AREA_LOGO.w * 100)));
-  $('edy').value = Math.max(-50, Math.min(50, Math.round(arr.dy + (e.clientY - arr.y) / kpt / AREA_LOGO.h * 100)));
-  $('edx').dispatchEvent(new Event('input'));
-});
-['pointerup', 'pointercancel'].forEach(t => $('ecv').addEventListener(t, () => { arr = null; $('ecv').classList.remove('drag'); }));
-
-/* envio de arquivo */
+/* ---------- envio de arquivo ---------- */
 const drop = $('drop');
 ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('on'); }));
 ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('on'); }));
@@ -766,21 +1118,35 @@ $('efile').addEventListener('change', () => { const f = $('efile').files[0]; $('
 async function receber(f) {
   const em = $('emsg'); em.className = 'msg'; em.textContent = 'Carregando arquivo…';
   try {
-    let src;
-    if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
-      if (ed.tipo === 'logo') throw new Error('Para logo, envie PNG, JPG ou SVG.');
-      src = await pdfParaImagem(f);
-    } else if (/^image\//.test(f.type)) {
-      src = await reduzir(await lerURL(f), ed.tipo === 'logo' ? 1600 : PXW);
-    } else throw new Error('Formato não aceito.');
-    edImg = await carregarImg(src); ed.src = src; semBranco = null;
+    const ehPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
     if (!$('enome').value.trim()) $('enome').value = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 60);
-    if (ed.tipo === 'pronta') {
-      const ar = (edImg.naturalWidth / edImg.naturalHeight) / (LW / LH);
-      $('easp').textContent = Math.abs(ar - 1) > .04 ? 'Atenção: a proporção do arquivo é diferente de 71 × 43 mm, então a etiqueta será esticada para caber.' : 'Proporção conferida: 71 × 43 mm.';
+    if (ed.tipo === 'logo') {
+      if (ehPdf || !/^image\//.test(f.type)) throw new Error('Para montar pela logo, envie a logo em PNG, JPG ou SVG.');
+      ed.src = await reduzir(await lerURL(f), 1600); fonteImg = await carregarImg(ed.src); semBranco = null;
+      modo = 'logo'; cxs = CAMPOS_ICV; em.textContent = ''; painel(); return;
     }
-    tipo(ed.tipo); em.textContent = '';
-  } catch (err) { em.className = 'msg err'; em.textContent = (err && err.message) || 'Não foi possível ler esse arquivo.'; }
+    $('cw').dataset.manual = '';
+    if (ehPdf) {
+      const lib = await carregarPdfJs();
+      const pdf = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+      const pg = await pdf.getPage(1), vp0 = pg.getViewport({ scale: 1 });
+      const escala = Math.min(4, 2400 / Math.max(vp0.width, vp0.height));
+      const vp = pg.getViewport({ scale: escala });
+      const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+      const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      await pg.render({ canvasContext: ctx, viewport: vp }).promise;
+      pagina0 = { canvas: c, pxmm: escala * MM, pdf, pagina: pg, escala };
+    } else if (/^image\//.test(f.type)) {
+      const im = await carregarImg(await lerURL(f));
+      const s = Math.min(1, 3000 / Math.max(im.naturalWidth, im.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
+      const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(im, 0, 0, c.width, c.height);
+      pagina0 = { canvas: c, pxmm: 0 };
+      $('cw').value = '71';
+    } else throw new Error('Formato não aceito. Envie PDF, PNG ou JPG.');
+    sel = acharEtiqueta(pagina0.canvas, null, pagina0.pxmm) || { x: 0, y: 0, w: pagina0.canvas.width, h: pagina0.canvas.height };
+    fonteImg = null; modo = 'recorte'; em.textContent = ''; painel();
+  } catch (err) { console.error(err); em.className = 'msg err'; em.textContent = (err && err.message) || 'Não foi possível ler esse arquivo.'; }
 }
 const lerURL = f => new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = erro; r.readAsDataURL(f); });
 async function reduzir(src, max) {
@@ -799,44 +1165,40 @@ function carregarPdfJs() {
     document.head.append(s);
   });
 }
-async function pdfParaImagem(f) {
-  const lib = await carregarPdfJs();
-  const pdf = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
-  const pg = await pdf.getPage(1), vp0 = pg.getViewport({ scale: 1 });
-  const vp = pg.getViewport({ scale: PXW / vp0.width });
-  const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
-  const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
-  await pg.render({ canvasContext: ctx, viewport: vp }).promise;
-  return c.toDataURL('image/png');
-}
 
 $('esalvar').addEventListener('click', async () => {
   const em = $('emsg'), nome = $('enome').value.trim();
   if (!nome) { em.className = 'msg err'; em.textContent = 'Dê um nome para o modelo (a marca).'; $('enome').focus(); return; }
-  if (!ed.src) { em.className = 'msg err'; em.textContent = ed.tipo === 'logo' ? 'Envie a logo da marca.' : 'Envie a etiqueta pronta.'; return; }
+  if (modo === 'recorte') { em.className = 'msg err'; em.textContent = 'Clique em "Usar este recorte" antes de salvar.'; return; }
+  if (!ed.src || !fonteImg) { em.className = 'msg err'; em.textContent = ed.tipo === 'logo' ? 'Envie a logo da marca.' : 'Envie a etiqueta da marca.'; return; }
   if (todos().some(m => m.nome.toLowerCase() === nome.toLowerCase() && m.id !== ed.id)) { em.className = 'msg err'; em.textContent = 'Já existe um modelo com esse nome.'; return; }
   let src = ed.src;
   if (ed.tipo === 'logo' && $('ebranco').checked) src = edLogoFonte().toDataURL('image/png');
-  const m = { id: ed.id, nome: nome.slice(0, 60), tipo: ed.tipo, src, esc: ed.esc, dx: ed.dx, dy: ed.dy, limpar: $('elimpar').checked };
-  const lista = ed.novo ? [...meus, m] : meus.map(x => x.id === m.id ? m : x);
-  cache.delete(m.id);
-  if (!salvarMeus(lista)) return;
-  $('modelo').value = m.id; atualizar();
+  const m = normalizar({ ...ed, nome, src, campos: ed.tipo === 'logo' ? CAMPOS_ICV : cxs, cor: $('ecor').value, fonte: +$('efonte').value, limpar: $('elimpar').checked });
+  if (!(await guardar(m))) return;
+  $('modelo').value = m.id; trocouModelo();
   $('editor').hidden = true; ed = null;
   $('mmsg').className = 'msg ok'; $('mmsg').textContent = 'Modelo "' + m.nome + '" salvo e selecionado.';
 });
 $('ecancel').addEventListener('click', () => { $('editor').hidden = true; ed = null; });
 $('novo').addEventListener('click', () => abrirEditor());
 
-/* ---------- eventos da tela Gerar ---------- */
+/* ================= eventos da tela Gerar ================= */
+function trocouModelo() {
+  const d = dims(modeloAtual()); rotularTamanhos();
+  $('lw').value = mm(d.wmm); $('lh').value = mm(d.hmm);
+  pagina = 0; atualizar();
+}
 $('f').addEventListener('submit', gerar);
-['modelo', 'ini', 'qtd', 'folha', 'tam'].forEach(k => $(k).addEventListener(k === 'ini' || k === 'qtd' ? 'input' : 'change', () => { pagina = 0; atualizar(); }));
+$('modelo').addEventListener('change', trocouModelo);
+['ini', 'qtd'].forEach(k => $(k).addEventListener('input', () => { pagina = 0; atualizar(); }));
+['folha', 'tam'].forEach(k => $(k).addEventListener('change', () => { pagina = 0; atualizar(); }));
 OPC.forEach(k => $(k).addEventListener('input', () => { pagina = 0; atualizar(); }));
-const arred = n => String(Math.round(n * 10) / 10).replace('.', ',');
-$('lw').addEventListener('input', () => { const w = pf($('lw').value); if ($('prop').checked && w > 0) { $('lh').value = arred(w * LHmm / LWmm); atualizar(); } });
-$('lh').addEventListener('input', () => { const h = pf($('lh').value); if ($('prop').checked && h > 0) { $('lw').value = arred(h * LWmm / LHmm); atualizar(); } });
-$('prop').addEventListener('change', () => { if ($('prop').checked) { const w = pf($('lw').value); if (w > 0) $('lh').value = arred(w * LHmm / LWmm); } atualizar(); });
-$('reset').addEventListener('click', () => { Object.entries(PADRAO).forEach(([k, val]) => $(k).value = val); $('prop').checked = true; pagina = 0; atualizar(); });
+const proporcao = () => { const d = dims(modeloAtual()); return d.hmm / d.wmm; };
+$('lw').addEventListener('input', () => { const w = pf($('lw').value); if ($('prop').checked && w > 0) { $('lh').value = mm(w * proporcao()); atualizar(); } });
+$('lh').addEventListener('input', () => { const h = pf($('lh').value); if ($('prop').checked && h > 0) { $('lw').value = mm(h / proporcao()); atualizar(); } });
+$('prop').addEventListener('change', () => { if ($('prop').checked) { const w = pf($('lw').value); if (w > 0) $('lh').value = mm(w * proporcao()); } atualizar(); });
+$('reset').addEventListener('click', () => { Object.entries(PADRAO).forEach(([k, val]) => $(k).value = val); const d = dims(modeloAtual()); $('lw').value = mm(d.wmm); $('lh').value = mm(d.hmm); $('prop').checked = true; pagina = 0; atualizar(); });
 $('tam').addEventListener('change', () => { if ($('tam').value === 'pers') $('lw').focus(); });
 $('folha').addEventListener('change', () => { if ($('folha').value === 'pers') $('fw').focus(); });
 $('nextbtn').addEventListener('click', () => { $('ini').value = $('nextbtn').dataset.n; pagina = 0; atualizar(); $('qtd').focus(); });
@@ -858,11 +1220,18 @@ $('undobtn').addEventListener('click', () => {
 const ro = new ResizeObserver(() => { desenharGrande(); desenharFolha(); edDesenhar(); });
 ro.observe($('cv')); ro.observe($('big')); ro.observe($('ecv'));
 
-/* ---------- início ---------- */
+/* ================= início ================= */
 (async () => {
-  try { const r = await fetch('modelos/modelos.json', { cache: 'no-cache' }); if (r.ok) fixos = await r.json(); } catch (e) {}
-  if (!Array.isArray(fixos) || !fixos.length) fixos = [{ id: 'traceox', nome: 'TraceOX', tipo: 'pronta', src: 'assets/modelo.png', limpar: false }];
-  preencherSelect(); historico(); atualizar();
+  try { const r = await fetch('modelos/modelos.json', { cache: 'no-cache' }); if (r.ok) fixos = (await r.json()).map(normalizar); } catch (e) {}
+  if (!fixos.length) fixos = [normalizar({ id: 'traceox', nome: 'TraceOX', tipo: 'pronta', src: 'assets/modelo.png', wmm: 71, hmm: 43, cor: '#2e3092', limpar: false })];
+  try {
+    meus = (await idb.todos()).map(normalizar);
+    const antigos = store.get('etq-icv-modelos', []);
+    if (antigos.length) { for (const m of antigos) { const n = normalizar(m); if (!meus.some(x => x.id === n.id)) { await idb.por(n); meus.push(n); } } localStorage.removeItem('etq-icv-modelos'); }
+  } catch (e) { meus = store.get('etq-icv-modelos', []).map(normalizar); }
+  preencherSelect(); historico();
+  if (!$('lw').value) { $('lw').value = '71'; $('lh').value = '43'; }
+  atualizar();
   aba(location.hash === '#modelos' ? 'modelos' : 'gerar');
 })();
 }
