@@ -166,6 +166,8 @@ details .reset{margin-top:12px}
 <label>Largura da folha <small>mm</small><input id="fw" inputmode="decimal" value="210"></label>
 <label>Altura da folha <small>mm</small><input id="fh" inputmode="decimal" value="297"></label>
 </div>
+<label class="chk"><input type="checkbox" id="corte" checked> Linha de corte para a plotter</label>
+<p class="escala" id="corteinfo">O PDF leva o contorno de cada etiqueta na cor especial de corte. O programa da plotter usa essa linha para cortar e coloca as marcas de registro.</p>
 </fieldset>
 <fieldset><legend>Etiqueta</legend>
 <p class="real" id="real">Escolha a marca para carregar as medidas reais da etiqueta.</p>
@@ -183,6 +185,7 @@ details .reset{margin-top:12px}
 <label>Margem da folha <small>mm (padrão 8)</small><input id="mar" inputmode="decimal" value="8"></label>
 <label>Espaço entre etiquetas <small>mm (padrão 3, mín. 2)</small><input id="esp" inputmode="decimal" value="3"></label>
 </div>
+<label>Nome da cor de corte <small>padrão CutContour (Roland, Summa, Mimaki)</small><input id="corcorte" value="CutContour" autocomplete="off" spellcheck="false"></label>
 <label>Zeros à esquerda no número<select id="dig"><option value="0">Não (padrão)</option><option value="3">001</option><option value="4">0001</option><option value="5">00001</option><option value="6">000001</option></select></label>
 <button type="button" class="reset" id="reset">Restaurar padrões</button>
 </details>
@@ -332,6 +335,11 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
 <p class="escala">Confira com a medida da cota do desenho. A prévia muda junto e a impressão usa essa medida.</p>
 </div>
 <div class="r2">
+<label>Recuo do corte <small>mm, da borda para dentro</small><input id="crecuo" inputmode="decimal"></label>
+<label>Raio dos cantos <small>mm</small><input id="craio" inputmode="decimal"></label>
+</div>
+<p class="escala">A linha rosa tracejada na prévia é por onde a plotter vai cortar. O site calcula sozinho; ajuste se precisar.</p>
+<div class="r2">
 <label>Cor do texto<input type="color" id="ecor" value="#222222"></label>
 <div class="sl sl2"><span>Tamanho do texto</span><input type="range" id="efonte" min="50" max="140" value="100"><output id="ofonte">100%</output></div>
 </div>
@@ -380,8 +388,8 @@ const CAMPOS_ICV = {
 };
 const AREA_LOGO = { x: 4 / LW_ICV, y: 50 / LH_ICV, w: 114 / LW_ICV, h: 52 / LH_ICV };
 const FOLHAS = { plotter: [1000, 1000, 'plotter 1 × 1 m'], A4: [210, 297, 'A4'], carta: [215.9, 279.4, 'Carta'], oficio: [216, 330, 'Ofício'], A5: [148, 210, 'A5'], A3: [297, 420, 'A3'] };
-const PADRAO = { ori: 'retrato', fw: '210', fh: '297', mar: '8', esp: '3', dig: '0' };
-const OPC = ['ano', 'ori', 'fw', 'fh', 'mar', 'esp', 'lw', 'lh', 'dig'];
+const PADRAO = { ori: 'retrato', fw: '210', fh: '297', mar: '8', esp: '3', dig: '0', corcorte: 'CutContour' };
+const OPC = ['ano', 'ori', 'fw', 'fh', 'mar', 'esp', 'lw', 'lh', 'dig', 'corcorte'];
 const $ = id => document.getElementById(id);
 
 const store = {
@@ -430,6 +438,8 @@ function normalizar(m) {
   const n = { id: String(m.id || 'm' + Date.now()), nome: String(m.nome || 'Sem nome').slice(0, 60), tipo: m.tipo === 'logo' ? 'logo' : 'pronta', src: m.src };
   if (n.tipo === 'logo') { n.wmm = ICV.wmm; n.hmm = ICV.hmm; n.campos = CAMPOS_ICV; n.esc = +m.esc || 100; n.dx = +m.dx || 0; n.dy = +m.dy || 0; n.cor = m.cor || '#2e3092'; }
   else { n.wmm = +m.wmm || ICV.wmm; n.hmm = +m.hmm || ICV.hmm; n.campos = m.campos || CAMPOS_ICV; n.cor = m.cor || '#2e3092'; n.limpar = m.limpar !== false; }
+  const c = m.corte;
+  n.corte = c && +c.raio >= 0 && +c.recuo >= 0 ? { recuo: +c.recuo, raio: +c.raio } : n.tipo === 'logo' ? { recuo: .5, raio: 5.4 } : null;
   n.fonte = +m.fonte || 100;
   return n;
 }
@@ -445,9 +455,25 @@ async function montar(m) {
     desenharLogo(ctx, await carregarImg(m.src), m, c.width, c.height);
   } else {
     ctx.drawImage(await carregarImg(m.src), 0, 0, c.width, c.height);
+    if (!m.corte) m.corte = estimarCorte(c, wmm);
     if (m.limpar) limparCaixas(ctx, camposDe(m), c.width, c.height);
   }
   return c;
+}
+/* estima o contorno da etiqueta: recuo da borda e raio dos cantos (mm) */
+function estimarCorte(c, wmm) {
+  try {
+    const ctx = c.getContext('2d'), W = c.width, H = c.height, pxmm = W / wmm;
+    const d = ctx.getImageData(0, 0, W, H).data, tinta = (x, y) => { const i = (y * W + x) * 4; return Math.min(d[i], d[i + 1], d[i + 2]) < 200; };
+    const varre = (x, y, dx, dy, lim) => { let t = 0; while (t < lim && !tinta(x + dx * t, y + dy * t)) t++; return t; };
+    const lim = Math.round(Math.min(W, H) / 3);
+    const recuoPx = Math.min(varre(0, H >> 1, 1, 0, lim), varre(W - 1, H >> 1, -1, 0, lim), varre(W >> 1, 0, 0, 1, lim), varre(W >> 1, H - 1, 0, -1, lim));
+    const diag = [varre(0, 0, 1, 1, lim), varre(W - 1, 0, -1, 1, lim), varre(0, H - 1, 1, -1, lim), varre(W - 1, H - 1, -1, -1, lim)].sort((a, b) => a - b)[1];
+    let recuo = recuoPx / pxmm; if (recuo > 3) recuo = 0;
+    let raio = Math.max(0, (diag / pxmm - recuo) / (1 - Math.SQRT1_2));
+    raio = Math.min(raio, Math.min(wmm, c.height / pxmm) / 2 - recuo);
+    return { recuo: Math.round(recuo * 10) / 10, raio: Math.round(raio * 10) / 10 };
+  } catch (e) { return { recuo: 0, raio: 0 }; }
 }
 function desenharLogo(ctx, logo, m, W, H, fonte) {
   const A = { x: AREA_LOGO.x * W, y: AREA_LOGO.y * H, w: AREA_LOGO.w * W, h: AREA_LOGO.h * H };
@@ -490,6 +516,16 @@ function medidasTexto(medir, s, b, m) {
   if (w > b.w * .92) { fs *= b.w * .92 / w; w = medir(s, fs); }
   return { fs, x: b.x + (b.w - w) / 2, y: b.y + b.h / 2 + .716 * fs / 2 };
 }
+function contorno(m, wpt, hpt) {
+  const c = m.corte || { recuo: 0, raio: 0 }, d = dims(m), sx = wpt / (d.wmm * MM), sy = hpt / (d.hmm * MM);
+  const rx = c.recuo * MM * sx, ry = c.recuo * MM * sy, r = Math.max(0, Math.min(c.raio * MM * Math.min(sx, sy), (wpt - 2 * rx) / 2, (hpt - 2 * ry) / 2));
+  return { x: rx, y: ry, w: wpt - 2 * rx, h: hpt - 2 * ry, r };
+}
+function tracarCorte(ctx, m, dx, dy, k, wpt, hpt) {
+  const t = contorno(m, wpt, hpt);
+  ctx.save(); ctx.strokeStyle = '#e6007e'; ctx.lineWidth = Math.max(1, k * .6); ctx.setLineDash([Math.max(3, k * 3), Math.max(2, k * 2)]);
+  ctx.beginPath(); ctx.roundRect((dx + t.x) * k, (dy + t.y) * k, t.w * k, t.h * k, t.r * k); ctx.stroke(); ctx.restore();
+}
 function etiqueta(ctx, img, m, dx, dy, k, wpt, hpt, ano, serie) {
   ctx.drawImage(img, dx * k, dy * k, wpt * k, hpt * k);
   ctx.fillStyle = m.cor || '#2e3092';
@@ -507,6 +543,7 @@ let pagina = 0, A = null;
 const salvo = store.get('etq-icv', {});
 OPC.forEach(k => { if (salvo[k] != null) $(k).value = salvo[k]; });
 if (salvo.prop === false) $('prop').checked = false;
+if (salvo.corte === false) $('corte').checked = false;
 const modeloAtual = () => todos().find(x => x.id === $('modelo').value);
 
 function preencherSelect() {
@@ -589,7 +626,7 @@ function atualizar() {
   for (const bt of $('escs').children) bt.setAttribute('aria-pressed', !dist && Math.abs(+bt.dataset.p - v.lwmm / v.base.wmm * 100) < .6);
   $('chipM').textContent = m ? 'Marca: ' + m.nome : 'Todas as marcas';
   const L = erro || v.pend ? null : layout(v);
-  const s = {}; OPC.forEach(k => s[k] = $(k).value); s.prop = $('prop').checked; store.set('etq-icv', s);
+  const s = {}; OPC.forEach(k => s[k] = $(k).value); s.prop = $('prop').checked; s.corte = $('corte').checked; store.set('etq-icv', s);
   if (!erro && v.pend) {
     A = null; r.textContent = v.pend;
     if (msg.classList.contains('err')) { msg.className = 'msg'; msg.textContent = ''; }
@@ -649,7 +686,8 @@ function desenharFolha() {
     ctx.textAlign = 'start'; return;
   }
   const ini = pagina * A.porPag, fim = Math.min(A.v.qtd, ini + A.porPag);
-  for (let i = ini; i < fim; i++) { const [dx, dy] = pos(A.L, i - ini); etiqueta(ctx, r.canvas, A.m, dx, dy, k, A.L.lw, A.L.lh, A.v.ano, fmt(A.v.ini + i, A.v.dig)); }
+  const corte = $('corte').checked;
+  for (let i = ini; i < fim; i++) { const [dx, dy] = pos(A.L, i - ini); etiqueta(ctx, r.canvas, A.m, dx, dy, k, A.L.lw, A.L.lh, A.v.ano, fmt(A.v.ini + i, A.v.dig)); if (corte) tracarCorte(ctx, A.m, dx, dy, k, A.L.lw, A.L.lh); }
 }
 
 let imps = [];   // histórico de impressões (IndexedDB)
@@ -701,6 +739,41 @@ async function registrar(x) {
   try { await idb.gravarImp(reg); } catch (e) { $('msg').className = 'msg err'; $('msg').textContent = 'O PDF foi gerado, mas não consegui guardar no histórico deste navegador.'; return; }
   imps.push(reg); historico();
 }
+function carregarScript(src, global) {
+  if (window[global]) return Promise.resolve(window[global]);
+  return new Promise((ok, erro) => { const s = document.createElement('script'); s.src = src; s.onload = () => ok(window[global]); s.onerror = () => erro(new Error('Falha ao carregar ' + src)); document.head.append(s); });
+}
+async function linhaDeCorte(bytes, A) {
+  const { PDFDocument, PDFName, PDFBool } = await carregarScript('vendor/pdf-lib-1.17.1.min.js', 'PDFLib');
+  const pdf = await PDFDocument.load(bytes), cx = pdf.context;
+  const nomeCor = ($('corcorte').value.trim() || 'CutContour').replace(/[^A-Za-z0-9_.-]/g, '') || 'CutContour';
+  const fn = cx.register(cx.obj({ FunctionType: 2, Domain: [0, 1], C0: [0, 0, 0, 0], C1: [0, 1, 0, 0], N: 1 }));
+  const cs = cx.register(cx.obj([PDFName.of('Separation'), PDFName.of(nomeCor), PDFName.of('DeviceCMYK'), fn]));
+  const gs = cx.register(cx.obj({ Type: 'ExtGState', OP: PDFBool.True, op: PDFBool.True, OPM: 1 }));
+  const { L, m, v, porPag } = A, n = (x) => (Math.round(x * 1000) / 1000).toString();
+  const kb = .5522847;
+  pdf.getPages().forEach((pg, p) => {
+    const total = Math.min(porPag, v.qtd - p * porPag); if (total <= 0) return;
+    let ops = 'q /GSCorte gs /CSCorte CS 1 SCN 0.25 w 1 J 1 j\n';
+    for (let i = 0; i < total; i++) {
+      const [dx, dy] = pos(L, i), t = contorno(m, L.lw, L.lh), r = t.r, c = r * kb;
+      const x0 = dx + t.x, x1 = x0 + t.w, yT = L.ph - (dy + t.y), yB = yT - t.h;
+      ops += [n(x0 + r), n(yB), 'm', n(x1 - r), n(yB), 'l', n(x1 - r + c), n(yB), n(x1), n(yB + r - c), n(x1), n(yB + r), 'c',
+        n(x1), n(yT - r), 'l', n(x1), n(yT - r + c), n(x1 - r + c), n(yT), n(x1 - r), n(yT), 'c',
+        n(x0 + r), n(yT), 'l', n(x0 + r - c), n(yT), n(x0), n(yT - r + c), n(x0), n(yT - r), 'c',
+        n(x0), n(yB + r), 'l', n(x0), n(yB + r - c), n(x0 + r - c), n(yB), n(x0 + r), n(yB), 'c', 'h S'].join(' ') + '\n';
+    }
+    ops += 'Q';
+    pg.node.normalize();
+    const res = pg.node.Resources();
+    let csd = res.lookup(PDFName.of('ColorSpace')); if (!csd) { csd = cx.obj({}); res.set(PDFName.of('ColorSpace'), csd); }
+    csd.set(PDFName.of('CSCorte'), cs);
+    let gsd = res.lookup(PDFName.of('ExtGState')); if (!gsd) { gsd = cx.obj({}); res.set(PDFName.of('ExtGState'), gsd); }
+    gsd.set(PDFName.of('GSCorte'), gs);
+    pg.node.addContentStream(cx.register(cx.flateStream(ops)));
+  });
+  return new Blob([await pdf.save()], { type: 'application/pdf' });
+}
 function baixar(blob, nome) {
   const u = URL.createObjectURL(blob), a = document.createElement('a');
   a.href = u; a.download = nome; document.body.append(a); a.click(); a.remove();
@@ -737,7 +810,12 @@ async function gerar(e) {
     }
     const de = fmt(v.ini, v.dig), ate = fmt(v.ini + v.qtd - 1, v.dig);
     const nome = ('Etiquetas ' + m.nome + ' ' + v.ano + ' serie ' + de + '-' + ate).replace(/[^\p{L}\p{N} ._-]/gu, '') + '.pdf';
-    baixar(doc.output('blob'), nome);
+    let blob = doc.output('blob');
+    if ($('corte').checked) {
+      msg.textContent = 'Adicionando a linha de corte…';
+      blob = await linhaDeCorte(doc.output('arraybuffer'), A);
+    }
+    baixar(blob, nome);
     await registrar({ marcaId: m.id, marca: m.nome, ano: v.ano, de: v.ini, ate: v.ini + v.qtd - 1, qtd: v.qtd, dig: v.dig, folha: L.nome, etiqueta: mm(v.lwmm) + ' × ' + mm(v.lhmm) + ' mm' });
     $('ini').value = v.ini + v.qtd; continuidade(false); pagina = 0; atualizar();
     msg.className = 'msg ok'; msg.textContent = 'Pronto: ' + nome + '. Próximo lote começa no nº ' + (v.ini + v.qtd) + '.';
@@ -842,6 +920,7 @@ function abrirEditor(m) {
   $('ecor').value = ed.cor || '#222222'; $('efonte').value = ed.fonte || 100; $('ofonte').textContent = (ed.fonte || 100) + '%';
   definirTipo(ed.tipo, true);
   $('mw').value = ed.wmm ? mm(ed.wmm) : ''; $('mh').value = ed.hmm ? mm(ed.hmm) : '';
+  mostrarCorte();
   $('edaviso').hidden = !(m && ehFixo(m.id));
   $('edaviso').textContent = 'Este modelo é usado por todos. Os ajustes ficam salvos só neste navegador; para valer para todos, exporte e atualize o repositório.';
   if (ed.src) carregarImg(ed.src).then(i => { fonteImg = i; modo = ed.tipo === 'logo' ? 'logo' : 'campos'; painel(); });
@@ -947,6 +1026,8 @@ function edDesenhar() {
         ctx.fillStyle = '#3aa3d0'; ctx.fillRect(x, y - th, tw + 8, th); ctx.fillStyle = '#fff'; ctx.fillText(nome, x + 4, y - th * .25);
         if (ed.tipo === 'pronta') { const s = Math.max(10, W / 90); ctx.fillStyle = '#3aa3d0'; ctx.fillRect(x + w - s / 2, y + h - s / 2, s, s); }
       }
+      const mc = { ...ed, wmm: d.wmm, hmm: d.hmm, corte: ed.corte || { recuo: .5, raio: 5.4 } };
+      tracarCorte(ctx, mc, 0, 0, W / (d.wmm * MM), d.wmm * MM, d.hmm * MM);
     }
   }
 }
@@ -1087,6 +1168,7 @@ $('cok').addEventListener('click', async () => {
     limparCotas(ctx, c.width, c.height);
     ed.wmm = Math.round(w * 10) / 10; ed.hmm = Math.round(h * 10) / 10;
     $('mw').value = mm(ed.wmm); $('mh').value = mm(ed.hmm);
+    ed.corte = estimarCorte(c, ed.wmm); mostrarCorte();
     ed.src = c.toDataURL('image/jpeg', .93);
     fonteImg = await carregarImg(ed.src);
     detectarCampos(c);
@@ -1184,6 +1266,11 @@ $('edetcx').addEventListener('click', () => {
   ed.esc = +$('eesc').value; ed.dx = +$('edx').value; ed.dy = +$('edy').value;
   $('oesc').textContent = ed.esc + '%'; $('odx').textContent = ed.dx; $('ody').textContent = ed.dy; edDesenhar();
 }));
+function mostrarCorte() { const c = ed.corte || { recuo: 0, raio: 0 }; $('crecuo').value = mm(c.recuo); $('craio').value = mm(c.raio); }
+['crecuo', 'craio'].forEach(k => $(k).addEventListener('input', () => {
+  const a = pf($('crecuo').value), b = pf($('craio').value);
+  if (a >= 0 && a <= 10 && b >= 0 && b <= 50) { ed.corte = { recuo: a, raio: b }; edDesenhar(); }
+}));
 ['mw', 'mh'].forEach(k => $(k).addEventListener('input', () => {
   const w = pf($('mw').value), h = pf($('mh').value);
   if (w >= 10 && w <= 400 && h >= 8 && h <= 400) { ed.wmm = w; ed.hmm = h; $(k).setAttribute('aria-invalid', false); edDesenhar(); }
@@ -1264,7 +1351,7 @@ $('esalvar').addEventListener('click', async () => {
   if (todos().some(m => m.nome.toLowerCase() === nome.toLowerCase() && m.id !== ed.id)) { em.className = 'msg err'; em.textContent = 'Já existe um modelo com esse nome.'; return; }
   let src = ed.src;
   if (ed.tipo === 'logo' && $('ebranco').checked) src = edLogoFonte().toDataURL('image/png');
-  const m = normalizar({ ...ed, nome, src, campos: ed.tipo === 'logo' ? CAMPOS_ICV : cxs, cor: $('ecor').value, fonte: +$('efonte').value, limpar: $('elimpar').checked });
+  const m = normalizar({ ...ed, corte: ed.corte, nome, src, campos: ed.tipo === 'logo' ? CAMPOS_ICV : cxs, cor: $('ecor').value, fonte: +$('efonte').value, limpar: $('elimpar').checked });
   if (!(await guardar(m))) return;
   $('modelo').value = m.id; trocouModelo();
   $('editor').hidden = true; ed = null;
@@ -1281,6 +1368,7 @@ function trocouModelo() {
   pagina = 0; atualizar();
 }
 $('f').addEventListener('submit', gerar);
+$('corte').addEventListener('change', () => { atualizar(); $('corteinfo').hidden = !$('corte').checked; });
 $('modelo').addEventListener('change', trocouModelo);
 ['ini', 'qtd'].forEach(k => $(k).addEventListener('input', () => { pagina = 0; atualizar(); }));
 ['folha'].forEach(k => $(k).addEventListener('change', () => { pagina = 0; atualizar(); }));

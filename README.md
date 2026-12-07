@@ -15,6 +15,13 @@ Funciona direto no navegador: informe o ano de fabricação, a série inicial e 
 
 O PDF é gerado no próprio navegador. Nenhum dado é enviado para servidor.
 
+## Corte na plotter
+
+Com **Linha de corte para a plotter** marcada (padrão), o PDF leva, além da arte, o contorno de cada etiqueta numa **cor especial (spot) chamada `CutContour`**, com linha fina de 0,25 pt e sobreimpressão. É o padrão usado pelos programas de impressão e corte (Roland VersaWorks, Summa, Mimaki e outros): o programa reconhece essa cor como linha de corte, não imprime a linha e adiciona sozinho as marcas de registro.
+
+- Se o programa da plotter usar outro nome para a cor de corte, troque em **Mais opções → Nome da cor de corte**.
+- O contorno segue a forma de cada marca: recuo da borda e raio dos cantos (TraceOX: 0,5 mm e 5,4 mm, sobre a borda rosa; Amós: 0 mm e 5,2 mm). Para marcas novas o site calcula sozinho, e dá para ajustar no editor do modelo (a linha rosa tracejada na prévia mostra o corte).
+
 ## Histórico de impressões
 
 Cada PDF gerado é registrado (marca, ano, série inicial e final, quantidade, folha e data) no navegador do computador que gera as etiquetas (IndexedDB, com pedido de armazenamento persistente).
@@ -64,6 +71,7 @@ assets/base_sem_logo.png       etiqueta padrão ICV sem logo (base dos modelos p
 assets/logo_sigmacia.png       logo Sigmacia
 assets/logo_traceox.png        logo TraceOX
 vendor/jspdf-2.5.1.umd.min.js  biblioteca jsPDF (licença MIT)
+vendor/pdf-lib-1.17.1.min.js    pdf-lib, para gravar a linha de corte (licença MIT)
 vendor/pdfjs-3.11.174/         pdf.js, para ler etiquetas enviadas em PDF (licença Apache 2.0)
 ```
 
