@@ -7,15 +7,25 @@ Funciona direto no navegador: informe o ano de fabricação, a série inicial e 
 ## Como usar
 
 1. Abra a página (GitHub Pages) ou o arquivo `index.html`.
-2. Preencha **Lote**: ano, série inicial e quantidade.
-3. Escolha a **Folha** (A4, Carta, Ofício, A5, A3, personalizada ou 1 etiqueta por página) e a orientação.
-4. Escolha o **Tamanho da etiqueta** (original 71 × 43 mm, outros tamanhos prontos ou personalizado).
-5. Clique em **Gerar PDF**.
-6. Imprima em **tamanho real (100%)**, sem "ajustar à página".
+2. Escolha a **Marca**. A série inicial já vem preenchida com o número seguinte ao último lote impresso dessa marca.
+3. Confira o ano e a quantidade.
+4. Escolha a **Folha**: **Plotter · 1000 × 1000 mm** (padrão), A4, Carta, Ofício, A5, A3, personalizada ou 1 etiqueta por página. As etiquetas saem em ordem, lado a lado, a partir do canto superior esquerdo.
+5. Confira as medidas da etiqueta (vêm com a medida real da marca).
+6. Clique em **Gerar PDF** e envie para a plotter em **tamanho real (100%)**.
 
 O PDF é gerado no próprio navegador. Nenhum dado é enviado para servidor.
 
-O histórico de "Últimos lotes" fica salvo só no navegador de cada computador.
+## Histórico de impressões
+
+Cada PDF gerado é registrado (marca, ano, série inicial e final, quantidade, folha e data) no navegador do computador que gera as etiquetas (IndexedDB, com pedido de armazenamento persistente).
+
+- Ao escolher uma marca, a numeração continua do número seguinte ao maior já impresso dessa marca.
+- Se o intervalo escolhido repetir números já impressos, o site avisa.
+- Um lote registrado por engano pode ser excluído (com opção de desfazer); a numeração volta junto.
+- **Exportar planilha (CSV)** abre no Excel/Google Planilhas.
+- **Fazer backup** salva um arquivo `.json` com o histórico e os modelos locais; **Restaurar backup** traz de volta (por exemplo, depois de formatar o computador ou trocar de navegador). Faça backup de tempos em tempos.
+
+O histórico fica no navegador: limpar os dados do navegador apaga o histórico. Use sempre o mesmo computador e o mesmo navegador para gerar as etiquetas.
 
 ## Modelos das marcas
 
