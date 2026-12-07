@@ -160,7 +160,7 @@ details .reset{margin-top:12px}
 <p class="contin" id="contin" hidden></p>
 </fieldset>
 <fieldset><legend>Folha</legend>
-<label>Tamanho da folha<select id="folha" required><option value="" selected disabled>Escolha a folha…</option><option value="plotter">Plotter · 1000 × 1000 mm (padrão)</option><option value="A4">A4 · 210 × 297 mm</option><option value="carta">Carta · 216 × 279 mm</option><option value="oficio">Ofício · 216 × 330 mm</option><option value="A5">A5 · 148 × 210 mm</option><option value="A3">A3 · 297 × 420 mm</option><option value="pers">Personalizada…</option><option value="etiqueta">1 etiqueta por página (impressora de etiquetas)</option></select></label>
+<label>Tamanho da folha<select id="folha" required><option value="" selected disabled>Escolha a folha…</option><option value="plotter">Plotter · 1000 × 1000 mm (padrão)</option><option value="plotter50">Plotter · 1000 × 500 mm (meia folha)</option><option value="A4">A4 · 210 × 297 mm</option><option value="carta">Carta · 216 × 279 mm</option><option value="oficio">Ofício · 216 × 330 mm</option><option value="A5">A5 · 148 × 210 mm</option><option value="A3">A3 · 297 × 420 mm</option><option value="pers">Personalizada…</option><option value="etiqueta">1 etiqueta por página (impressora de etiquetas)</option></select></label>
 <label>Orientação<select id="ori"><option value="retrato">Retrato (padrão)</option><option value="paisagem">Paisagem</option></select></label>
 <div class="r2" id="persbox" hidden>
 <label>Largura da folha <small>mm</small><input id="fw" inputmode="decimal" value="210"></label>
@@ -387,7 +387,7 @@ const CAMPOS_ICV = {
   serie: { x: 125.8038 / LW_ICV, y: 93.4155 / LH_ICV, w: 64.995 / LW_ICV, h: 12.7142 / LH_ICV }
 };
 const AREA_LOGO = { x: 4 / LW_ICV, y: 50 / LH_ICV, w: 114 / LW_ICV, h: 52 / LH_ICV };
-const FOLHAS = { plotter: [1000, 1000, 'plotter 1 × 1 m'], A4: [210, 297, 'A4'], carta: [215.9, 279.4, 'Carta'], oficio: [216, 330, 'Ofício'], A5: [148, 210, 'A5'], A3: [297, 420, 'A3'] };
+const FOLHAS = { plotter: [1000, 1000, 'plotter 1 × 1 m', true], plotter50: [1000, 500, 'plotter 1 m × 50 cm', true], A4: [210, 297, 'A4'], carta: [215.9, 279.4, 'Carta'], oficio: [216, 330, 'Ofício'], A5: [148, 210, 'A5'], A3: [297, 420, 'A3'] };
 const PADRAO = { ori: 'retrato', fw: '210', fh: '297', mar: '8', esp: '3', dig: '0', corcorte: 'CutContour' };
 const OPC = ['ano', 'ori', 'fw', 'fh', 'mar', 'esp', 'lw', 'lh', 'dig', 'corcorte'];
 const $ = id => document.getElementById(id);
@@ -602,8 +602,8 @@ function ler() {
 function layout(v) {
   const lw = v.lw, lh = v.lh;
   if (v.folha === 'etiqueta') return { pw: lw, ph: lh, cols: 1, rows: 1, x0: 0, y0: 0, g: 0, lw, lh, nome: 'etiqueta' };
-  let [a, b, nome] = v.folha === 'pers' ? [v.fw, v.fh, 'personalizada'] : FOLHAS[v.folha] || FOLHAS.A4;
-  if ((v.ori === 'paisagem') !== (a > b)) [a, b] = [b, a];
+  let [a, b, nome, fixa] = v.folha === 'pers' ? [v.fw, v.fh, 'personalizada'] : FOLHAS[v.folha] || FOLHAS.A4;
+  if (!fixa && (v.ori === 'paisagem') !== (a > b)) [a, b] = [b, a];
   const pw = a * MM, ph = b * MM, g = v.esp * MM, mg = v.mar * MM;
   const cols = Math.floor((pw - 2 * mg + g) / (lw + g)), rows = Math.floor((ph - 2 * mg + g) / (lh + g));
   if (cols < 1 || rows < 1) return null;
@@ -615,7 +615,7 @@ const pos = (L, k) => [L.x0 + (k % L.cols) * (L.lw + L.g), L.y0 + Math.floor(k /
 function atualizar() {
   const { v, erro, m } = ler(), msg = $('msg'), r = $('resumo');
   $('persbox').hidden = v.folha !== 'pers';
-  $('ori').disabled = v.folha === 'etiqueta';
+  $('ori').disabled = v.folha === 'etiqueta' || !!(FOLHAS[v.folha] && FOLHAS[v.folha][3]);
   $('btn').setAttribute('aria-disabled', !!(erro || v.pend));
   const px = Math.round(v.lwmm / v.base.wmm * 100), py = Math.round(v.lhmm / v.base.hmm * 100);
   const dist = m && !isNaN(px) && !isNaN(py) && Math.abs(v.lwmm / v.lhmm - v.base.wmm / v.base.hmm) / (v.base.wmm / v.base.hmm) > .01;

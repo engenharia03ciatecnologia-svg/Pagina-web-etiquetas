@@ -9,7 +9,7 @@ Funciona direto no navegador: informe o ano de fabricação, a série inicial e 
 1. Abra a página (GitHub Pages) ou o arquivo `index.html`.
 2. Escolha a **Marca**. A série inicial já vem preenchida com o número seguinte ao último lote impresso dessa marca.
 3. Confira o ano e a quantidade.
-4. Escolha a **Folha**: **Plotter · 1000 × 1000 mm** (padrão), A4, Carta, Ofício, A5, A3, personalizada ou 1 etiqueta por página. As etiquetas saem em ordem, lado a lado, a partir do canto superior esquerdo.
+4. Escolha a **Folha**: **Plotter · 1000 × 1000 mm** (padrão), **Plotter · 1000 × 500 mm** (meia folha, para lotes menores), A4, Carta, Ofício, A5, A3, personalizada ou 1 etiqueta por página. As etiquetas saem em ordem, lado a lado, a partir do canto superior esquerdo.
 5. Confira as medidas da etiqueta (vêm com a medida real da marca).
 6. Clique em **Gerar PDF** e envie para a plotter em **tamanho real (100%)**.
 
