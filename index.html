@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Etiquetas ICV · Sigmacia</title>
+<link rel="icon" href="assets/icone/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icone/traceox-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icone/traceox-192.png">
+<link rel="apple-touch-icon" href="assets/icone/traceox-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -31,11 +35,13 @@ h1,h2,h3{font-family:Montserrat,Inter,sans-serif;margin:0;text-wrap:balance}
 .top .inner{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:76px;padding-block:12px}
 .top img{height:40px;width:auto;display:block}
 .top .tag{font-size:13px;font-weight:600;color:#1559b0;border:1.5px solid #d7e2f0;border-radius:999px;padding:6px 14px;white-space:nowrap}
-@media(max-width:480px){.top img{height:32px}.top .tag{display:none}}
+.top .marcas{display:flex;align-items:center;gap:14px}
+.top img.ox{height:48px;width:48px}
+@media(max-width:480px){.top img{height:32px}.top img.ox{height:40px;width:40px}.top .tag{display:none}}
 </style>
 <header class="top"><div class="inner">
 <img src="assets/logo_sigmacia.png" alt="Sigmacia sistemas eletrônicos" width="426" height="89">
-<span class="tag">Gerador de etiquetas</span>
+<div class="marcas"><span class="tag">Gerador de etiquetas</span><img class="ox" src="assets/icone/traceox-192.png" alt="TraceOX" width="48" height="48"></div>
 </div></header>
 
 <style>
