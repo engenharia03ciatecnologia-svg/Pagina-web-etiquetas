@@ -164,7 +164,7 @@ details .reset{margin-top:12px}
 <section class="card">
 <form id="f" novalidate>
 <fieldset class="cfg"><legend>Configuração salva</legend>
-<label>Usar uma configuração<select id="preset"><option value="">Nenhuma (configurar abaixo)</option></select></label>
+<label>Usar uma configuração<select id="preset"><option value="">Nenhuma (configurar abaixo, começa do padrão)</option></select></label>
 <p class="cfginfo" id="cfginfo" hidden></p>
 <div class="cfgbtns">
 <button type="button" id="csalvar">Salvar configuração atual</button>
@@ -1429,7 +1429,16 @@ function aplicarConfig(c) {
   $('prop').checked = c.prop !== false; $('corte').checked = c.corte !== false; $('corteinfo').hidden = !$('corte').checked;
   aplicando = false; pagina = 0; atualizar();
 }
-$('preset').addEventListener('change', () => { const c = cfgAtual(); $('cfgnovo').hidden = true; if (c) aplicarConfig(c); else mostrarConfig(); });
+function restaurarPadraoFixo() {
+  $('modelo').value = ''; $('folha').value = '';
+  Object.entries(PADRAO).forEach(([k, val]) => $(k).value = val);
+  $('lw').value = '71'; $('lh').value = '43'; $('prop').checked = true;
+  $('corte').checked = true; $('corteinfo').hidden = false;
+  $('ano').value = ANO_ATUAL; $('ini').value = '1'; $('qtd').value = '12';
+  $('contin').hidden = true; $('msg').className = 'msg'; $('msg').textContent = '';
+  rotularTamanhos(); pagina = 0; atualizar();
+}
+$('preset').addEventListener('change', () => { const c = cfgAtual(); $('cfgnovo').hidden = true; if (c) aplicarConfig(c); else restaurarPadraoFixo(); });
 $('csalvar').addEventListener('click', () => {
   if (!$('modelo').value) { $('msg').className = 'msg err'; $('msg').textContent = 'Escolha a marca antes de salvar a configuração.'; $('modelo').focus(); return; }
   if (!$('folha').value) { $('msg').className = 'msg err'; $('msg').textContent = 'Escolha a folha antes de salvar a configuração.'; $('folha').focus(); return; }
