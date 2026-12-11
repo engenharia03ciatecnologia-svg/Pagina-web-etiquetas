@@ -122,7 +122,8 @@ h1,h2,h3{font-family:Montserrat,Inter,sans-serif;margin:0;text-wrap:balance}
 <style>
 .main{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:clamp(20px,3.5vw,44px);align-items:start;padding-block:clamp(28px,4vw,52px)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,2.4vw,28px);box-shadow:0 1px 2px rgba(11,37,82,.06),0 12px 32px -20px rgba(11,37,82,.35)}
-form{display:grid;gap:16px}
+.card:has(>#f){background:#f7faff}
+form{display:grid;gap:22px}
 label{display:block;font-weight:600;font-size:14px}
 label>input,label>select{display:block;margin-top:6px}
 label small{margin-left:4px}
@@ -131,18 +132,22 @@ input,select{font:inherit;font-size:16px;font-variant-numeric:tabular-nums;paddi
 input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 input[aria-invalid=true],select[aria-invalid=true]{border-color:var(--err)}
 select:invalid{color:var(--mut)}
-.r2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-fieldset{border:0;margin:0;padding:0;display:grid;gap:12px}
-fieldset+fieldset{padding-top:14px}
-legend{font-family:Montserrat,Inter,sans-serif;font-weight:700;font-size:16px;color:var(--ink);padding:0 0 10px;margin-bottom:4px;width:100%;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.r2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+fieldset{border:0;margin:0;padding:16px 18px 20px;display:grid;gap:18px;background:var(--card);border-radius:14px;box-shadow:0 0 0 1px var(--line),0 6px 18px -14px rgba(11,37,82,.35)}
+#f>fieldset .lnk{margin-top:-12px;justify-self:start}
+#f>fieldset .chk{margin-top:-4px}
+#f>fieldset .chk+.escala,#f>fieldset .chk+.escs{margin-top:-10px}
+legend{float:left;font-family:Montserrat,Inter,sans-serif;font-weight:700;font-size:16px;color:var(--ink);padding:0 0 12px;margin-bottom:-4px;width:100%;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
 legend .ic{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:light-dark(#e8f0fb,#14305c);color:var(--blue2);flex:none}
 legend .ic svg{width:17px;height:17px}
 .next,.lnk{justify-self:start;font:inherit;font-size:14px;font-weight:600;color:var(--blue2);background:transparent;border:1.5px dashed var(--blue2);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
 .lnk{border:0;padding:4px 2px;min-height:32px;text-decoration:underline;border-radius:4px}
-details{border-top:1px solid var(--line);padding-top:8px;display:grid}
+details{display:grid;background:var(--card);border-radius:14px;box-shadow:0 0 0 1px var(--line);padding:6px 18px}
+details[open]{padding-bottom:18px}
 summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mut);min-height:36px;display:flex;align-items:center}
 details[open] summary{margin-bottom:12px}
-details .r2{margin-bottom:12px}
+details .r2{margin-bottom:16px}
+details>label{margin-bottom:16px}
 .real{margin:0;font-size:14px;color:var(--mut);background:var(--field);border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
 .real b{color:var(--ink)}
 .real button{font:inherit;font-size:13px;font-weight:600;color:var(--blue2);background:none;border:0;text-decoration:underline;cursor:pointer;padding:4px 2px}
