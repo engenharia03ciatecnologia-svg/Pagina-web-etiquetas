@@ -20,7 +20,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f3f7fc,#07142b);--card:light-dark(#fff,#0e2142);--ink:light-dark(#0e1f3d,#eaf2ff);--mut:light-dark(#52627f,#9fb3d3);--line:light-dark(#d7e2f0,#1d3863);--blue:#1559b0;--blue2:light-dark(#1559b0,#7fb6ff);--deep:#0b2552;--sky:#3aa3d0;--pink:#e6007e;--err:light-dark(#c62828,#ff7a7a);--field:light-dark(#f6f9fd,#0a1a36)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg) linear-gradient(180deg,light-dark(#eaf1fb,#0a1a38) 0,var(--bg) 520px) no-repeat;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Montserrat,Inter,sans-serif;margin:0;text-wrap:balance}
 .inner{max-width:1200px;margin:0 auto;padding-inline:max(4vw,16px)}
 [hidden]{display:none!important}
@@ -87,9 +87,11 @@ h1,h2,h3{font-family:Montserrat,Inter,sans-serif;margin:0;text-wrap:balance}
 
 <style>
 .main{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:clamp(20px,3.5vw,44px);align-items:start;padding-block:clamp(28px,4vw,52px)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,2.4vw,26px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,2.4vw,28px);box-shadow:0 1px 2px rgba(11,37,82,.06),0 12px 32px -20px rgba(11,37,82,.35)}
 form{display:grid;gap:16px}
-label{display:grid;gap:6px;font-weight:600;font-size:14px}
+label{display:block;font-weight:600;font-size:14px}
+label>input,label>select{display:block;margin-top:6px}
+label small{margin-left:4px}
 label small{font-weight:400;color:var(--mut);font-size:13px}
 input,select{font:inherit;font-size:16px;font-variant-numeric:tabular-nums;padding:10px 12px;min-height:46px;border-radius:10px;border:1.5px solid var(--line);background:var(--field);color:var(--ink);width:100%}
 input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
@@ -97,8 +99,10 @@ input[aria-invalid=true],select[aria-invalid=true]{border-color:var(--err)}
 select:invalid{color:var(--mut)}
 .r2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 fieldset{border:0;margin:0;padding:0;display:grid;gap:12px}
-fieldset+fieldset{padding-top:6px}
-legend{font-family:Montserrat,Inter,sans-serif;font-weight:700;font-size:16px;color:var(--blue2);padding:0 0 8px;margin-bottom:4px;width:100%;border-bottom:1px solid var(--line)}
+fieldset+fieldset{padding-top:14px}
+legend{font-family:Montserrat,Inter,sans-serif;font-weight:700;font-size:16px;color:var(--ink);padding:0 0 10px;margin-bottom:4px;width:100%;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+legend .ic{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:light-dark(#e8f0fb,#14305c);color:var(--blue2);flex:none}
+legend .ic svg{width:17px;height:17px}
 .next,.lnk{justify-self:start;font:inherit;font-size:14px;font-weight:600;color:var(--blue2);background:transparent;border:1.5px dashed var(--blue2);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
 .lnk{border:0;padding:4px 2px;min-height:32px;text-decoration:underline;border-radius:4px}
 details{border-top:1px solid var(--line);padding-top:8px;display:grid}
@@ -135,7 +139,10 @@ details .reset{margin-top:12px}
 .msg{font-size:14px;margin:0;min-height:1.4em}
 .msg.err{color:var(--err)}.msg.ok{color:light-dark(#137a3a,#5fd98b)}
 .aviso{font-size:13px;color:var(--mut);margin:0}
-.hist{margin-top:20px}
+.hist{grid-column:1/-1}
+.hhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 24px;margin-bottom:12px}
+.hhead .hfil{min-width:220px}
+.hist ol{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
 .hist h2{font-size:16px;margin-bottom:4px;color:var(--blue2)}
 .hist p.sub{font-size:13px;color:var(--mut);margin:0 0 10px}
 .hist ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
@@ -146,8 +153,7 @@ details .reset{margin-top:12px}
 .del{width:40px;height:40px;border-radius:9px;border:1.5px solid transparent;background:transparent;color:var(--mut);cursor:pointer;display:grid;place-items:center}
 .del:hover{border-color:var(--line);color:var(--err)}
 .hist .vazio{font-size:14px;color:var(--mut)}
-.hist label{margin-bottom:10px}
-.hist ol{max-height:420px;overflow-y:auto}
+.hist ol{max-height:440px;overflow-y:auto;padding-right:4px}
 .htot{font-size:13px;color:var(--mut);margin:0 0 8px}
 .htot:empty{display:none}
 .hbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
@@ -163,8 +169,8 @@ details .reset{margin-top:12px}
 <div>
 <section class="card">
 <form id="f" novalidate>
-<fieldset class="cfg"><legend>Configuração salva</legend>
-<label>Usar uma configuração<select id="preset"><option value="">Nenhuma (configurar abaixo, começa do padrão)</option></select></label>
+<fieldset class="cfg"><legend><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg></span>Configuração salva</legend>
+<label>Usar uma configuração<select id="preset"><option value="">Nenhuma (padrão)</option></select></label>
 <p class="cfginfo" id="cfginfo" hidden></p>
 <div class="cfgbtns">
 <button type="button" id="csalvar">Salvar configuração atual</button>
@@ -176,7 +182,7 @@ details .reset{margin-top:12px}
 <div class="cfgbtns"><button type="button" id="cok" class="pri">Salvar</button><button type="button" id="ccancel">Cancelar</button></div>
 </div>
 </fieldset>
-<fieldset><legend>Lote</legend>
+<fieldset><legend><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h14M5 15h14M10 3 8 21M16 3l-2 18"/></svg></span>Lote</legend>
 <label>Marca (modelo da etiqueta)<select id="modelo" required><option value="" selected disabled>Escolha a marca…</option></select></label>
 <button type="button" class="lnk" id="irModelos">Cadastrar modelo de outra marca</button>
 <label>Ano de fabricação<input id="ano" inputmode="numeric" maxlength="4" value="" autocomplete="off"></label>
@@ -186,7 +192,7 @@ details .reset{margin-top:12px}
 </div>
 <p class="contin" id="contin" hidden></p>
 </fieldset>
-<fieldset><legend>Folha</legend>
+<fieldset><legend><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></svg></span>Folha</legend>
 <label>Tamanho da folha<select id="folha" required><option value="" selected disabled>Escolha a folha…</option><option value="plotter">Plotter · 1000 × 1000 mm (padrão)</option><option value="plotter50">Plotter · 1000 × 500 mm (meia folha)</option><option value="A4">A4 · 210 × 297 mm</option><option value="carta">Carta · 216 × 279 mm</option><option value="oficio">Ofício · 216 × 330 mm</option><option value="A5">A5 · 148 × 210 mm</option><option value="A3">A3 · 297 × 420 mm</option><option value="pers">Personalizada…</option><option value="etiqueta">1 etiqueta por página (impressora de etiquetas)</option></select></label>
 <label>Orientação<select id="ori"><option value="retrato">Retrato (padrão)</option><option value="paisagem">Paisagem</option></select></label>
 <div class="r2" id="persbox" hidden>
@@ -196,7 +202,7 @@ details .reset{margin-top:12px}
 <label class="chk"><input type="checkbox" id="corte" checked> Linha de corte para a plotter</label>
 <p class="escala" id="corteinfo">O PDF leva o contorno de cada etiqueta na cor especial de corte. O programa da plotter usa essa linha para cortar e coloca as marcas de registro.</p>
 </fieldset>
-<fieldset><legend>Etiqueta</legend>
+<fieldset><legend><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span>Etiqueta</legend>
 <p class="real" id="real">Escolha a marca para carregar as medidas reais da etiqueta.</p>
 <div class="r2">
 <label>Largura <small>mm</small><input id="lw" inputmode="decimal" value="71"></label>
@@ -216,31 +222,21 @@ details .reset{margin-top:12px}
 <label>Zeros à esquerda no número<select id="dig"><option value="0">Não (padrão)</option><option value="3">001</option><option value="4">0001</option><option value="5">00001</option><option value="6">000001</option></select></label>
 <button type="button" class="reset" id="reset">Restaurar padrões</button>
 </details>
+<div class="acao">
 <p class="resumo" id="resumo">Carregando…</p>
 <button class="go" id="btn" type="submit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>Gerar PDF</button>
 <p class="msg" id="msg" role="status"></p>
+</div>
 <p class="aviso">Imprima em <b>tamanho real (100%)</b>, sem "ajustar à página", para cada etiqueta sair com <span id="avisoT">71 × 43 mm</span>.</p>
 </form>
 </section>
-<section class="card hist">
-<h2>Histórico de impressões</h2>
-<p class="sub">Guardado neste computador. Ao escolher uma marca, a numeração continua de onde parou.</p>
-<label>Mostrar<select id="hfiltro"><option value="">Todas as marcas</option></select></label>
-<p class="htot" id="htot"></p>
-<ol id="hist"></ol>
-<p class="undo" id="undo" hidden><span id="undotxt"></span><button type="button" id="undobtn">Desfazer</button></p>
-<div class="hbtns">
-<button type="button" class="reset" id="hcsv">Exportar planilha (CSV)</button>
-<button type="button" class="reset" id="hbak">Fazer backup</button>
-<button type="button" class="reset" id="hrest">Restaurar backup</button>
-<input type="file" id="hfile" accept=".json,application/json" hidden>
-</div>
-<p class="msg" id="hmsg" role="status"></p>
-</section>
+
 </div>
 
 <style>
-.sheet{position:sticky;top:72px}
+.sheet{position:sticky;top:72px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,2vw,24px);box-shadow:0 1px 2px rgba(11,37,82,.06),0 12px 32px -20px rgba(11,37,82,.35)}
+.acao{position:sticky;bottom:12px;z-index:3;display:grid;gap:10px;background:var(--card);padding:12px;margin:0 -12px;border-radius:14px;box-shadow:0 -10px 24px -18px rgba(11,37,82,.45),0 0 0 1px var(--line)}
+.acao .msg:empty{display:none}
 .sheet-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .sheet-head h2{font-size:18px;color:var(--blue2)}
 .pager{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}
@@ -253,7 +249,7 @@ details .reset{margin-top:12px}
 #zpct{min-width:52px;text-align:center;font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
 .zdica{flex-basis:100%;font-size:12px}
 #cv.zoomed{cursor:grab;touch-action:none}#cv.zoomed.drag{cursor:grabbing}
-.paper{background:light-dark(#e2eaf5,#051022);border-radius:16px;padding:clamp(12px,2.4vw,28px)}
+.paper{background:light-dark(#e6edf7,#051022) radial-gradient(light-dark(#d3deee,#0d2347) 1px,transparent 1px) 0 0/16px 16px;border-radius:14px;padding:clamp(12px,2.4vw,28px)}
 #cv{display:block;width:100%;height:auto;touch-action:pan-x pan-y;cursor:zoom-in;background:#fff;border-radius:4px;box-shadow:0 1px 2px rgba(11,37,82,.1),0 20px 44px -18px rgba(11,37,82,.45)}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:12px}
 .legend i{display:inline-block;width:18px;height:0;border-top:2px dashed var(--pink);vertical-align:middle;margin-right:6px}
@@ -271,6 +267,21 @@ details .reset{margin-top:12px}
 </div>
 <div class="paper"><canvas id="cv" width="800" height="1131"></canvas></div>
 <div class="legend"><span><i></i>Recorte pela borda de cada etiqueta</span><span id="dim"></span></div>
+</section>
+<section class="card hist" aria-labelledby="htit">
+<div class="hhead"><div><h2 id="htit">Histórico de impressões</h2>
+<p class="sub">Guardado neste computador. Ao escolher uma marca, a numeração continua de onde parou.</p></div>
+<label class="hfil">Mostrar<select id="hfiltro"><option value="">Todas as marcas</option></select></label></div>
+<p class="htot" id="htot"></p>
+<ol id="hist"></ol>
+<p class="undo" id="undo" hidden><span id="undotxt"></span><button type="button" id="undobtn">Desfazer</button></p>
+<div class="hbtns">
+<button type="button" class="reset" id="hcsv">Exportar planilha (CSV)</button>
+<button type="button" class="reset" id="hbak">Fazer backup</button>
+<button type="button" class="reset" id="hrest">Restaurar backup</button>
+<input type="file" id="hfile" accept=".json,application/json" hidden>
+</div>
+<p class="msg" id="hmsg" role="status"></p>
 </section>
 </main>
 
