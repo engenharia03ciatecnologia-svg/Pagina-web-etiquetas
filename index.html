@@ -158,7 +158,7 @@ details .reset{margin-top:12px}
 <fieldset><legend>Lote</legend>
 <label>Marca (modelo da etiqueta)<select id="modelo" required><option value="" selected disabled>Escolha a marca…</option></select></label>
 <button type="button" class="lnk" id="irModelos">Cadastrar modelo de outra marca</button>
-<label>Ano de fabricação<input id="ano" inputmode="numeric" maxlength="4" value="2026" autocomplete="off"></label>
+<label>Ano de fabricação<input id="ano" inputmode="numeric" maxlength="4" value="" autocomplete="off"></label>
 <div class="r2">
 <label>Série inicial<input id="ini" inputmode="numeric" value="1" autocomplete="off"></label>
 <label>Quantidade<input id="qtd" inputmode="numeric" value="12" autocomplete="off"></label>
@@ -395,7 +395,8 @@ const CAMPOS_ICV = {
 const AREA_LOGO = { x: 4 / LW_ICV, y: 50 / LH_ICV, w: 114 / LW_ICV, h: 52 / LH_ICV };
 const FOLHAS = { plotter: [1000, 1000, 'plotter 1 × 1 m', true], plotter50: [1000, 500, 'plotter 1 m × 50 cm', true], A4: [210, 297, 'A4'], carta: [215.9, 279.4, 'Carta'], oficio: [216, 330, 'Ofício'], A5: [148, 210, 'A5'], A3: [297, 420, 'A3'] };
 const PADRAO = { ori: 'retrato', fw: '210', fh: '297', mar: '8', esp: '3', dig: '0', corcorte: 'CutContour' };
-const OPC = ['ano', 'ori', 'fw', 'fh', 'mar', 'esp', 'lw', 'lh', 'dig', 'corcorte'];
+const ANO_ATUAL = String(new Date().getFullYear());
+const OPC = ['ori', 'fw', 'fh', 'mar', 'esp', 'lw', 'lh', 'dig', 'corcorte'];
 const $ = id => document.getElementById(id);
 
 const store = {
@@ -548,6 +549,7 @@ function etiqueta(ctx, img, m, dx, dy, k, wpt, hpt, ano, serie) {
 let pagina = 0, A = null;
 const salvo = store.get('etq-icv', {});
 OPC.forEach(k => { if (salvo[k] != null) $(k).value = salvo[k]; });
+$('ano').value = ANO_ATUAL;
 if (salvo.prop === false) $('prop').checked = false;
 if (salvo.corte === false) $('corte').checked = false;
 const modeloAtual = () => todos().find(x => x.id === $('modelo').value);
@@ -670,7 +672,7 @@ function desenharGrande() {
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
   const r = cache.get(m.id);
   if (!r) { modeloPronto(m.id).then(() => desenharGrande()).catch(() => {}); return; }
-  const v = A ? A.v : { ano: /^\d{4}$/.test($('ano').value) ? $('ano').value : '2026', ini: num($('ini').value) || 1, dig: +$('dig').value };
+  const v = A ? A.v : { ano: /^\d{4}$/.test($('ano').value) ? $('ano').value : ANO_ATUAL, ini: num($('ini').value) || 1, dig: +$('dig').value };
   etiqueta(ctx, r.canvas, m, 0, 0, W / wpt, wpt, hpt, v.ano, fmt(v.ini, v.dig));
   $('bigcap').textContent = m.nome + ' · nº ' + fmt(v.ini, v.dig);
 }
@@ -863,7 +865,7 @@ function listarModelos() {
     li.append(cv, h3, tp, row); ul.append(li);
     modeloPronto(m.id).then(r => {
       const W = cv.width / (d.wmm * MM);
-      etiqueta(cv.getContext('2d'), r.canvas, m, 0, 0, W, d.wmm * MM, d.hmm * MM, '2026', '123');
+      etiqueta(cv.getContext('2d'), r.canvas, m, 0, 0, W, d.wmm * MM, d.hmm * MM, ANO_ATUAL, '123');
     }).catch(() => { tp.textContent = 'Não foi possível carregar este modelo.'; });
   });
 }
@@ -1013,7 +1015,7 @@ function edDesenhar() {
   if (cxs) {
     const mTmp = { campos: cxs, cor: $('ecor').value, fonte: +$('efonte').value };
     ctx.fillStyle = mTmp.cor;
-    for (const [s, c] of [['2026', cxs.ano], ['123', cxs.serie]]) {
+    for (const [s, c] of [[ANO_ATUAL, cxs.ano], ['123', cxs.serie]]) {
       const b = { x: c.x * W, y: c.y * H, w: c.w * W, h: c.h * H };
       const t = medidasTexto((s2, fs) => { ctx.font = '700 ' + fs + 'px Helvetica, Arial, sans-serif'; return ctx.measureText(s2).width; }, s, b, mTmp);
       ctx.font = '700 ' + t.fs + 'px Helvetica, Arial, sans-serif'; ctx.fillText(s, t.x, t.y);
