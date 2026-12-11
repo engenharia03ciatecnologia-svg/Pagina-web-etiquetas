@@ -109,11 +109,14 @@ details .r2{margin-bottom:12px}
 .real b{color:var(--ink)}
 .real button{font:inherit;font-size:13px;font-weight:600;color:var(--blue2);background:none;border:0;text-decoration:underline;cursor:pointer;padding:4px 2px}
 .escs{display:flex;flex-wrap:wrap;gap:6px}
-.padrao{display:grid;gap:6px;font-size:13px;color:var(--mut);background:var(--field);border:1.5px dashed var(--line);border-radius:10px;padding:10px 12px}
-.padrao b{color:var(--ink)}
-.padrao .pbtns{display:flex;flex-wrap:wrap;gap:8px}
-.padrao button{font:inherit;font-size:13px;font-weight:600;min-height:36px;padding:0 12px;border-radius:999px;border:1.5px solid var(--blue2);background:transparent;color:var(--blue2);cursor:pointer}
-.padrao button#premover{border-color:var(--line);color:var(--mut)}
+.cfginfo{margin:0;font-size:13px;color:var(--mut);background:var(--field);border-radius:10px;padding:8px 12px}
+.cfginfo b{color:var(--ink)}
+.cfginfo .alt{color:var(--err);font-weight:600}
+.cfgbtns{display:flex;flex-wrap:wrap;gap:8px}
+.cfgbtns button{font:inherit;font-size:13px;font-weight:600;min-height:38px;padding:0 14px;border-radius:999px;border:1.5px solid var(--blue2);background:transparent;color:var(--blue2);cursor:pointer}
+.cfgbtns button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.cfgbtns button.x{border-color:var(--line);color:var(--err)}
+.cfgnovo{display:grid;gap:10px;background:var(--field);border:1.5px dashed var(--line);border-radius:10px;padding:12px}
 .escs button{font:inherit;font-size:13px;font-weight:600;min-height:36px;padding:0 10px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--mut);cursor:pointer;font-variant-numeric:tabular-nums}
 .escs button[aria-pressed=true]{border-color:var(--blue);background:var(--blue);color:#fff}
 .escala.alerta{color:var(--err);font-weight:600}
@@ -160,6 +163,19 @@ details .reset{margin-top:12px}
 <div>
 <section class="card">
 <form id="f" novalidate>
+<fieldset class="cfg"><legend>Configuração salva</legend>
+<label>Usar uma configuração<select id="preset"><option value="">Nenhuma (configurar abaixo)</option></select></label>
+<p class="cfginfo" id="cfginfo" hidden></p>
+<div class="cfgbtns">
+<button type="button" id="csalvar">Salvar configuração atual</button>
+<button type="button" id="catualizar" hidden>Atualizar com os valores atuais</button>
+<button type="button" id="cexcluir" class="x" hidden>Excluir</button>
+</div>
+<div class="cfgnovo" id="cfgnovo" hidden>
+<label>Nome da configuração<input id="cnome" maxlength="60" autocomplete="off" placeholder="Ex.: Amós · plotter meia folha · 120%"></label>
+<div class="cfgbtns"><button type="button" id="cok" class="pri">Salvar</button><button type="button" id="ccancel">Cancelar</button></div>
+</div>
+</fieldset>
 <fieldset><legend>Lote</legend>
 <label>Marca (modelo da etiqueta)<select id="modelo" required><option value="" selected disabled>Escolha a marca…</option></select></label>
 <button type="button" class="lnk" id="irModelos">Cadastrar modelo de outra marca</button>
@@ -188,7 +204,6 @@ details .reset{margin-top:12px}
 </div>
 <label class="chk"><input type="checkbox" id="prop" checked> Manter proporção da etiqueta</label>
 <div class="escs" id="escs" role="group" aria-label="Tamanhos rápidos"></div>
-<div class="padrao" id="padrao" hidden><span id="padraotxt"></span><span class="pbtns"><button type="button" id="psalvar">Salvar como padrão desta marca</button><button type="button" id="premover" hidden>Remover padrão</button></span></div>
 <p class="escala" id="escala"></p>
 </fieldset>
 <details>
@@ -663,7 +678,7 @@ function atualizar() {
     $('chipT').textContent = tam; $('avisoT').textContent = tam;
     $('chipF').textContent = v.folha === 'etiqueta' ? '1 por página' : porPag + ' por folha ' + L.nome;
   }
-  desenharGrande(); desenharFolha(); mostrarPadrao();
+  desenharGrande(); desenharFolha(); if (typeof mostrarConfig === 'function') mostrarConfig();
 }
 
 function tamCanvas(cv, maxW, ratio) {
@@ -1375,44 +1390,80 @@ $('ecancel').addEventListener('click', () => { $('editor').hidden = true; ed = n
 $('novo').addEventListener('click', () => abrirEditor());
 
 /* ================= eventos da tela Gerar ================= */
-const PADROES_K = 'etq-icv-padroes';
-const PADRAO_CAMPOS = ['lw', 'lh', 'folha', 'ori', 'fw', 'fh', 'mar', 'esp'];
-function padraoDe(m) { return m ? store.get(PADROES_K, {})[m.id] || null : null; }
+const CFG_K = 'etq-icv-configs';
+const CFG_CAMPOS = ['lw', 'lh', 'folha', 'ori', 'fw', 'fh', 'mar', 'esp', 'dig', 'corcorte'];
+let configs = store.get(CFG_K, []);
+let aplicando = false;
+/* migra os "padrões por marca" da versão anterior */
+(() => {
+  const antigos = store.get('etq-icv-padroes', null); if (!antigos) return;
+  for (const [mid, p] of Object.entries(antigos)) configs.push({ id: 'c' + Date.now() + mid, nome: 'Padrão ' + mid, modelo: mid, prop: true, corte: true, ...p });
+  store.set(CFG_K, configs); localStorage.removeItem('etq-icv-padroes');
+})();
 function nomeFolha(v) { const o = [...$('folha').options].find(x => x.value === v); return o ? o.textContent.replace(/ \((padrão|meia folha|impressora de etiquetas)\)/, '') : v; }
-function mostrarPadrao() {
-  const m = modeloAtual(), box = $('padrao');
-  if (!m) { box.hidden = true; return; }
-  box.hidden = false;
-  const p = padraoDe(m), txt = $('padraotxt'); txt.textContent = '';
-  if (p) {
-    const b = document.createElement('b'); b.textContent = p.lw + ' × ' + p.lh + ' mm' + (p.folha ? ' · ' + nomeFolha(p.folha) : '');
-    const igual = PADRAO_CAMPOS.every(k => !p[k] || $(k).value === p[k]);
-    txt.append('Padrão salvo de ' + m.nome + ': ', b, igual ? ' (em uso)' : ' (alterado agora)');
-    $('psalvar').textContent = igual ? 'Salvar como padrão desta marca' : 'Atualizar padrão com estes valores';
-    $('psalvar').hidden = igual; $('premover').hidden = false;
-  } else {
-    txt.textContent = 'Usa a medida real da etiqueta. Se você sempre imprime ' + m.nome + ' num tamanho ou folha diferente, salve como padrão.';
-    $('psalvar').textContent = 'Salvar como padrão desta marca'; $('psalvar').hidden = false; $('premover').hidden = true;
-  }
+const cfgAtual = () => configs.find(c => c.id === $('preset').value);
+function valoresAtuais() { const c = { modelo: $('modelo').value, prop: $('prop').checked, corte: $('corte').checked }; CFG_CAMPOS.forEach(k => c[k] = $(k).value); return c; }
+function cfgIgual(c) { const v = valoresAtuais(); return c.modelo === v.modelo && !!c.prop === v.prop && !!c.corte === v.corte && CFG_CAMPOS.every(k => (c[k] ?? '') === (v[k] ?? '')); }
+function preencherConfigs() {
+  const sel = $('preset'), v = sel.value;
+  sel.querySelectorAll('option:not(:first-child)').forEach(o => o.remove());
+  [...configs].sort((a, b) => a.nome.localeCompare(b.nome)).forEach(c => { const o = document.createElement('option'); o.value = c.id; o.textContent = c.nome; sel.append(o); });
+  sel.value = configs.some(c => c.id === v) ? v : '';
 }
-$('psalvar').addEventListener('click', () => {
-  const m = modeloAtual(); if (!m) return;
-  const todosP = store.get(PADROES_K, {}), p = {};
-  PADRAO_CAMPOS.forEach(k => p[k] = $(k).value);
-  todosP[m.id] = p; store.set(PADROES_K, todosP); mostrarPadrao();
-  $('msg').className = 'msg ok'; $('msg').textContent = 'Padrão de ' + m.nome + ' salvo: da próxima vez, ao escolher a marca, essas medidas e a folha já vêm preenchidas.';
+function mostrarConfig() {
+  const c = cfgAtual(), info = $('cfginfo');
+  $('cexcluir').hidden = !c; $('catualizar').hidden = true;
+  if (!c) { info.hidden = true; $('csalvar').hidden = false; return; }
+  const m = todos().find(x => x.id === c.modelo);
+  info.hidden = false; info.textContent = '';
+  const b = document.createElement('b'); b.textContent = (m ? m.nome : 'marca removida') + ' · ' + c.lw + ' × ' + c.lh + ' mm · ' + nomeFolha(c.folha);
+  info.append(b);
+  if (!cfgIgual(c)) { const al = document.createElement('span'); al.className = 'alt'; al.textContent = ' · alterada agora (não salva)'; info.append(al); $('catualizar').hidden = false; }
+  $('csalvar').hidden = false;
+}
+function aplicarConfig(c) {
+  if (!todos().some(m => m.id === c.modelo)) { $('msg').className = 'msg err'; $('msg').textContent = 'A marca desta configuração não existe mais neste navegador.'; return; }
+  aplicando = true;
+  $('modelo').value = c.modelo; trocouModelo();
+  CFG_CAMPOS.forEach(k => { if (c[k] != null && c[k] !== '') $(k).value = c[k]; });
+  $('prop').checked = c.prop !== false; $('corte').checked = c.corte !== false; $('corteinfo').hidden = !$('corte').checked;
+  aplicando = false; pagina = 0; atualizar();
+}
+$('preset').addEventListener('change', () => { const c = cfgAtual(); $('cfgnovo').hidden = true; if (c) aplicarConfig(c); else mostrarConfig(); });
+$('csalvar').addEventListener('click', () => {
+  if (!$('modelo').value) { $('msg').className = 'msg err'; $('msg').textContent = 'Escolha a marca antes de salvar a configuração.'; $('modelo').focus(); return; }
+  if (!$('folha').value) { $('msg').className = 'msg err'; $('msg').textContent = 'Escolha a folha antes de salvar a configuração.'; $('folha').focus(); return; }
+  const m = modeloAtual();
+  $('cnome').value = m.nome + ' · ' + $('lw').value + ' × ' + $('lh').value + ' mm · ' + nomeFolha($('folha').value);
+  $('cfgnovo').hidden = false; $('cnome').focus(); $('cnome').select();
 });
-$('premover').addEventListener('click', () => {
-  const m = modeloAtual(); if (!m) return;
-  const todosP = store.get(PADROES_K, {}); delete todosP[m.id]; store.set(PADROES_K, todosP);
-  const d = dims(m); $('lw').value = mm(d.wmm); $('lh').value = mm(d.hmm); atualizar();
-  $('msg').className = 'msg'; $('msg').textContent = 'Padrão de ' + m.nome + ' removido. Voltou para a medida real.';
+$('ccancel').addEventListener('click', () => { $('cfgnovo').hidden = true; });
+$('cnome').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('cok').click(); } });
+$('cok').addEventListener('click', () => {
+  const nome = $('cnome').value.trim();
+  if (!nome) { $('cnome').focus(); return; }
+  const existente = configs.find(c => c.nome.toLowerCase() === nome.toLowerCase());
+  const c = { id: existente ? existente.id : 'c' + Date.now(), nome: nome.slice(0, 60), ...valoresAtuais() };
+  configs = existente ? configs.map(x => x.id === c.id ? c : x) : [...configs, c];
+  store.set(CFG_K, configs); preencherConfigs(); $('preset').value = c.id; $('cfgnovo').hidden = true; mostrarConfig();
+  $('msg').className = 'msg ok'; $('msg').textContent = existente ? 'Configuração "' + c.nome + '" substituída.' : 'Configuração "' + c.nome + '" salva. Da próxima vez, é só escolher na lista e gerar o PDF.';
+});
+$('catualizar').addEventListener('click', () => {
+  const c = cfgAtual(); if (!c) return;
+  Object.assign(c, valoresAtuais()); store.set(CFG_K, configs); mostrarConfig();
+  $('msg').className = 'msg ok'; $('msg').textContent = 'Configuração "' + c.nome + '" atualizada.';
+});
+let excluirCfg = null;
+$('cexcluir').addEventListener('click', () => {
+  const c = cfgAtual(); if (!c) return;
+  if (excluirCfg !== c.id) { excluirCfg = c.id; $('cexcluir').textContent = 'Confirmar exclusão'; setTimeout(() => { excluirCfg = null; $('cexcluir').textContent = 'Excluir'; }, 4000); return; }
+  excluirCfg = null; $('cexcluir').textContent = 'Excluir';
+  configs = configs.filter(x => x.id !== c.id); store.set(CFG_K, configs); preencherConfigs(); mostrarConfig();
+  $('msg').className = 'msg'; $('msg').textContent = 'Configuração "' + c.nome + '" excluída.';
 });
 function trocouModelo() {
   const m = modeloAtual(), d = dims(m); rotularTamanhos();
   $('lw').value = mm(d.wmm); $('lh').value = mm(d.hmm);
-  const p = padraoDe(m);
-  if (p) PADRAO_CAMPOS.forEach(k => { if (p[k] != null && p[k] !== '') $(k).value = p[k]; });
   continuidade(true);
   pagina = 0; atualizar();
 }
@@ -1498,7 +1549,7 @@ ro.observe($('cv')); ro.observe($('big')); ro.observe($('ecv'));
     if (velhos.length) localStorage.removeItem('etq-icv-hist');
   } catch (e) { $('hmsg').className = 'msg err'; $('hmsg').textContent = 'Este navegador não permite guardar o histórico.'; }
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
-  preencherSelect(); historico();
+  preencherSelect(); historico(); preencherConfigs();
   if (!$('lw').value) { $('lw').value = '71'; $('lh').value = '43'; }
   atualizar();
   aba(location.hash === '#modelos' ? 'modelos' : 'gerar');

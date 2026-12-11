@@ -50,6 +50,8 @@ Também aceita PNG/JPG; nesse caso informe a largura real em mm.
 
 Na tela de geração, ao escolher a marca, largura e altura já vêm com a medida real da etiqueta e podem ser ajustadas ali mesmo (com ou sem manter a proporção, e atalhos de 70% a 140%). Se a proporção ficar diferente da etiqueta real, o site avisa que ela vai sair esticada.
 
+**Configurações salvas:** depois de escolher marca, medida da etiqueta, folha, margem, espaço e opções, clique em **Salvar configuração atual** e dê um nome (ex.: "Amós · plotter meia folha · 120%"). Da próxima vez, escolha em **Configuração salva** e clique em Gerar PDF: tudo é preenchido e a numeração continua de onde parou. Dá para atualizar ou excluir uma configuração. Elas ficam salvas no navegador.
+
 Se a medida real de uma marca estiver errada, use **Corrigir medida real** (ou Editar na aba Modelos). Em modelos disponíveis para todos, o ajuste fica salvo só no navegador até ser levado para o repositório; **Restaurar original** desfaz.
 
 Modelos criados na página ficam salvos **só no navegador** de quem criou.
