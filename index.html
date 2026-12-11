@@ -672,6 +672,7 @@ function preencherSelect() {
   sel.value = todos().some(m => m.id === v) ? v : '';
   $('nmod').textContent = todos().length;
   rotularTamanhos();
+  if (typeof historico === 'function') historico();
 }
 function rotularTamanhos() {
   const m = modeloAtual(), d = dims(m), box = $('escs');
@@ -988,12 +989,15 @@ function sobrepostos(m, de, ate) {
 function historico() {
   const sel = $('hfiltro'), v = sel.value;
   sel.querySelectorAll('option:not(:first-child)').forEach(o => o.remove());
-  [...new Set(imps.map(x => x.marca))].sort().forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = n; sel.append(o); });
+  const nImp = n => imps.filter(x => x.marca === n).length;
+  [...new Set([...todos().map(m => m.nome), ...imps.map(x => x.marca)])].sort((a, b) => a.localeCompare(b, 'pt-BR')).forEach(n => {
+    const o = document.createElement('option'), q = nImp(n); o.value = n; o.textContent = n + (q ? ' (' + q + (q > 1 ? ' lotes)' : ' lote)') : ' (nenhum lote)'); sel.append(o);
+  });
   sel.value = [...sel.options].some(o => o.value === v) ? v : '';
   const lista = imps.filter(x => !sel.value || x.marca === sel.value).sort((a, b) => b.data.localeCompare(a.data));
   const ol = $('hist'); ol.textContent = '';
   $('htot').textContent = lista.length ? lista.length + (lista.length > 1 ? ' lotes · ' : ' lote · ') + lista.reduce((s, x) => s + x.qtd, 0) + ' etiquetas' : '';
-  if (!lista.length) { const p = document.createElement('li'); p.className = 'vazio'; p.style.background = 'none'; p.style.padding = '0'; p.textContent = 'Nenhuma impressão registrada ainda.'; ol.append(p); }
+  if (!lista.length) { const p = document.createElement('li'); p.className = 'vazio'; p.style.background = 'none'; p.style.padding = '0'; p.textContent = sel.value ? 'Nenhuma impressão de ' + sel.value + ' registrada ainda.' : 'Nenhuma impressão registrada ainda.'; ol.append(p); }
   lista.slice(0, 200).forEach(x => {
     const li = document.createElement('li'), dv = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span');
     b.textContent = x.marca + ' · nº ' + fmt(x.de, x.dig || 0) + ' a ' + fmt(x.ate, x.dig || 0);
