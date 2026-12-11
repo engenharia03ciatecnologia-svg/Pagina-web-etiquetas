@@ -109,6 +109,11 @@ details .r2{margin-bottom:12px}
 .real b{color:var(--ink)}
 .real button{font:inherit;font-size:13px;font-weight:600;color:var(--blue2);background:none;border:0;text-decoration:underline;cursor:pointer;padding:4px 2px}
 .escs{display:flex;flex-wrap:wrap;gap:6px}
+.padrao{display:grid;gap:6px;font-size:13px;color:var(--mut);background:var(--field);border:1.5px dashed var(--line);border-radius:10px;padding:10px 12px}
+.padrao b{color:var(--ink)}
+.padrao .pbtns{display:flex;flex-wrap:wrap;gap:8px}
+.padrao button{font:inherit;font-size:13px;font-weight:600;min-height:36px;padding:0 12px;border-radius:999px;border:1.5px solid var(--blue2);background:transparent;color:var(--blue2);cursor:pointer}
+.padrao button#premover{border-color:var(--line);color:var(--mut)}
 .escs button{font:inherit;font-size:13px;font-weight:600;min-height:36px;padding:0 10px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--mut);cursor:pointer;font-variant-numeric:tabular-nums}
 .escs button[aria-pressed=true]{border-color:var(--blue);background:var(--blue);color:#fff}
 .escala.alerta{color:var(--err);font-weight:600}
@@ -183,6 +188,7 @@ details .reset{margin-top:12px}
 </div>
 <label class="chk"><input type="checkbox" id="prop" checked> Manter proporção da etiqueta</label>
 <div class="escs" id="escs" role="group" aria-label="Tamanhos rápidos"></div>
+<div class="padrao" id="padrao" hidden><span id="padraotxt"></span><span class="pbtns"><button type="button" id="psalvar">Salvar como padrão desta marca</button><button type="button" id="premover" hidden>Remover padrão</button></span></div>
 <p class="escala" id="escala"></p>
 </fieldset>
 <details>
@@ -657,7 +663,7 @@ function atualizar() {
     $('chipT').textContent = tam; $('avisoT').textContent = tam;
     $('chipF').textContent = v.folha === 'etiqueta' ? '1 por página' : porPag + ' por folha ' + L.nome;
   }
-  desenharGrande(); desenharFolha();
+  desenharGrande(); desenharFolha(); mostrarPadrao();
 }
 
 function tamCanvas(cv, maxW, ratio) {
@@ -1369,9 +1375,44 @@ $('ecancel').addEventListener('click', () => { $('editor').hidden = true; ed = n
 $('novo').addEventListener('click', () => abrirEditor());
 
 /* ================= eventos da tela Gerar ================= */
+const PADROES_K = 'etq-icv-padroes';
+const PADRAO_CAMPOS = ['lw', 'lh', 'folha', 'ori', 'fw', 'fh', 'mar', 'esp'];
+function padraoDe(m) { return m ? store.get(PADROES_K, {})[m.id] || null : null; }
+function nomeFolha(v) { const o = [...$('folha').options].find(x => x.value === v); return o ? o.textContent.replace(/ \((padrão|meia folha|impressora de etiquetas)\)/, '') : v; }
+function mostrarPadrao() {
+  const m = modeloAtual(), box = $('padrao');
+  if (!m) { box.hidden = true; return; }
+  box.hidden = false;
+  const p = padraoDe(m), txt = $('padraotxt'); txt.textContent = '';
+  if (p) {
+    const b = document.createElement('b'); b.textContent = p.lw + ' × ' + p.lh + ' mm' + (p.folha ? ' · ' + nomeFolha(p.folha) : '');
+    const igual = PADRAO_CAMPOS.every(k => !p[k] || $(k).value === p[k]);
+    txt.append('Padrão salvo de ' + m.nome + ': ', b, igual ? ' (em uso)' : ' (alterado agora)');
+    $('psalvar').textContent = igual ? 'Salvar como padrão desta marca' : 'Atualizar padrão com estes valores';
+    $('psalvar').hidden = igual; $('premover').hidden = false;
+  } else {
+    txt.textContent = 'Usa a medida real da etiqueta. Se você sempre imprime ' + m.nome + ' num tamanho ou folha diferente, salve como padrão.';
+    $('psalvar').textContent = 'Salvar como padrão desta marca'; $('psalvar').hidden = false; $('premover').hidden = true;
+  }
+}
+$('psalvar').addEventListener('click', () => {
+  const m = modeloAtual(); if (!m) return;
+  const todosP = store.get(PADROES_K, {}), p = {};
+  PADRAO_CAMPOS.forEach(k => p[k] = $(k).value);
+  todosP[m.id] = p; store.set(PADROES_K, todosP); mostrarPadrao();
+  $('msg').className = 'msg ok'; $('msg').textContent = 'Padrão de ' + m.nome + ' salvo: da próxima vez, ao escolher a marca, essas medidas e a folha já vêm preenchidas.';
+});
+$('premover').addEventListener('click', () => {
+  const m = modeloAtual(); if (!m) return;
+  const todosP = store.get(PADROES_K, {}); delete todosP[m.id]; store.set(PADROES_K, todosP);
+  const d = dims(m); $('lw').value = mm(d.wmm); $('lh').value = mm(d.hmm); atualizar();
+  $('msg').className = 'msg'; $('msg').textContent = 'Padrão de ' + m.nome + ' removido. Voltou para a medida real.';
+});
 function trocouModelo() {
-  const d = dims(modeloAtual()); rotularTamanhos();
+  const m = modeloAtual(), d = dims(m); rotularTamanhos();
   $('lw').value = mm(d.wmm); $('lh').value = mm(d.hmm);
+  const p = padraoDe(m);
+  if (p) PADRAO_CAMPOS.forEach(k => { if (p[k] != null && p[k] !== '') $(k).value = p[k]; });
   continuidade(true);
   pagina = 0; atualizar();
 }
