@@ -72,7 +72,7 @@ h1,h2,h3{font-family:Montserrat,Inter,sans-serif;margin:0;text-wrap:balance}
 .stage .cut path{fill:none;stroke-linecap:round}
 .stage .cut .tr{stroke:rgba(255,255,255,.55);stroke-width:2;stroke-dasharray:8 6;animation:formigas 1.2s linear infinite}
 .stage .cut .feito{stroke:#fff;stroke-width:2.5;filter:drop-shadow(0 0 4px rgba(255,255,255,.9))}
-@keyframes formigas{to{stroke-dashoffset:-14}}
+@keyframes formigas{to{stroke-dashoffset:var(--passo,-14px)}}
 .stage .sc{position:absolute;left:0;top:0;width:30px;height:30px;background:var(--blue);padding:3px;border-radius:50%;box-shadow:0 0 0 3px rgba(255,255,255,.18),0 6px 14px rgba(3,16,40,.4);will-change:transform;z-index:2}
 .stage .sc .la{transform-origin:12px 12px;animation:corta .5s ease-in-out infinite alternate}
 .stage .sc .lb{transform-origin:12px 12px;animation:corta .5s ease-in-out infinite alternate-reverse}
@@ -1820,6 +1820,7 @@ $('simular').addEventListener('click', () => sim ? pararSim() : iniciarSim());
     const w = st.clientWidth, h = st.clientHeight, r = 22, a = 1;
     const d = `M${a + r} ${a}H${w - a - r}A${r} ${r} 0 0 1 ${w - a} ${a + r}V${h - a - r}A${r} ${r} 0 0 1 ${w - a - r} ${h - a}H${a + r}A${r} ${r} 0 0 1 ${a} ${h - a - r}V${a + r}A${r} ${r} 0 0 1 ${a + r} ${a}Z`;
     tr.setAttribute('d', d); fe.setAttribute('d', d); tot = tr.getTotalLength();
+    if (tot) { const u = tot / Math.max(1, Math.round(tot / 14)); tr.style.strokeDasharray = (u * 8 / 14) + ' ' + (u * 6 / 14); tr.style.setProperty('--passo', -u + 'px'); }
     if (CALMO || !tot) { const p = tr.getPointAtLength(36); te.style.transform = `translate(${p.x - 15}px,${p.y - 15}px)`; fe.style.display = 'none'; }
   };
   new ResizeObserver(forma).observe(st); forma();
@@ -1832,9 +1833,8 @@ $('simular').addEventListener('click', () => sim ? pararSim() : iniciarSim());
     const p = tr.getPointAtLength(s), q = tr.getPointAtLength((s + 2) % tot);
     const ang = Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI;
     te.style.transform = `translate(${p.x - 15}px,${p.y - 15}px) rotate(${ang}deg)`;
-    const rastro = Math.min(160, s);
-    fe.style.strokeDasharray = rastro + ' ' + tot; fe.style.strokeDashoffset = -(s - rastro);
-    fe.style.opacity = s < 6 ? 0 : 1;
+    const rastro = Math.min(160, tot / 3);   /* o padrão do traço repete a cada volta: o rastro passa pelo início sem pular */
+    fe.style.strokeDasharray = rastro + ' ' + (tot - rastro); fe.style.strokeDashoffset = ((rastro - s) % tot + tot) % tot - tot;
     requestAnimationFrame(passo);
   }
   /* etiqueta inclina seguindo o mouse */
