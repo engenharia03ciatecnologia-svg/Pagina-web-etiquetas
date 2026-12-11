@@ -246,8 +246,15 @@ details .reset{margin-top:12px}
 .pager{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}
 .pager button{font:inherit;font-size:20px;line-height:1;min-height:44px;min-width:44px;border-radius:10px;background:var(--card);color:var(--ink);border:1.5px solid var(--line);cursor:pointer}
 .pager button:disabled{opacity:.35;cursor:default}
+.zoom{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:10px;font-size:14px;color:var(--mut)}
+.zoom button{font:inherit;font-size:18px;line-height:1;min-width:40px;min-height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.zoom button.txt{font-size:13px;font-weight:600;padding:0 12px;color:var(--blue2)}
+.zoom button:disabled{opacity:.35;cursor:default}
+#zpct{min-width:52px;text-align:center;font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
+.zdica{flex-basis:100%;font-size:12px}
+#cv.zoomed{cursor:grab;touch-action:none}#cv.zoomed.drag{cursor:grabbing}
 .paper{background:light-dark(#e2eaf5,#051022);border-radius:16px;padding:clamp(12px,2.4vw,28px)}
-#cv{display:block;width:100%;height:auto;background:#fff;border-radius:4px;box-shadow:0 1px 2px rgba(11,37,82,.1),0 20px 44px -18px rgba(11,37,82,.45)}
+#cv{display:block;width:100%;height:auto;touch-action:pan-x pan-y;cursor:zoom-in;background:#fff;border-radius:4px;box-shadow:0 1px 2px rgba(11,37,82,.1),0 20px 44px -18px rgba(11,37,82,.45)}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:12px}
 .legend i{display:inline-block;width:18px;height:0;border-top:2px dashed var(--pink);vertical-align:middle;margin-right:6px}
 @media(max-width:860px){.sheet{position:static}}
@@ -255,6 +262,13 @@ details .reset{margin-top:12px}
 <section class="sheet" aria-label="Prévia da folha">
 <div class="sheet-head"><h2 id="ptitle">Prévia da folha</h2>
 <div class="pager"><button type="button" id="prev" aria-label="Página anterior">‹</button><span id="pnum">–</span><button type="button" id="next" aria-label="Próxima página">›</button></div></div>
+<div class="zoom" role="group" aria-label="Zoom da prévia">
+<button type="button" id="zmenos" aria-label="Diminuir zoom">−</button>
+<span id="zpct">100%</span>
+<button type="button" id="zmais" aria-label="Aumentar zoom">+</button>
+<button type="button" id="zfit" class="txt">Ver folha inteira</button>
+<span class="zdica">Ctrl/⌘ + roda do mouse, pinça ou dois cliques para aproximar · arraste para mover</span>
+</div>
 <div class="paper"><canvas id="cv" width="800" height="1131"></canvas></div>
 <div class="legend"><span><i></i>Recorte pela borda de cada etiqueta</span><span id="dim"></span></div>
 </section>
@@ -697,11 +711,23 @@ function desenharGrande() {
   etiqueta(ctx, r.canvas, m, 0, 0, W / wpt, wpt, hpt, v.ano, fmt(v.ini, v.dig));
   $('bigcap').textContent = m.nome + ' · nº ' + fmt(v.ini, v.dig);
 }
+let vz = 1, vcx = null, vcy = null, vChave = '', vista2 = null;
+const ZMAX = 16;
 function desenharFolha() {
   const cv = $('cv'), ctx = cv.getContext('2d');
   const pw = A ? A.L.pw : 595.28, ph = A ? A.L.ph : 841.89;
-  const W = tamCanvas(cv, 1200, ph / pw), k = W / pw;
+  const W = tamCanvas(cv, 1600, ph / pw), H = cv.height, k0 = W / pw;
+  const chave = pw.toFixed(1) + 'x' + ph.toFixed(1);
+  if (chave !== vChave) { vChave = chave; vz = 1; vcx = vcy = null; }
+  const k = k0 * vz, meioW = W / 2 / k, meioH = H / 2 / k;
+  if (vcx == null) { vcx = pw / 2; vcy = ph / 2; }
+  vcx = Math.min(pw - meioW, Math.max(meioW, vcx)); vcy = Math.min(ph - meioH, Math.max(meioH, vcy));
+  vista2 = { W, H, k, k0, pw, ph };
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  $('zpct').textContent = Math.round(vz * 100) + '%';
+  $('zmenos').disabled = vz <= 1; $('zfit').disabled = vz <= 1; $('zmais').disabled = vz >= ZMAX;
+  cv.classList.toggle('zoomed', vz > 1);
   $('pnum').textContent = A ? (pagina + 1) + ' / ' + A.pags : '–';
   $('prev').disabled = !A || pagina === 0; $('next').disabled = !A || pagina >= A.pags - 1;
   $('ptitle').textContent = A && A.pags > 1 ? 'Prévia da página ' + (pagina + 1) : 'Prévia da folha';
@@ -710,14 +736,76 @@ function desenharFolha() {
   if (!A) {
     ctx.fillStyle = '#6a7a96'; ctx.textAlign = 'center';
     ctx.font = '600 ' + Math.round(W / 34) + 'px Inter, system-ui, sans-serif';
-    ctx.fillText('Escolha a marca e a folha', W / 2, cv.height / 2 - W / 40);
-    ctx.fillText('para ver a prévia', W / 2, cv.height / 2 + W / 40);
+    ctx.fillText('Escolha a marca e a folha', W / 2, H / 2 - W / 40);
+    ctx.fillText('para ver a prévia', W / 2, H / 2 + W / 40);
     ctx.textAlign = 'start'; return;
   }
+  ctx.translate(W / 2 - vcx * k, H / 2 - vcy * k);
+  const x0 = vcx - meioW, x1 = vcx + meioW, y0 = vcy - meioH, y1 = vcy + meioH;
   const ini = pagina * A.porPag, fim = Math.min(A.v.qtd, ini + A.porPag);
   const corte = $('corte').checked;
-  for (let i = ini; i < fim; i++) { const [dx, dy] = pos(A.L, i - ini); etiqueta(ctx, r.canvas, A.m, dx, dy, k, A.L.lw, A.L.lh, A.v.ano, fmt(A.v.ini + i, A.v.dig)); if (corte) tracarCorte(ctx, A.m, dx, dy, k, A.L.lw, A.L.lh); }
+  for (let i = ini; i < fim; i++) {
+    const [dx, dy] = pos(A.L, i - ini);
+    if (dx > x1 || dx + A.L.lw < x0 || dy > y1 || dy + A.L.lh < y0) continue;
+    etiqueta(ctx, r.canvas, A.m, dx, dy, k, A.L.lw, A.L.lh, A.v.ano, fmt(A.v.ini + i, A.v.dig));
+    if (corte) tracarCorte(ctx, A.m, dx, dy, k, A.L.lw, A.L.lh);
+  }
+  if (vz > 1) {   /* minimapa: mostra onde está a área aproximada */
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const mw = Math.round(W * .18), mh = Math.round(mw * ph / pw), mx = W - mw - 12, my = H - mh - 12, mk = mw / pw;
+    ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillRect(mx, my, mw, mh);
+    ctx.strokeStyle = '#8aa0c0'; ctx.lineWidth = 1; ctx.strokeRect(mx + .5, my + .5, mw - 1, mh - 1);
+    ctx.fillStyle = '#c3cde0';
+    for (let i = ini; i < fim; i++) { const [dx, dy] = pos(A.L, i - ini); ctx.fillRect(mx + dx * mk, my + dy * mk, Math.max(1, A.L.lw * mk), Math.max(1, A.L.lh * mk)); }
+    ctx.fillStyle = 'rgba(21,89,176,.18)'; ctx.strokeStyle = '#1559b0'; ctx.lineWidth = 2;
+    ctx.fillRect(mx + x0 * mk, my + y0 * mk, (x1 - x0) * mk, (y1 - y0) * mk);
+    ctx.strokeRect(mx + x0 * mk, my + y0 * mk, (x1 - x0) * mk, (y1 - y0) * mk);
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
+function pontoFolha(e) { const cv = $('cv'), r = cv.getBoundingClientRect(), s = cv.width / r.width; return [(e.clientX - r.left) * s, (e.clientY - r.top) * s]; }
+function zoomEm(fator, px, py) {
+  if (!vista2) return;
+  const { W, H, k } = vista2;
+  if (px == null) { px = W / 2; py = H / 2; }
+  const tx = vcx + (px - W / 2) / k, ty = vcy + (py - H / 2) / k;
+  const nz = Math.min(ZMAX, Math.max(1, vz * fator)); if (nz === vz) return;
+  vz = nz; const nk = vista2.k0 * vz;
+  vcx = tx - (px - W / 2) / nk; vcy = ty - (py - H / 2) / nk;
+  desenharFolha();
+}
+$('zmais').addEventListener('click', () => zoomEm(1.6));
+$('zmenos').addEventListener('click', () => zoomEm(1 / 1.6));
+$('zfit').addEventListener('click', () => { vz = 1; vcx = vcy = null; desenharFolha(); });
+$('cv').addEventListener('wheel', e => {
+  if (!(e.ctrlKey || e.metaKey) && vz <= 1) return;
+  e.preventDefault();
+  if (e.ctrlKey || e.metaKey) { const [px, py] = pontoFolha(e); zoomEm(Math.exp(-e.deltaY * .0025), px, py); }
+  else { const s = $('cv').width / $('cv').getBoundingClientRect().width; vcx += e.deltaX * s / vista2.k; vcy += e.deltaY * s / vista2.k; desenharFolha(); }
+}, { passive: false });
+$('cv').addEventListener('dblclick', e => { const [px, py] = pontoFolha(e); if (vz < 3) zoomEm(4 / vz, px, py); else { vz = 1; vcx = vcy = null; desenharFolha(); } });
+const toques = new Map(); let pin = null, arrFolha = null;
+$('cv').addEventListener('pointerdown', e => {
+  toques.set(e.pointerId, [e.clientX, e.clientY]);
+  if (toques.size === 2) { const [a, b] = [...toques.values()]; pin = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: vz }; arrFolha = null; return; }
+  if (vz > 1) { arrFolha = { x: e.clientX, y: e.clientY, cx: vcx, cy: vcy }; $('cv').setPointerCapture(e.pointerId); $('cv').classList.add('drag'); }
+});
+$('cv').addEventListener('pointermove', e => {
+  if (!toques.has(e.pointerId)) return;
+  toques.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pin && toques.size === 2) {
+    const [a, b] = [...toques.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const r = $('cv').getBoundingClientRect(), s = $('cv').width / r.width;
+    zoomEm((pin.z * d / pin.d) / vz, ((a[0] + b[0]) / 2 - r.left) * s, ((a[1] + b[1]) / 2 - r.top) * s);
+    return;
+  }
+  if (arrFolha) {
+    const s = $('cv').width / $('cv').getBoundingClientRect().width;
+    vcx = arrFolha.cx - (e.clientX - arrFolha.x) * s / vista2.k; vcy = arrFolha.cy - (e.clientY - arrFolha.y) * s / vista2.k;
+    desenharFolha();
+  }
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach(t => $('cv').addEventListener(t, e => { toques.delete(e.pointerId); if (toques.size < 2) pin = null; if (!toques.size) { arrFolha = null; $('cv').classList.remove('drag'); } }));
 
 let imps = [];   // histórico de impressões (IndexedDB)
 const p2 = n => String(n).padStart(2, '0');
