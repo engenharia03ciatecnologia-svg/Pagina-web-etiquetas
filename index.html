@@ -120,7 +120,11 @@ h1,h2,h3{font-family:Montserrat,Inter,sans-serif;margin:0;text-wrap:balance}
 </div></nav>
 
 <style>
-.main{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:clamp(20px,3.5vw,44px);align-items:start;padding-block:clamp(28px,4vw,52px)}
+.main{display:grid;gap:clamp(20px,3.5vw,44px);padding-block:clamp(28px,4vw,52px)}
+/* formulário e prévia ficam num bloco só: a prévia acompanha a rolagem até o fim do formulário e para antes do histórico */
+.cols{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:clamp(20px,3.5vw,44px);align-items:start}
+.cols>.sheet{position:sticky;top:72px}
+.cols>.sheet #cv{max-height:calc(100vh - 340px);width:auto;max-width:100%;margin-inline:auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,2.4vw,28px);box-shadow:0 1px 2px rgba(11,37,82,.06),0 12px 32px -20px rgba(11,37,82,.35)}
 .card:has(>#f){background:#f7faff}
 form{display:grid;gap:22px}
@@ -249,9 +253,10 @@ details .reset{margin-top:12px}
 .resumo .alerta{display:block;margin-top:6px;color:var(--err);font-weight:600}
 .undo{font-size:13px;color:var(--mut);margin:10px 0 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .undo button{font:inherit;font-weight:600;color:var(--blue2);background:none;border:0;padding:6px 4px;cursor:pointer;text-decoration:underline}
-@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}.cols>.sheet{position:relative;top:auto}.cols>.sheet #cv{max-height:none;width:100%}}
 </style>
 <main class="inner main" id="gerar" role="tabpanel" aria-labelledby="tab-gerar">
+<div class="cols">
 <div>
 <section class="card">
 <form id="f" novalidate>
@@ -358,6 +363,7 @@ details .reset{margin-top:12px}
 <div class="paper"><canvas id="cv" width="800" height="1131"></canvas></div>
 <div class="legend"><span><i></i>Recorte pela borda de cada etiqueta</span><span id="dim"></span></div>
 </section>
+</div>
 <section class="card hist" aria-labelledby="htit">
 <div class="hhead"><div><h2 id="htit">Histórico de impressões</h2>
 <p class="sub">Guardado neste computador. Ao escolher uma marca, a numeração continua de onde parou.</p></div>
@@ -2876,7 +2882,7 @@ function posAba() {
 /* blocos aparecem ao rolar a página */
 if ('IntersectionObserver' in window && !CALMO) {
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -6% 0px' });
-  document.querySelectorAll('#gerar > .card, #gerar > .sheet, #modelos > *').forEach((el, i) => { el.classList.add('rv'); el.style.transitionDelay = (i % 3) * 90 + 'ms'; io.observe(el); });
+  document.querySelectorAll('#gerar .cols > .card, #gerar .cols > .sheet, #gerar > .hist, #modelos > *').forEach((el, i) => { el.classList.add('rv'); el.style.transitionDelay = (i % 3) * 90 + 'ms'; io.observe(el); });
 }
 /* chips do topo e resumo dão um pulinho quando mudam */
 for (const id of ['chipM', 'chipT', 'chipF']) {
