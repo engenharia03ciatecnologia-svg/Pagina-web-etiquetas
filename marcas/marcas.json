@@ -1,0 +1,23 @@
+[
+ {
+  "id": "sigmacia",
+  "nome": "Sigmacia",
+  "logo": "assets/marca_sigmacia.png",
+  "fundo": "#0d4784",
+  "cabecalho": "Cia Tecnologia de Eletrônica LTDA.  CNPJ: 16.730.816/0001-00\nRua das Industrias, 177 - Rolândia - PR\nTel: (43) 3312-6334\nsigmacia.com.br"
+ },
+ {
+  "id": "traceox",
+  "nome": "TraceOX",
+  "logo": "assets/marca_traceox.png",
+  "fundo": "#ffffff",
+  "cabecalho": "Cia Tecnologia de Eletrônica LTDA.  CNPJ: 16.730.816/0001-00\nRua das Industrias, 177 - Rolândia - PR\nTel: (43) 3312-6334\nsigmacia.com.br"
+ },
+ {
+  "id": "amos",
+  "nome": "Amós",
+  "logo": "assets/marca_amos.png",
+  "fundo": "#141414",
+  "cabecalho": "AMOS TRONCOS VETERINARIOS LTDA - CNPJ: 38.312.494/0001-12\nAV. FRANCISCO KITANO Nº 555 - APUCARANA - PR  CEP: 86806-385\nTel: (43) 99110-3510  www.amostroncosebalancas.com.br"
+ }
+]

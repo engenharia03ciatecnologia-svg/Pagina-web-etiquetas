@@ -11,7 +11,23 @@
   "corte": {
    "recuo": 0.5,
    "raio": 5.4
-  }
+  },
+  "areas": {
+   "logo": {
+    "x": 0.004,
+    "y": 0.425,
+    "w": 0.61,
+    "h": 0.555,
+    "r": 0
+   },
+   "cab": {
+    "x": 0.006,
+    "y": 0.155,
+    "w": 0.988,
+    "h": 0.245
+   }
+  },
+  "marcaOrig": "TraceOX"
  },
  {
   "id": "amos",
@@ -40,7 +56,23 @@
   "corte": {
    "recuo": 0,
    "raio": 5.2
-  }
+  },
+  "areas": {
+   "logo": {
+    "x": 0.105,
+    "y": 0.315,
+    "w": 0.34,
+    "h": 0.67,
+    "r": 0
+   },
+   "cab": {
+    "x": 0.006,
+    "y": 0.115,
+    "w": 0.988,
+    "h": 0.19
+   }
+  },
+  "marcaOrig": "Amós"
  },
  {
   "id": "resinada-icv",
@@ -135,7 +167,23 @@
     0
    ]
   ],
-  "facaOrigem": "linha rosa do PDF"
+  "facaOrigem": "linha rosa do PDF",
+  "areas": {
+   "logo": {
+    "x": 0.022,
+    "y": 0.4,
+    "w": 0.578,
+    "h": 0.578,
+    "r": 0.1
+   },
+   "cab": {
+    "x": 0.006,
+    "y": 0.155,
+    "w": 0.988,
+    "h": 0.235
+   }
+  },
+  "marcaOrig": "Sigmacia"
  },
  {
   "id": "resina-sigmacia",
@@ -217,7 +265,17 @@
     0
    ]
   ],
-  "facaOrigem": "linha rosa do PDF"
+  "facaOrigem": "linha rosa do PDF",
+  "areas": {
+   "logo": {
+    "x": 0,
+    "y": 0,
+    "w": 1,
+    "h": 1,
+    "r": 0
+   }
+  },
+  "marcaOrig": "Sigmacia"
  },
  {
   "id": "policarbonato-icv-lite",
@@ -789,6 +847,16 @@
     "Z"
    ]
   ],
-  "facaOrigem": "página 2 do PDF"
+  "facaOrigem": "página 2 do PDF",
+  "areas": {
+   "logo": {
+    "x": 0.2,
+    "y": 0.585,
+    "w": 0.6,
+    "h": 0.32,
+    "r": 0.06
+   }
+  },
+  "marcaOrig": "TraceOX"
  }
 ]

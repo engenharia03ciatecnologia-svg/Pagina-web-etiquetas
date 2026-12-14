@@ -82,6 +82,14 @@ Quando a etiqueta vem em PDF, o site lê o conteúdo do arquivo, não só a imag
 
 Etiquetas com textos convertidos em curvas (sem texto no PDF) continuam sendo lidas pela imagem.
 
+### Mesmo modelo, outra marca
+
+Os modelos com **área da marca** servem para qualquer marca: em "Gerar etiquetas", escolha o modelo (ex.: Resinada ICV) e, em **Marca na etiqueta**, a marca (ex.: Amós). O site troca a logo e o cabeçalho (razão social, CNPJ, endereço, telefone) pelos da marca escolhida.
+
+- **Marcas** ficam na aba Modelos: nome, logo (PDF, PNG, JPG ou SVG; as margens e o fundo da logo são tirados sozinhos), cor de fundo e as linhas do cabeçalho. As fixas estão em `marcas/marcas.json`.
+- **Áreas** são marcadas no editor do modelo (caixas laranjas "LOGO DA MARCA" e "CABEÇALHO DA MARCA"), com a marca original do modelo.
+- A numeração e o histórico ficam separados por modelo + marca (ex.: "Resinada ICV · Amós").
+
 ### Linha de corte do próprio PDF
 
 Etiquetas que não são retangulares (policarbonato com recortes, furos de botões e janela do visor) ou que já vêm com a linha de corte desenhada:

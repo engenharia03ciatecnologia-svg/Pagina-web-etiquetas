@@ -157,6 +157,22 @@ details>label{margin-bottom:16px}
 .cfginfo .alt{color:var(--err);font-weight:600}
 .cfgbtns{display:flex;flex-wrap:wrap;gap:8px}
 .numsel{display:grid;gap:8px}
+.marcas-sec{margin-top:34px}
+.blist{list-style:none;margin:14px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px}
+.blist li{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:8px;transition:transform .25s,box-shadow .25s}
+.blist li:hover{transform:translateY(-3px);box-shadow:0 16px 30px -20px rgba(11,37,82,.55)}
+.blist .lg{height:90px;border-radius:10px;display:grid;place-items:center;overflow:hidden}
+.blist .lg img{max-width:92%;max-height:84px;object-fit:contain}
+.blist h3{margin:0;font-size:15px}
+.blist .tp{font-size:12px;color:var(--mut);white-space:pre-line;max-height:3.6em;overflow:hidden}
+.blist .row{display:flex;gap:6px;flex-wrap:wrap}
+.blist button{font:inherit;font-size:13px;font-weight:600;min-height:34px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.blist button.x{color:var(--err)}
+.bform{background:var(--card);border:1.5px dashed var(--line);border-radius:14px;padding:16px;display:grid;gap:14px;max-width:720px}
+.bform h3{margin:0;font-size:16px}
+.bform textarea{font:inherit;font-size:14px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--field);color:var(--ink);width:100%;resize:vertical;margin-top:6px}
+.bprev{background:repeating-conic-gradient(#eef2f8 0 25%,#fff 0 50%) 0 0/16px 16px;border-radius:10px;padding:10px;display:grid;place-items:center}
+.bprev img{max-height:110px;max-width:100%}
 .numsel>span{font-weight:600;font-size:14px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{font:inherit;font-size:13px;font-weight:600;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--mut);cursor:pointer;transition:background-color .2s,color .2s,border-color .2s}
@@ -252,8 +268,10 @@ details .reset{margin-top:12px}
 </div>
 </fieldset>
 <fieldset><legend><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h14M5 15h14M10 3 8 21M16 3l-2 18"/></svg></span>Lote</legend>
-<label>Marca (modelo da etiqueta)<select id="modelo" required><option value="" selected disabled>Escolha a marca…</option></select></label>
-<button type="button" class="lnk" id="irModelos">Cadastrar modelo de outra marca</button>
+<label>Modelo da etiqueta<select id="modelo" required><option value="" selected disabled>Escolha o modelo…</option></select></label>
+<button type="button" class="lnk" id="irModelos">Cadastrar outro modelo</button>
+<label id="marcabox" hidden>Marca na etiqueta<select id="marca"><option value="">Original do modelo</option></select></label>
+<p class="escala" id="marcainfo" hidden></p>
 <label>Ano de fabricação<input id="ano" inputmode="numeric" maxlength="4" value="" autocomplete="off"></label>
 <div class="r2">
 <label>Série inicial<input id="ini" inputmode="numeric" value="1" autocomplete="off"></label>
@@ -419,6 +437,21 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
 <p class="nota">Modelos novos ficam salvos neste navegador. Para liberar uma marca para todos, use <b>Exportar</b> e coloque o arquivo no repositório (veja o README).</p>
 <p class="msg" id="mmsg" role="status"></p>
 </section>
+<section class="marcas-sec" aria-labelledby="btit">
+<h2 id="btit">Marcas</h2>
+<p class="lead">Logo e dados de cada marca. Num modelo com área de marca (resinada, policarbonato, adesivo ICV…), é só escolher a marca na hora de gerar: o site troca a logo e o cabeçalho.</p>
+<ul class="blist" id="blist"></ul>
+<div class="bform" id="bform">
+<h3 id="bftit">Nova marca</h3>
+<div class="r2"><label>Nome da marca<input id="bnome" maxlength="60" autocomplete="off" placeholder="Ex.: Coimma"></label>
+<label>Cor de fundo da logo<input type="color" id="bfundo" value="#ffffff"></label></div>
+<label>Logo <small>PDF, PNG, JPG ou SVG; as margens em branco são cortadas sozinhas</small><input type="file" id="blogo" accept="application/pdf,image/png,image/jpeg,image/webp,image/svg+xml"></label>
+<div class="bprev" id="bprev" hidden><img id="bimg" alt="Logo da marca"></div>
+<label>Cabeçalho da etiqueta <small>uma linha por linha: razão social e CNPJ, endereço, telefone, site</small><textarea id="bcab" rows="4" placeholder="EMPRESA LTDA - CNPJ: 00.000.000/0001-00&#10;Rua Tal, 100 - Cidade - PR&#10;Tel: (43) 0000-0000"></textarea></label>
+<div class="cfgbtns"><button type="button" class="pri" id="bsalvar">Salvar marca</button><button type="button" id="bnova" hidden>Cancelar edição</button></div>
+<p class="msg" id="bmsg" role="status"></p>
+</div>
+</section>
 
 <section class="card ed" id="editor" hidden>
 <h2 id="edtit">Novo modelo</h2>
@@ -468,6 +501,11 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
 <div class="numsel" id="numsel"><span>O que vai impresso nesta etiqueta</span><div class="seg" role="group" aria-label="Numeração da etiqueta">
 <button type="button" data-num="ano-serie" aria-pressed="true">Ano + nº de série</button><button type="button" data-num="serie" aria-pressed="false">Só nº de série</button><button type="button" data-num="nenhum" aria-pressed="false">Sem numeração</button></div>
 <p class="escala" id="numinfo"></p></div>
+<div class="numsel" id="areasel"><span>Troca de marca</span>
+<label class="chk"><input type="checkbox" id="earealogo"> Área da logo: a logo da marca escolhida entra aqui</label>
+<label class="chk"><input type="checkbox" id="eareacab"> Área do cabeçalho: nome, CNPJ, endereço e telefone da marca</label>
+<label>Marca original deste modelo<select id="emarcaorig"><option value="">Nenhuma</option></select></label>
+<p class="escala">Com uma área marcada, o mesmo modelo serve para qualquer marca: na hora de gerar, é só escolher a marca.</p></div>
 <div class="r2" id="ctxt">
 <label>Fonte do número<select id="efam"><option value="helvetica-b">Arial / Helvetica negrito</option><option value="helvetica-n">Arial / Helvetica</option><option value="times-b">Times negrito</option><option value="times-n">Times</option><option value="courier-b">Courier negrito</option><option value="courier-n">Courier</option></select></label>
 <label>Cor do texto<input type="color" id="ecor" value="#222222"></label>
@@ -522,7 +560,7 @@ const AREA_LOGO = { x: 4 / LW_ICV, y: 50 / LH_ICV, w: 114 / LW_ICV, h: 52 / LH_I
 const FOLHAS = { plotter: [1000, 1000, 'plotter 1 × 1 m', true], plotter50: [1000, 500, 'plotter 1 m × 50 cm', true], A4: [210, 297, 'A4'], carta: [215.9, 279.4, 'Carta'], oficio: [216, 330, 'Ofício'], A5: [148, 210, 'A5'], A3: [297, 420, 'A3'] };
 const PADRAO = { ori: 'retrato', fw: '210', fh: '297', mar: '8', esp: '3', dig: '0', corcorte: 'CutContour' };
 const ANO_ATUAL = String(new Date().getFullYear());
-const OPC = ['ori', 'fw', 'fh', 'mar', 'esp', 'lw', 'lh', 'dig', 'corcorte'];
+const OPC = ['ori', 'fw', 'fh', 'mar', 'esp', 'lw', 'lh', 'dig', 'corcorte', 'marca'];
 const $ = id => document.getElementById(id);
 
 const store = {
@@ -543,8 +581,8 @@ const idb = {
   abrir() {
     if (this.db) return Promise.resolve(this.db);
     return new Promise((ok, erro) => {
-      let r; try { r = indexedDB.open('etiquetas-icv', 2); } catch (e) { return erro(e); }
-      r.onupgradeneeded = () => { const db = r.result; if (!db.objectStoreNames.contains('modelos')) db.createObjectStore('modelos', { keyPath: 'id' }); if (!db.objectStoreNames.contains('impressoes')) db.createObjectStore('impressoes', { keyPath: 'id' }); };
+      let r; try { r = indexedDB.open('etiquetas-icv', 3); } catch (e) { return erro(e); }
+      r.onupgradeneeded = () => { const db = r.result; if (!db.objectStoreNames.contains('modelos')) db.createObjectStore('modelos', { keyPath: 'id' }); if (!db.objectStoreNames.contains('impressoes')) db.createObjectStore('impressoes', { keyPath: 'id' }); if (!db.objectStoreNames.contains('marcas')) db.createObjectStore('marcas', { keyPath: 'id' }); };
       r.onsuccess = () => { this.db = r.result; ok(this.db); };
       r.onerror = () => erro(r.error);
     });
@@ -555,11 +593,26 @@ const idb = {
   apagar(id) { return this.op('readwrite', s => s.delete(id)); },
   impressoes() { return this.op('readonly', s => s.getAll(), 'impressoes'); },
   gravarImp(x) { return this.op('readwrite', s => s.put(x), 'impressoes'); },
-  apagarImp(id) { return this.op('readwrite', s => s.delete(id), 'impressoes'); }
+  apagarImp(id) { return this.op('readwrite', s => s.delete(id), 'impressoes'); },
+  marcas() { return this.op('readonly', s => s.getAll(), 'marcas'); },
+  gravarMarca(x) { return this.op('readwrite', s => s.put(x), 'marcas'); },
+  apagarMarca(id) { return this.op('readwrite', s => s.delete(id), 'marcas'); }
 };
 
 /* ================= modelos ================= */
 let fixos = [], meus = [];
+let marcasFixas = [], minhasMarcas = [];
+const todasMarcas = () => [...marcasFixas.filter(f => !minhasMarcas.some(m => m.id === f.id)), ...minhasMarcas].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+const normMarca = b => ({ id: String(b.id || 'b' + Date.now()), nome: String(b.nome || 'Marca').slice(0, 60), logo: b.logo || '', fundo: /^#[0-9a-f]{6}$/i.test(b.fundo) ? b.fundo : '#ffffff', cabecalho: String(b.cabecalho || '').slice(0, 600) });
+const temAreas = m => !!(m && m.areas && (m.areas.logo || m.areas.cab));
+/* o mesmo modelo com a logo e o cabeçalho de outra marca */
+function comMarca(m, bid) {
+  const b = bid && todasMarcas().find(x => x.id === bid);
+  if (!m || !b || !temAreas(m)) return m;
+  if (m.marcaOrig && m.marcaOrig.toLowerCase() === b.nome.toLowerCase()) return m;
+  return { ...m, id: m.id + '@' + b.id, nome: m.nome + ' · ' + b.nome, baseId: m.id, marcaSel: b };
+}
+function limparCache(parte) { for (const k of [...cache.keys()]) if (k === parte || k.startsWith(parte + '@') || k.endsWith('@' + parte)) cache.delete(k); }
 const cache = new Map();   // id -> { canvas, png }
 let base = null;
 const ehFixo = id => fixos.some(f => f.id === id);
@@ -588,6 +641,9 @@ function normalizar(m) {
   n.fonte = +m.fonte || 100;
   if (FAMS[m.fam]) n.fam = m.fam; if (m.neg === false) n.neg = false;
   if (+m.digitos >= 2 && +m.digitos <= 8) n.digitos = +m.digitos;
+  const okA = a => a && [a.x, a.y, a.w, a.h].every(v => isFinite(+v)) && +a.w > 0 && +a.h > 0;
+  if (m.areas && (okA(m.areas.logo) || okA(m.areas.cab))) n.areas = { logo: okA(m.areas.logo) ? m.areas.logo : null, cab: okA(m.areas.cab) ? m.areas.cab : null };
+  if (m.marcaOrig) n.marcaOrig = String(m.marcaOrig).slice(0, 60);
   if (Array.isArray(m.faca) && m.faca.length > 1 && m.faca.length < 60000 && m.faca.every(c => Array.isArray(c) && /^[MLCZ]$/.test(c[0]))) { n.faca = m.faca; if (m.facaOrigem) n.facaOrigem = String(m.facaOrigem).slice(0, 80); }
   return n;
 }
@@ -606,6 +662,7 @@ async function montar(m) {
     if (!m.corte && !m.faca) m.corte = estimarCorte(c, wmm);
     if (m.limpar) limparCaixas(ctx, camposDe(m), c.width, c.height);
   }
+  if (m.marcaSel) await aplicarMarca(ctx, m, c.width, c.height);
   return c;
 }
 /* estima o contorno da etiqueta: recuo da borda e raio dos cantos (mm) */
@@ -646,9 +703,42 @@ function limparCaixas(ctx, campos, W, H) {
     ctx.fillStyle = rgbHex(bg); ctx.fillRect(r.x + ix, r.y + iy, r.w - 2 * ix, r.h - 2 * iy);
   }
 }
+/* troca a logo (área da logo) e os dados da empresa (área do cabeçalho) pelos da marca escolhida */
+/* cor que mais aparece num retângulo (o fundo, já que o texto é minoria) */
+function corModa(ctx, r) {
+  const d = ctx.getImageData(Math.round(r.x), Math.round(r.y), Math.max(1, Math.round(r.w)), Math.max(1, Math.round(r.h))).data, cont = new Map();
+  const passo = Math.max(4, Math.round(d.length / 4 / 40000)) * 4;
+  for (let i = 0; i < d.length; i += passo) { const k = (d[i] >> 4) << 8 | (d[i + 1] >> 4) << 4 | d[i + 2] >> 4, v = cont.get(k) || [0, 0, 0, 0]; v[0]++; v[1] += d[i]; v[2] += d[i + 1]; v[3] += d[i + 2]; cont.set(k, v); }
+  let mx = null; for (const v of cont.values()) if (!mx || v[0] > mx[0]) mx = v;
+  return mx ? [mx[1] / mx[0], mx[2] / mx[0], mx[3] / mx[0]] : [255, 255, 255];
+}
+async function aplicarMarca(ctx, m, W, H) {
+  const b = m.marcaSel, A = m.areas, px = a => ({ x: a.x * W, y: a.y * H, w: a.w * W, h: a.h * H });
+  if (A.cab && b.cabecalho.trim()) {
+    const r = px(A.cab), bg = corModa(ctx, r), cor = corDoTexto(ctx, r) || [46, 48, 146];
+    ctx.fillStyle = rgbHex(bg); ctx.fillRect(r.x, r.y, r.w, r.h);
+    const lin = b.cabecalho.split('\n').map(l => l.trim()).filter(Boolean), lh = r.h / lin.length;
+    ctx.fillStyle = rgbHex(cor); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const [i, l] of lin.entries()) {
+      let fs = lh * .78; ctx.font = '700 ' + fs + 'px Helvetica, Arial, sans-serif';
+      const w = ctx.measureText(l).width; if (w > r.w * .97) { fs *= r.w * .97 / w; ctx.font = '700 ' + fs + 'px Helvetica, Arial, sans-serif'; }
+      ctx.fillText(l, r.x + r.w / 2, r.y + lh * (i + .5));
+    }
+    ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+  }
+  if (A.logo && b.logo) {
+    const r = px(A.logo), rr = (A.logo.r || 0) * Math.min(r.w, r.h), img = await carregarImg(b.logo);
+    ctx.save(); ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, rr); ctx.clip();
+    ctx.fillStyle = b.fundo; ctx.fillRect(r.x, r.y, r.w, r.h);
+    const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, pad = Math.min(r.w, r.h) * .05;
+    const s = Math.min((r.w - 2 * pad) / iw, (r.h - 2 * pad) / ih), w = iw * s, h = ih * s;
+    ctx.drawImage(img, r.x + (r.w - w) / 2, r.y + (r.h - h) / 2, w, h);
+    ctx.restore();
+  }
+}
 async function modeloPronto(id) {
   if (cache.has(id)) return cache.get(id);
-  const m = todos().find(x => x.id === id); if (!m) return null;
+  const [mid, bid] = id.split('@'), m = comMarca(todos().find(x => x.id === mid), bid); if (!m) return null;
   const r = { canvas: await montar(m), png: null };
   cache.set(id, r); return r;
 }
@@ -710,7 +800,8 @@ OPC.forEach(k => { if (salvo[k] != null) $(k).value = salvo[k]; });
 $('ano').value = ANO_ATUAL;
 if (salvo.prop === false) $('prop').checked = false;
 if (salvo.corte === false) $('corte').checked = false;
-const modeloAtual = () => todos().find(x => x.id === $('modelo').value);
+const modeloBase = () => todos().find(x => x.id === $('modelo').value);
+const modeloAtual = () => comMarca(modeloBase(), $('marca').value);
 
 function preencherSelect() {
   const sel = $('modelo'), v = sel.value;
@@ -729,7 +820,7 @@ function rotularTamanhos() {
   const b = document.createElement('b'); b.textContent = mm(d.wmm) + ' × ' + mm(d.hmm) + ' mm';
   const sp = document.createElement('span'); sp.append('Medida real da etiqueta ' + m.nome + ': ', b);
   const aj = document.createElement('button'); aj.type = 'button'; aj.textContent = 'Corrigir medida real';
-  aj.addEventListener('click', () => { aba('modelos'); abrirEditor(m); });
+  aj.addEventListener('click', () => { aba('modelos'); abrirEditor(modeloBase()); });
   $('real').append(sp, aj);
   [70, 80, 90, 100, 110, 120, 140].forEach(p => {
     const bt = document.createElement('button'); bt.type = 'button'; bt.dataset.p = p;
@@ -762,7 +853,7 @@ function ler() {
   else if (v.folha === 'pers' && !(v.fw >= 50 && v.fw <= 1500)) { erro = 'A largura da folha precisa ficar entre 50 e 1500 mm.'; campo = 'fw'; }
   else if (v.folha === 'pers' && !(v.fh >= 50 && v.fh <= 1500)) { erro = 'A altura da folha precisa ficar entre 50 e 1500 mm.'; campo = 'fh'; }
   ['ano', 'ini', 'qtd', 'esp', 'mar', 'lw', 'lh', 'fw', 'fh'].forEach(k => $(k).setAttribute('aria-invalid', k === campo));
-  const falta = [!v.modelo && 'a marca', !v.folha && 'a folha'].filter(Boolean);
+  const falta = [!v.modelo && 'o modelo', !v.folha && 'a folha'].filter(Boolean);
   v.pend = erro ? '' : falta.length ? 'Escolha ' + (falta.length > 1 ? falta.slice(0, -1).join(', ') + ' e ' + falta.at(-1) : falta[0]) + ' para liberar a impressão.' : '';
   v.lw = v.lwmm * MM; v.lh = v.lhmm * MM; v.base = d;
   return { v, erro, m };
@@ -784,6 +875,9 @@ const pos = (L, k) => [L.x0 + (k % L.cols) * (L.lw + L.g), L.y0 + Math.floor(k /
 function atualizar() {
   const { v, erro, m } = ler(), msg = $('msg'), r = $('resumo');
   $('persbox').hidden = v.folha !== 'pers';
+  { const mb = modeloBase(), tem = temAreas(mb); $('marcabox').hidden = !tem; $('marcainfo').hidden = !tem;
+    if (tem) { $('marca').options[0].textContent = 'Original do modelo' + (mb.marcaOrig ? ' (' + mb.marcaOrig + ')' : '');
+      $('marcainfo').textContent = 'A logo' + (mb.areas.cab ? ' e os dados da empresa' : '') + ' do modelo são trocados pelos da marca escolhida. Cadastre marcas na aba Modelos.'; } }
   $('ano').closest('label').hidden = !!m && !temAno(m); $('ini').closest('label').hidden = !!m && !temSerie(m);
   $('qtd').closest('label').firstChild.textContent = m && !temSerie(m) ? 'Quantidade de etiquetas' : 'Quantidade';
   $('ori').disabled = v.folha === 'etiqueta' || !!(FOLHAS[v.folha] && FOLHAS[v.folha][3]);
@@ -1257,13 +1351,13 @@ async function excluirModelo(m) {
   }
   excluirPendente = null;
   try { await idb.apagar(m.id); } catch (e) {}
-  meus = meus.filter(x => x.id !== m.id); cache.delete(m.id);
+  meus = meus.filter(x => x.id !== m.id); limparCache(m.id);
   preencherSelect(); listarModelos(); if ($('modelo').value === m.id || !$('modelo').value) trocouModelo(); else atualizar();
   $('mmsg').className = 'msg'; $('mmsg').textContent = ehFixo(m.id) ? 'Modelo "' + m.nome + '" voltou ao original.' : 'Modelo "' + m.nome + '" excluído.';
 }
 async function guardar(m) {
   try { await idb.por(m); } catch (e) { $('mmsg').className = 'msg err'; $('mmsg').textContent = 'Não foi possível salvar o modelo neste navegador.'; return false; }
-  meus = [...meus.filter(x => x.id !== m.id), m]; cache.delete(m.id);
+  meus = [...meus.filter(x => x.id !== m.id), m]; limparCache(m.id);
   preencherSelect(); listarModelos(); return true;
 }
 $('importar').addEventListener('click', () => $('impfile').click());
@@ -1291,7 +1385,8 @@ let perto = true;
 function abrirEditor(m) {
   ed = m ? { ...m } : { id: 'm' + Date.now(), nome: '', tipo: 'pronta', src: '', esc: 100, dx: 0, dy: 0, limpar: true, cor: '#222222', fonte: 100 };
   ed.novo = !m; fonteImg = null; pagina0 = null; sel = null; semBranco = null;
-  cxs = m ? JSON.parse(JSON.stringify({ ...CX_PADRAO, ...camposDe(m) })) : null;
+  cxs = m ? JSON.parse(JSON.stringify({ ...CX_PADRAO, ...camposDe(m), ...((m.areas && Object.fromEntries(Object.entries(m.areas).filter(([, v]) => v))) || {}) })) : null;
+  $('earealogo').checked = !!(m && m.areas && m.areas.logo); $('eareacab').checked = !!(m && m.areas && m.areas.cab); preencherMarcas(); $('emarcaorig').value = (m && m.marcaOrig) || '';
   ed.num = m ? numDe(m) : 'ano-serie';
   $('editor').hidden = false; $('edtit').textContent = m ? 'Editar modelo' : 'Novo modelo';
   $('enome').value = ed.nome; $('eesc').value = ed.esc || 100; $('edx').value = ed.dx || 0; $('edy').value = ed.dy || 0;
@@ -1308,12 +1403,15 @@ function abrirEditor(m) {
   $('editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 /* caixas que essa etiqueta realmente usa */
-const cxsUsados = () => !cxs ? null : ed && ed.tipo === 'logo' ? cxs : numDe(ed) === 'nenhum' ? {} : numDe(ed) === 'serie' ? { serie: cxs.serie } : { ano: cxs.ano, serie: cxs.serie };
+const cxsNum = () => !cxs ? null : ed && ed.tipo === 'logo' ? { ano: cxs.ano, serie: cxs.serie } : numDe(ed) === 'nenhum' ? {} : numDe(ed) === 'serie' ? { serie: cxs.serie } : { ano: cxs.ano, serie: cxs.serie };
+const AREA_PADRAO = { logo: { x: .04, y: .45, w: .5, h: .5, r: 0 }, cab: { x: .03, y: .14, w: .94, h: .24 } };
+/* caixas que aparecem para arrastar: números + áreas de marca ligadas */
+const cxsUsados = () => { const n = cxsNum(); if (!n || !ed || ed.tipo === 'logo') return n; const o = { ...n }; if ($('earealogo').checked) o.logo = cxs.logo || (cxs.logo = { ...AREA_PADRAO.logo }); if ($('eareacab').checked) o.cab = cxs.cab || (cxs.cab = { ...AREA_PADRAO.cab }); return o; };
 function mostrarNum() {
   if (!ed) return;
   const n = numDe(ed), logo = ed.tipo === 'logo';
   document.querySelectorAll('#numsel [data-num]').forEach(b => b.setAttribute('aria-pressed', b.dataset.num === n));
-  $('numsel').hidden = logo;
+  $('numsel').hidden = logo; $('areasel').hidden = logo;
   $('ctxt').hidden = $('elimpar').closest('label').hidden = !logo && n === 'nenhum';
   $('edetcx').hidden = logo || n === 'nenhum';
   $('numinfo').textContent = logo ? '' : n === 'nenhum' ? 'A etiqueta sai do jeito que está, várias cópias iguais. Na hora de gerar, só se escolhe a quantidade.'
@@ -1399,7 +1497,7 @@ function edDesenhar() {
     cxs = CAMPOS_ICV;
   } else if (fonteImg) {
     ctx.drawImage(fonteImg, 0, 0, W, H);
-    if (cxs && $('elimpar').checked) limparCaixas(ctx, cxsUsados(), W, H);
+    if (cxs && $('elimpar').checked) limparCaixas(ctx, cxsNum(), W, H);
   } else {
     ctx.fillStyle = '#8a9ab5'; ctx.textAlign = 'center'; ctx.font = '600 ' + W / 34 + 'px Inter, sans-serif'; ctx.fillText('Envie a etiqueta da marca', W / 2, H / 2); ctx.textAlign = 'start';
     return;
@@ -1419,15 +1517,15 @@ function edDesenhar() {
         ctx.save(); ctx.setLineDash([W / 70, W / 100]); ctx.strokeStyle = '#1559b0'; ctx.lineWidth = Math.max(2, W / 400);
         ctx.strokeRect(AREA_LOGO.x * W, AREA_LOGO.y * H, AREA_LOGO.w * W, AREA_LOGO.h * H); ctx.restore();
       }
-      for (const [nome, c] of [['ANO', us.ano], ['Nº SÉRIE', us.serie]]) {
+      for (const [nome, c] of [['LOGO DA MARCA', us.logo], ['CABEÇALHO DA MARCA', us.cab], ['ANO', us.ano], ['Nº SÉRIE', us.serie]]) {
         if (!c) continue;
-        const x = c.x * W, y = c.y * H, w = c.w * W, h = c.h * H;
-        ctx.fillStyle = 'rgba(58,163,208,.25)'; ctx.fillRect(x, y, w, h);
-        ctx.strokeStyle = '#3aa3d0'; ctx.lineWidth = Math.max(2, W / 450); ctx.strokeRect(x, y, w, h);
+        const x = c.x * W, y = c.y * H, w = c.w * W, h = c.h * H, k2 = nome.includes('MARCA'), cc = k2 ? '#f08a00' : '#3aa3d0';
+        ctx.fillStyle = k2 ? 'rgba(240,138,0,.12)' : 'rgba(58,163,208,.25)'; ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = cc; ctx.lineWidth = Math.max(2, W / 450); if (k2) ctx.setLineDash([W / 90, W / 160]); ctx.strokeRect(x, y, w, h); ctx.setLineDash([]);
         ctx.font = '700 ' + Math.max(11, W / 70) + 'px Inter, sans-serif';
-        const tw = ctx.measureText(nome).width, th = Math.max(14, W / 55);
-        ctx.fillStyle = '#3aa3d0'; ctx.fillRect(x, y - th, tw + 8, th); ctx.fillStyle = '#fff'; ctx.fillText(nome, x + 4, y - th * .25);
-        if (ed.tipo === 'pronta') { const s = Math.max(10, W / 90); ctx.fillStyle = '#3aa3d0'; ctx.fillRect(x + w - s / 2, y + h - s / 2, s, s); }
+        const tw = ctx.measureText(nome).width, th = Math.max(14, W / 55), ly = y - th < 0 ? y : y - th;
+        ctx.fillStyle = cc; ctx.fillRect(x, ly, tw + 8, th); ctx.fillStyle = '#fff'; ctx.fillText(nome, x + 4, ly + th * .75);
+        if (ed.tipo === 'pronta') { const s = Math.max(10, W / 90); ctx.fillStyle = cc; ctx.fillRect(x + w - s / 2, y + h - s / 2, s, s); }
       }
       const mc = { ...ed, wmm: d.wmm, hmm: d.hmm, corte: ed.corte || { recuo: .5, raio: 5.4 }, faca: ed.faca && ed.faca.length ? ed.faca : null };
       tracarCorte(ctx, mc, 0, 0, W / (d.wmm * MM), d.wmm * MM, d.hmm * MM);
@@ -1762,6 +1860,7 @@ $('facatira').addEventListener('click', () => { if (!ed) return; ed.faca = null;
   else $(k).setAttribute('aria-invalid', true);
 }));
 $('efonte').addEventListener('input', () => { $('ofonte').textContent = $('efonte').value + '%'; edDesenhar(); });
+['earealogo', 'eareacab'].forEach(k => $(k).addEventListener('change', () => { if (!cxs) cxs = JSON.parse(JSON.stringify(CX_PADRAO)); edDesenhar(); }));
 ['ecor', 'ebranco', 'elimpar', 'eguias', 'efam'].forEach(k => $(k).addEventListener(k === 'ecor' ? 'input' : 'change', edDesenhar));
 $('ecentro').addEventListener('click', () => { $('edx').value = 0; $('edy').value = 0; $('eesc').value = 100; $('eesc').dispatchEvent(new Event('input')); });
 
@@ -2043,7 +2142,7 @@ $('esalvar').addEventListener('click', async () => {
   if (todos().some(m => m.nome.toLowerCase() === nome.toLowerCase() && m.id !== ed.id)) { em.className = 'msg err'; em.textContent = 'Já existe um modelo com esse nome.'; return; }
   let src = ed.src;
   if (ed.tipo === 'logo' && $('ebranco').checked) src = edLogoFonte().toDataURL('image/png');
-  const m = normalizar({ ...ed, corte: ed.corte, nome, src, campos: ed.tipo === 'logo' ? CAMPOS_ICV : cxsUsados(), num: ed.tipo === 'logo' ? 'ano-serie' : numDe(ed), cor: $('ecor').value, fonte: +$('efonte').value, limpar: $('elimpar').checked, fam: $('efam').value.split('-')[0], neg: $('efam').value.endsWith('-b'), digitos: ed.digitos });
+  const m = normalizar({ ...ed, corte: ed.corte, nome, src, campos: ed.tipo === 'logo' ? CAMPOS_ICV : cxsNum(), areas: ed.tipo === 'logo' ? null : { logo: $('earealogo').checked && cxs && cxs.logo ? cxs.logo : null, cab: $('eareacab').checked && cxs && cxs.cab ? cxs.cab : null }, marcaOrig: $('emarcaorig').value, num: ed.tipo === 'logo' ? 'ano-serie' : numDe(ed), cor: $('ecor').value, fonte: +$('efonte').value, limpar: $('elimpar').checked, fam: $('efam').value.split('-')[0], neg: $('efam').value.endsWith('-b'), digitos: ed.digitos });
   if (!(await guardar(m))) return;
   $('modelo').value = m.id; trocouModelo();
   $('editor').hidden = true; ed = null;
@@ -2054,7 +2153,7 @@ $('novo').addEventListener('click', () => abrirEditor());
 
 /* ================= eventos da tela Gerar ================= */
 const CFG_K = 'etq-icv-configs';
-const CFG_CAMPOS = ['lw', 'lh', 'folha', 'ori', 'fw', 'fh', 'mar', 'esp', 'dig', 'corcorte'];
+const CFG_CAMPOS = ['lw', 'lh', 'folha', 'ori', 'fw', 'fh', 'mar', 'esp', 'dig', 'corcorte', 'marca'];
 let configs = store.get(CFG_K, []);
 let aplicando = false;
 /* migra os "padrões por marca" da versão anterior */
@@ -2093,7 +2192,7 @@ function aplicarConfig(c) {
   aplicando = false; pagina = 0; atualizar();
 }
 function restaurarPadraoFixo() {
-  $('modelo').value = ''; $('folha').value = '';
+  $('modelo').value = ''; $('folha').value = ''; $('marca').value = '';
   Object.entries(PADRAO).forEach(([k, val]) => $(k).value = val);
   $('lw').value = '71'; $('lh').value = '43'; $('prop').checked = true;
   $('corte').checked = true; $('corteinfo').hidden = false;
@@ -2143,6 +2242,100 @@ function trocouModelo() {
 $('f').addEventListener('submit', gerar);
 $('corte').addEventListener('change', () => { atualizar(); $('corteinfo').hidden = !$('corte').checked; });
 $('modelo').addEventListener('change', trocouModelo);
+$('marca').addEventListener('change', () => { continuidade(true); pagina = 0; atualizar(); });
+/* ---------- cadastro de marcas ---------- */
+let bEdit = null, bLogo = '';
+function listarMarcas() {
+  const ul = $('blist'); ul.textContent = '';
+  todasMarcas().forEach(b => {
+    const li = document.createElement('li'), lg = document.createElement('div'), im = document.createElement('img'), h = document.createElement('h3'), tp = document.createElement('span'), row = document.createElement('div');
+    lg.className = 'lg'; lg.style.background = b.fundo; im.alt = 'Logo ' + b.nome; if (b.logo) im.src = b.logo; lg.append(im);
+    h.textContent = b.nome; tp.className = 'tp'; tp.textContent = (b.cabecalho || 'Sem cabeçalho') ; row.className = 'row';
+    const fixa = marcasFixas.some(f => f.id === b.id), minha = minhasMarcas.some(f => f.id === b.id);
+    const bt = (t, c, fn) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; if (c) x.className = c; x.addEventListener('click', fn); row.append(x); };
+    bt('Editar', '', () => editarMarca(b));
+    if (minha) bt(fixa ? 'Restaurar original' : 'Excluir', 'x', () => excluirMarca(b, fixa));
+    li.append(lg, h, tp, row); ul.append(li);
+  });
+}
+function editarMarca(b) {
+  bEdit = b || null; bLogo = b ? b.logo : '';
+  $('bftit').textContent = b ? 'Editar marca ' + b.nome : 'Nova marca'; $('bnova').hidden = !b;
+  $('bnome').value = b ? b.nome : ''; $('bfundo').value = b ? b.fundo : '#ffffff'; $('bcab').value = b ? b.cabecalho : '';
+  $('bprev').hidden = !bLogo; $('bimg').src = bLogo || ''; $('bprev').style.background = ''; $('bmsg').textContent = '';
+  if (b) $('bform').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+let bExcl = null;
+async function excluirMarca(b, fixa) {
+  if (bExcl !== b.id) { bExcl = b.id; $('bmsg').className = 'msg err'; $('bmsg').textContent = 'Clique de novo para ' + (fixa ? 'restaurar a marca original' : 'excluir a marca') + ' ' + b.nome + '.'; setTimeout(() => { if (bExcl === b.id) { bExcl = null; $('bmsg').textContent = ''; } }, 5000); return; }
+  bExcl = null; try { await idb.apagarMarca(b.id); } catch (e) {}
+  minhasMarcas = minhasMarcas.filter(x => x.id !== b.id); limparCache(b.id); preencherMarcas(); listarMarcas(); atualizar();
+  $('bmsg').className = 'msg'; $('bmsg').textContent = fixa ? 'Marca ' + b.nome + ' voltou ao original.' : 'Marca ' + b.nome + ' excluída.';
+}
+/* logo enviada: PDF vira imagem; corta as margens da cor do fundo e sugere a cor de fundo */
+$('blogo').addEventListener('change', async () => {
+  const f = $('blogo').files[0]; $('blogo').value = ''; if (!f) return;
+  const em = $('bmsg'); em.className = 'msg'; em.textContent = 'Lendo a logo…';
+  try {
+    let c;
+    if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
+      const lib = await carregarPdfJs(); let pdf;
+      try { pdf = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false }).promise; } catch (e) { throw new Error(e && e.name === 'PasswordException' ? 'Esse PDF está protegido por senha.' : 'Não consegui abrir esse PDF.'); }
+      const pg = await pdf.getPage(1), v0 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: Math.min(10, 1800 / Math.max(v0.width, v0.height)) });
+      c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); await pg.render({ canvasContext: x, viewport: vp }).promise;
+    } else {
+      if (/hei[cf]/i.test(f.type) || /\.hei[cf]$/i.test(f.name)) throw new Error('Foto em HEIC não é aceita. Envie PNG, JPG, SVG ou PDF.');
+      let im; try { im = await carregarImg(await lerURL(f)); } catch (e) { throw new Error('Não consegui abrir essa imagem.'); }
+      const nw = im.naturalWidth || 1200, nh = im.naturalHeight || 600, s = Math.min(1800 / Math.max(nw, nh), /svg/i.test(f.type) ? 6 : 1);
+      c = document.createElement('canvas'); c.width = Math.round(nw * s); c.height = Math.round(nh * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    }
+    if (vazia(c)) throw new Error('Esse arquivo está em branco.');
+    const t = aparar(c); c = t.canvas;
+    if (t.fundo) $('bfundo').value = t.fundo;
+    bLogo = c.toDataURL('image/png'); $('bimg').src = bLogo; $('bprev').hidden = false;
+    if (!$('bnome').value.trim()) $('bnome').value = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\blogo\b/i, '').trim().slice(0, 60);
+    em.textContent = 'Logo pronta. Confira a cor de fundo e salve.';
+  } catch (e) { console.error(e); em.className = 'msg err'; em.textContent = (e && e.message) || 'Não consegui ler a logo.'; }
+});
+/* corta as bordas da cor do canto (fundo) e devolve a cor; transparência conta como fundo */
+function aparar(c) {
+  const W = c.width, H = c.height, d = c.getContext('2d').getImageData(0, 0, W, H).data;
+  const cantos = [0, W - 1, (H - 1) * W, H * W - 1].map(p => [d[p * 4], d[p * 4 + 1], d[p * 4 + 2], d[p * 4 + 3]]);
+  const transp = cantos.filter(q => q[3] < 20).length >= 3, ref = cantos.sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2])[2];
+  const fundoP = i => transp ? d[i + 3] < 20 : Math.abs(d[i] - ref[0]) + Math.abs(d[i + 1] - ref[1]) + Math.abs(d[i + 2] - ref[2]) < 40;
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!fundoP((y * W + x) * 4)) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return { canvas: c, fundo: null };
+  const m = Math.round(Math.max(x1 - x0, y1 - y0) * .04); x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(W - 1, x1 + m); y1 = Math.min(H - 1, y1 + m);
+  const r = document.createElement('canvas'); r.width = x1 - x0 + 1; r.height = y1 - y0 + 1; const rx = r.getContext('2d'); rx.drawImage(c, -x0, -y0);
+  if (!transp) {   /* o fundo da logo vira transparente: assim a cor de fundo da marca pode ser trocada */
+    const id = rx.getImageData(0, 0, r.width, r.height), q = id.data;
+    for (let i = 0; i < q.length; i += 4) { const dd = Math.abs(q[i] - ref[0]) + Math.abs(q[i + 1] - ref[1]) + Math.abs(q[i + 2] - ref[2]); if (dd < 30) q[i + 3] = 0; else if (dd < 60) q[i + 3] = Math.round((dd - 30) / 30 * 255); }
+    rx.putImageData(id, 0, 0);
+  }
+  return { canvas: r, fundo: transp ? null : rgbHex(ref.slice(0, 3)) };
+}
+$('bfundo').addEventListener('input', () => { $('bprev').style.background = $('bfundo').value; });
+$('bnova').addEventListener('click', () => editarMarca(null));
+$('bsalvar').addEventListener('click', async () => {
+  const em = $('bmsg'), nome = $('bnome').value.trim();
+  if (!nome) { em.className = 'msg err'; em.textContent = 'Dê um nome para a marca.'; $('bnome').focus(); return; }
+  if (!bLogo && !$('bcab').value.trim()) { em.className = 'msg err'; em.textContent = 'Envie a logo ou preencha o cabeçalho da marca.'; return; }
+  if (todasMarcas().some(b => b.nome.toLowerCase() === nome.toLowerCase() && (!bEdit || b.id !== bEdit.id))) { em.className = 'msg err'; em.textContent = 'Já existe uma marca com esse nome.'; return; }
+  const b = normMarca({ id: bEdit ? bEdit.id : 'b' + Date.now(), nome, logo: bLogo, fundo: $('bfundo').value, cabecalho: $('bcab').value });
+  try { await idb.gravarMarca(b); } catch (e) { em.className = 'msg err'; em.textContent = 'Não foi possível salvar a marca neste navegador.'; return; }
+  minhasMarcas = [...minhasMarcas.filter(x => x.id !== b.id), b]; limparCache(b.id);
+  preencherMarcas(); listarMarcas(); editarMarca(null); atualizar();
+  em.className = 'msg ok'; em.textContent = 'Marca ' + b.nome + ' salva. Escolha ela em "Marca na etiqueta" na hora de gerar.';
+});
+function preencherMarcas() {
+  const sel = $('marca'), v = sel.value || store.get('etq-icv', {}).marca || '';
+  sel.querySelectorAll('option:not(:first-child)').forEach(o => o.remove());
+  todasMarcas().forEach(b => { const o = document.createElement('option'); o.value = b.id; o.textContent = b.nome; sel.append(o); });
+  sel.value = [...sel.options].some(o => o.value === v) ? v : '';
+  const e = $('emarcaorig'); if (e) { const ve = e.value; e.querySelectorAll('option:not(:first-child)').forEach(o => o.remove()); todasMarcas().forEach(b => { const o = document.createElement('option'); o.value = b.nome; o.textContent = b.nome; e.append(o); }); e.value = ve; }
+}
 ['ini', 'qtd'].forEach(k => $(k).addEventListener('input', () => { pagina = 0; atualizar(); }));
 ['folha'].forEach(k => $(k).addEventListener('change', () => { pagina = 0; atualizar(); }));
 OPC.forEach(k => $(k).addEventListener('input', () => { pagina = 0; atualizar(); }));
@@ -2258,6 +2451,8 @@ ro.observe($('cv')); ro.observe($('big')); ro.observe($('ecv'));
 /* ================= início ================= */
 (async () => {
   try { const r = await fetch('modelos/modelos.json', { cache: 'no-cache' }); if (r.ok) fixos = (await r.json()).map(normalizar); } catch (e) {}
+  try { const r = await fetch('marcas/marcas.json', { cache: 'no-cache' }); if (r.ok) marcasFixas = (await r.json()).map(normMarca); } catch (e) {}
+  try { minhasMarcas = (await idb.marcas()).map(normMarca); } catch (e) {}
   if (!fixos.length) fixos = [normalizar({ id: 'traceox', nome: 'TraceOX', tipo: 'pronta', src: 'assets/modelo.png', wmm: 71, hmm: 43, cor: '#2e3092', limpar: false })];
   try {
     meus = (await idb.todos()).map(normalizar);
@@ -2276,7 +2471,7 @@ ro.observe($('cv')); ro.observe($('big')); ro.observe($('ecv'));
     if (velhos.length) localStorage.removeItem('etq-icv-hist');
   } catch (e) { $('hmsg').className = 'msg err'; $('hmsg').textContent = 'Este navegador não permite guardar o histórico.'; }
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
-  preencherSelect(); historico(); preencherConfigs();
+  preencherMarcas(); preencherSelect(); historico(); preencherConfigs(); listarMarcas();
   if (!$('lw').value) { $('lw').value = '71'; $('lh').value = '43'; }
   atualizar();
   aba(location.hash === '#modelos' ? 'modelos' : 'gerar');
