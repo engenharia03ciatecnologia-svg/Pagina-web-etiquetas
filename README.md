@@ -72,6 +72,16 @@ Ao cadastrar uma marca, escolha o que vai impresso na etiqueta:
 
 O site detecta sozinho quantas caixas brancas a etiqueta tem e já sugere a opção.
 
+### Leitura direta do PDF
+
+Quando a etiqueta vem em PDF, o site lê o conteúdo do arquivo, não só a imagem:
+
+- **Números de exemplo**: se o PDF já traz um ano (ex.: 2025) e um nº de série (ex.: 100 ou 0001) escritos, o site identifica cada um, guarda posição, tamanho da fonte, família (Arial/Helvetica, Times ou Courier), negrito e cor, apaga o exemplo e imprime os números novos do mesmo jeito. Zeros à esquerda do exemplo (0001) viram o padrão da marca.
+- **Rótulos**: sem números de exemplo, usa textos como "Data Fabricação" e "Nº Série" para saber qual caixa é o ano e qual é a série.
+- **Página do tamanho da etiqueta**: se o PDF tem só a etiqueta (página pequena e cheia), a página inteira vira a etiqueta, com a medida exata do arquivo.
+
+Etiquetas com textos convertidos em curvas (sem texto no PDF) continuam sendo lidas pela imagem.
+
 ### Arquivos aceitos
 
 PDF (inclusive com várias páginas, girado ou com cotas), PNG, JPG, WEBP e SVG. Use **Girar 90°** se o desenho vier deitado. PDF com senha, PDF corrompido, página em branco e foto HEIC são recusados com uma mensagem explicando o que fazer.

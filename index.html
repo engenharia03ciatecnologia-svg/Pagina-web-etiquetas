@@ -467,7 +467,10 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
 <button type="button" data-num="ano-serie" aria-pressed="true">Ano + nº de série</button><button type="button" data-num="serie" aria-pressed="false">Só nº de série</button><button type="button" data-num="nenhum" aria-pressed="false">Sem numeração</button></div>
 <p class="escala" id="numinfo"></p></div>
 <div class="r2" id="ctxt">
+<label>Fonte do número<select id="efam"><option value="helvetica-b">Arial / Helvetica negrito</option><option value="helvetica-n">Arial / Helvetica</option><option value="times-b">Times negrito</option><option value="times-n">Times</option><option value="courier-b">Courier negrito</option><option value="courier-n">Courier</option></select></label>
 <label>Cor do texto<input type="color" id="ecor" value="#222222"></label>
+</div>
+<div class="r2">
 <div class="sl sl2"><span>Tamanho do texto</span><input type="range" id="efonte" min="50" max="140" value="100"><output id="ofonte">100%</output></div>
 </div>
 <label class="chk"><input type="checkbox" id="elimpar" checked> Apagar o que já estiver escrito nas caixas</label>
@@ -581,6 +584,8 @@ function normalizar(m) {
   const c = m.corte;
   n.corte = c && +c.raio >= 0 && +c.recuo >= 0 ? { recuo: +c.recuo, raio: +c.raio } : n.tipo === 'logo' ? { recuo: .5, raio: 5.4 } : null;
   n.fonte = +m.fonte || 100;
+  if (FAMS[m.fam]) n.fam = m.fam; if (m.neg === false) n.neg = false;
+  if (+m.digitos >= 2 && +m.digitos <= 8) n.digitos = +m.digitos;
   return n;
 }
 
@@ -604,7 +609,7 @@ async function montar(m) {
 function estimarCorte(c, wmm) {
   try {
     const ctx = c.getContext('2d'), W = c.width, H = c.height, pxmm = W / wmm;
-    const d = ctx.getImageData(0, 0, W, H).data, tinta = (x, y) => { const i = (y * W + x) * 4; return Math.min(d[i], d[i + 1], d[i + 2]) < 200; };
+    const d = ctx.getImageData(0, 0, W, H).data, tinta = (x, y) => { const i = (y * W + x) * 4; return Math.min(d[i], d[i + 1], d[i + 2]) < 236; };
     const varre = (x, y, dx, dy, lim) => { let t = 0; while (t < lim && !tinta(x + dx * t, y + dy * t)) t++; return t; };
     const lim = Math.round(Math.min(W, H) / 3);
     const recuoPx = Math.min(varre(0, H >> 1, 1, 0, lim), varre(W - 1, H >> 1, -1, 0, lim), varre(W >> 1, 0, 0, 1, lim), varre(W >> 1, H - 1, 0, -1, lim));
@@ -648,11 +653,16 @@ async function modeloPronto(id) {
 /* texto centralizado numa caixa (coordenadas em unidades do destino) */
 function caixaTexto(m, wDest, hDest) {
   const out = {};
-  for (const [k, c] of Object.entries(camposDe(m))) out[k] = { x: c.x * wDest, y: c.y * hDest, w: c.w * wDest, h: c.h * hDest };
+  for (const [k, c] of Object.entries(camposDe(m))) out[k] = { x: c.x * wDest, y: c.y * hDest, w: c.w * wDest, h: c.h * hDest, fs: +c.fs > 0 ? c.fs * hDest : 0 };
   return out;
 }
+/* fonte do número: lida do PDF (Arial/Helvetica, Times ou Courier; negrito ou não) */
+const FAMS = { helvetica: 'Helvetica, Arial, sans-serif', times: '"Times New Roman", Times, serif', courier: '"Courier New", Courier, monospace' };
+const famDe = m => (m && FAMS[m.fam] ? m.fam : 'helvetica');
+const negDe = m => !(m && m.neg === false);
+const fonteCss = (m, px) => (negDe(m) ? '700 ' : '400 ') + px + 'px ' + FAMS[famDe(m)];
 function medidasTexto(medir, s, b, m) {
-  let fs = b.h * .95 * (m.fonte || 100) / 100, w = medir(s, fs);
+  let fs = (b.fs || b.h * .95) * (m.fonte || 100) / 100, w = medir(s, fs);
   if (w > b.w * .92) { fs *= b.w * .92 / w; w = medir(s, fs); }
   return { fs, x: b.x + (b.w - w) / 2, y: b.y + b.h / 2 + .716 * fs / 2 };
 }
@@ -670,11 +680,11 @@ function etiqueta(ctx, img, m, dx, dy, k, wpt, hpt, ano, serie) {
   ctx.drawImage(img, dx * k, dy * k, wpt * k, hpt * k);
   ctx.fillStyle = m.cor || '#2e3092';
   const cx = caixaTexto(m, wpt, hpt);
-  const medir = (s, fs) => { ctx.font = '700 ' + fs * k + 'px Helvetica, Arial, sans-serif'; return ctx.measureText(s).width / k; };
+  const medir = (s, fs) => { ctx.font = fonteCss(m, fs * k); return ctx.measureText(s).width / k; };
   for (const [s, b] of [[ano, cx.ano], [serie, cx.serie]]) {
     if (!b) continue;
     const t = medidasTexto(medir, s, b, m);
-    ctx.font = '700 ' + t.fs * k + 'px Helvetica, Arial, sans-serif';
+    ctx.font = fonteCss(m, t.fs * k);
     ctx.fillText(s, (dx + t.x) * k, (dy + t.y) * k);
   }
 }
@@ -1103,7 +1113,7 @@ async function gerar(e) {
     for (let i = 0; i < v.qtd; i++) {
       const k = i % A.porPag;
       if (i > 0 && k === 0) doc.addPage([L.pw, L.ph], ori);
-      if (k === 0) { doc.setFont('helvetica', 'bold'); doc.setTextColor(...cor); }
+      if (k === 0) { doc.setFont(famDe(m), negDe(m) ? 'bold' : 'normal'); doc.setTextColor(...cor); }
       const [dx, dy] = pos(L, k);
       doc.addImage(r.png, fmtImg, dx, dy, L.lw, L.lh, 'modelo-' + m.id, 'NONE');
       for (const [s, b] of [[v.ano, cx.ano], [fmt(v.ini + i, v.dig), cx.serie]]) {
@@ -1256,6 +1266,7 @@ function abrirEditor(m) {
   $('editor').hidden = false; $('edtit').textContent = m ? 'Editar modelo' : 'Novo modelo';
   $('enome').value = ed.nome; $('eesc').value = ed.esc || 100; $('edx').value = ed.dx || 0; $('edy').value = ed.dy || 0;
   $('elimpar').checked = ed.limpar !== false; $('ebranco').checked = false; $('emsg').textContent = '';
+  $('efam').value = famDe(ed) + (negDe(ed) ? '-b' : '-n'); ed.amostraSerie = '';
   $('ecor').value = ed.cor || '#222222'; $('efonte').value = ed.fonte || 100; $('ofonte').textContent = (ed.fonte || 100) + '%';
   definirTipo(ed.tipo, true);
   $('mw').value = ed.wmm ? mm(ed.wmm) : ''; $('mh').value = ed.hmm ? mm(ed.hmm) : '';
@@ -1359,14 +1370,14 @@ function edDesenhar() {
     return;
   }
   if (cxs) {
-    const mTmp = { campos: cxs, cor: $('ecor').value, fonte: +$('efonte').value };
+    const [fam, neg] = $('efam').value.split('-'), mTmp = { campos: cxs, cor: $('ecor').value, fonte: +$('efonte').value, fam, neg: neg === 'b' };
     ctx.fillStyle = mTmp.cor;
     const us = cxsUsados();
-    for (const [s, c] of [[ANO_ATUAL, us.ano], ['123', us.serie]]) {
+    for (const [s, c] of [[ANO_ATUAL, us.ano], [ed.amostraSerie || '123', us.serie]]) {
       if (!c) continue;
-      const b = { x: c.x * W, y: c.y * H, w: c.w * W, h: c.h * H };
-      const t = medidasTexto((s2, fs) => { ctx.font = '700 ' + fs + 'px Helvetica, Arial, sans-serif'; return ctx.measureText(s2).width; }, s, b, mTmp);
-      ctx.font = '700 ' + t.fs + 'px Helvetica, Arial, sans-serif'; ctx.fillText(s, t.x, t.y);
+      const b = { x: c.x * W, y: c.y * H, w: c.w * W, h: c.h * H, fs: +c.fs > 0 ? c.fs * H : 0 };
+      const t = medidasTexto((s2, fs) => { ctx.font = fonteCss(mTmp, fs); return ctx.measureText(s2).width; }, s, b, mTmp);
+      ctx.font = fonteCss(mTmp, t.fs); ctx.fillText(s, t.x, t.y);
     }
     if ($('eguias').checked) {
       if (ed.tipo === 'logo') {
@@ -1528,11 +1539,46 @@ $('crok').addEventListener('click', async () => {
     ed.corte = estimarCorte(c, ed.wmm); mostrarCorte();
     ed.src = c.toDataURL('image/jpeg', .93);
     fonteImg = await carregarImg(ed.src);
-    const n = detectarCampos(c);
-    ed.num = n === 2 ? 'ano-serie' : n === 1 ? 'serie' : numDe(ed);
+    const pdfc = pagina0.pdf ? camposDoPdf(sel, c.width, c.height) : null;
+    let n = detectarCampos(c), lido = '';
+    ed.digitos = 0; ed.amostraSerie = '';
+    if (pdfc && (pdfc.ano || pdfc.serie)) {
+      /* o PDF traz o ano/número escritos: imita posição, tamanho, fonte e cor, e apaga o exemplo */
+      const caixas = achadosCaixas(c), ctx2 = c.getContext('2d'), novo = {}, partes = [];
+      for (const [k, t] of [['ano', pdfc.ano], ['serie', pdfc.serie]]) {
+        if (!t) continue;
+        const bx = caixas.find(b => t.cx > b.x && t.cx < b.x + b.w && t.cy > b.y && t.cy < b.y + b.h);
+        const box = bx ? { x: bx.x, y: bx.y, w: bx.w, h: bx.h } : { x: t.cx - t.w * .8, y: t.y - t.h * .35, w: t.w * 1.6, h: t.h * 1.7 };
+        let px = { x: (t.x - t.w * .04) * c.width, y: (t.y - t.h * .08) * c.height, w: t.w * 1.08 * c.width, h: t.h * 1.16 * c.height };
+        if (bx) {   /* não apaga a borda da caixa: fica só por dentro dela */
+          const m = bx.h * c.height * .1, ix0 = bx.x * c.width + m, iy0 = bx.y * c.height + m, ix1 = (bx.x + bx.w) * c.width - m, iy1 = (bx.y + bx.h) * c.height - m;
+          const x0 = Math.max(px.x, ix0), y0 = Math.max(px.y, iy0), x1 = Math.min(px.x + px.w, ix1), y1 = Math.min(px.y + px.h, iy1);
+          if (x1 > x0 && y1 > y0) px = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+        }
+        const corTxt = corDoTexto(ctx2, px), bg = fundoAnel(ctx2, px);
+        if (corTxt && k === 'serie' || corTxt && !pdfc.serie) $('ecor').value = rgbHex(corTxt);
+        ctx2.fillStyle = rgbHex(bg); ctx2.fillRect(px.x, px.y, px.w, px.h);
+        novo[k] = { ...box, fs: Math.round(t.fs * 10000) / 10000 };
+        partes.push((k === 'ano' ? 'o ano (' : 'o nº de série (') + t.str + ')');
+        if (k === 'serie') { const d = t.str.replace(/\D/g, ''); if (/^0\d/.test(d)) ed.digitos = d.length; ed.amostraSerie = t.str; }
+      }
+      const ref = pdfc.serie || pdfc.ano, ff = famDaFonte(ref.nome);
+      $('efam').value = ff.fam + (ff.neg ? '-b' : '-n'); $('efonte').value = 100; $('ofonte').textContent = '100%';
+      cxs = { ...CX_PADRAO, ...cxs, ...novo };
+      ed.num = novo.ano && novo.serie ? 'ano-serie' : novo.serie ? 'serie' : 'ano-serie';
+      ed.src = c.toDataURL('image/jpeg', .93); fonteImg = await carregarImg(ed.src);
+      $('elimpar').checked = false;
+      lido = 'Li o PDF: achei ' + partes.join(' e ') + ' em ' + ({ helvetica: 'Arial', times: 'Times', courier: 'Courier' })[ff.fam] + (ff.neg ? ' negrito' : '') + ', ' + (Math.round(ref.fs * ed.hmm * 72 / 25.4 * 10) / 10).toString().replace('.', ',') + ' pt. As etiquetas saem no mesmo lugar, tamanho, fonte e cor.';
+    } else if (pdfc && n === 2 && pdfc.rotAno && pdfc.rotSer) {
+      /* sem números de exemplo: usa os rótulos ("Data Fabricação", "Nº Série") para saber qual caixa é qual */
+      const d = (b, r) => Math.hypot(b.x + b.w / 2 - r.cx, (b.y + b.h / 2 - r.cy) * c.height / c.width);
+      if (d(cxs.serie, pdfc.rotAno) + d(cxs.ano, pdfc.rotSer) < d(cxs.ano, pdfc.rotAno) + d(cxs.serie, pdfc.rotSer)) cxs = { ano: cxs.serie, serie: cxs.ano };
+      lido = 'Li os rótulos do PDF ("' + pdfc.rotAno.str + '" e "' + pdfc.rotSer.str + '") e achei as caixas de cada um.';
+    }
+    if (!lido) ed.num = n === 2 ? 'ano-serie' : n === 1 ? 'serie' : numDe(ed);
     modo = 'campos'; painel(); mostrarNum();
-    em.className = 'msg'; em.textContent = n === 2 ? 'Achei as caixas do ano e do número de série.' : n === 1 ? 'Achei só uma caixa: marquei como "Só nº de série". Se não for isso, escolha abaixo.'
-      : 'Não achei caixas de número. Se a etiqueta não leva numeração, escolha "Sem numeração" abaixo; se leva, arraste as caixas azuis até o lugar.';
+    em.className = lido ? 'msg ok' : 'msg'; em.textContent = lido || (n === 2 ? 'Achei as caixas do ano e do número de série.' : n === 1 ? 'Achei só uma caixa: marquei como "Só nº de série". Se não for isso, escolha abaixo.'
+      : 'Não achei caixas de número. Se a etiqueta não leva numeração, escolha "Sem numeração" abaixo; se leva, arraste as caixas azuis até o lugar.');
   } catch (err) { console.error(err); em.className = 'msg err'; em.textContent = 'Não foi possível recortar (' + ((err && err.message) || 'erro desconhecido') + '). Tente um recorte menor ou envie o arquivo em PNG/JPG.'; }
 });
 $('czoom').addEventListener('click', () => { perto = !perto; $('czoom').textContent = perto ? 'Ver folha inteira' : 'Aproximar da etiqueta'; edDesenhar(); });
@@ -1565,6 +1611,30 @@ function limparCotas(ctx, W, H) {
 }
 
 /* ---------- detecção das caixas de ano e número ---------- */
+function achadosCaixas(canvas) { const guarda = cxs; detectarCampos(canvas); const l = ultimosAchados; cxs = guarda; return l; }
+function corDoTexto(ctx, r) {
+  try {
+    const bg = fundoAnel(ctx, r);
+    const dd = ctx.getImageData(Math.round(r.x), Math.round(r.y), Math.max(1, Math.round(r.w)), Math.max(1, Math.round(r.h))).data;
+    const px = [];
+    for (let i = 0; i < dd.length; i += 4) { const dist = Math.abs(dd[i] - bg[0]) + Math.abs(dd[i + 1] - bg[1]) + Math.abs(dd[i + 2] - bg[2]); if (dist > 120) px.push([dist, dd[i], dd[i + 1], dd[i + 2]]); }
+    if (px.length < 10) return null;
+    px.sort((p, q) => q[0] - p[0]); const nucleo = px.slice(0, Math.max(5, px.length * .35 | 0));   /* miolo das letras, sem a borda suavizada */
+    return [1, 2, 3].map(j => nucleo.reduce((t, p) => t + p[j], 0) / nucleo.length);
+  } catch (e) { return null; }
+}
+let ultimosAchados = [];
+/* cor de fundo em volta de um texto: mediana de um anel de pixels logo fora do retângulo */
+function fundoAnel(ctx, r) {
+  const e = Math.max(2, r.h * .25), x0 = Math.max(0, Math.round(r.x - e)), y0 = Math.max(0, Math.round(r.y - e));
+  const x1 = Math.min(ctx.canvas.width - 1, Math.round(r.x + r.w + e)), y1 = Math.min(ctx.canvas.height - 1, Math.round(r.y + r.h + e));
+  const d = ctx.getImageData(x0, y0, x1 - x0 + 1, y1 - y0 + 1), W = d.width, H = d.height, pts = [];
+  const a = (x, y) => { const i = (y * W + x) * 4; pts.push([d.data[i], d.data[i + 1], d.data[i + 2]]); };
+  for (let x = 0; x < W; x += Math.max(1, W >> 6)) { a(x, 0); a(x, H - 1); }
+  for (let y = 0; y < H; y += Math.max(1, H >> 4)) { a(0, y); a(W - 1, y); }
+  const med = k => pts.map(p => p[k]).sort((p, q) => p - q)[pts.length >> 1];
+  return [med(0), med(1), med(2)];
+}
 function detectarCampos(canvas) {
   const Wd = 600, Hd = Math.round(600 * canvas.height / canvas.width);
   const c = document.createElement('canvas'); c.width = Wd; c.height = Hd;
@@ -1590,6 +1660,7 @@ function detectarCampos(canvas) {
     if (!borda && ench > .55 && asp > 2 && asp < 14 && bw > Wd * .12 && bw < Wd * .75 && bh > Hd * .05 && bh < Hd * .32) achados.push({ x: x0, y: y0, w: bw, h: bh, a: bw * bh });
   }
   achados.sort((a, b) => b.a - a.a);
+  ultimosAchados = achados.map(r => ({ x: (r.x - 1) / Wd, y: (r.y - 1) / Hd, w: (r.w + 2) / Wd, h: (r.h + 2) / Hd }));
   let par = null;
   for (let i = 0; i < achados.length && !par; i++) for (let j = i + 1; j < achados.length; j++) {
     const a = achados[i], b = achados[j];
@@ -1639,7 +1710,7 @@ function mostrarCorte() { const c = ed.corte || { recuo: 0, raio: 0 }; $('crecuo
   else $(k).setAttribute('aria-invalid', true);
 }));
 $('efonte').addEventListener('input', () => { $('ofonte').textContent = $('efonte').value + '%'; edDesenhar(); });
-['ecor', 'ebranco', 'elimpar', 'eguias'].forEach(k => $(k).addEventListener(k === 'ecor' ? 'input' : 'change', edDesenhar));
+['ecor', 'ebranco', 'elimpar', 'eguias', 'efam'].forEach(k => $(k).addEventListener(k === 'ecor' ? 'input' : 'change', edDesenhar));
 $('ecentro').addEventListener('click', () => { $('edx').value = 0; $('edy').value = 0; $('eesc').value = 100; $('eesc').dispatchEvent(new Event('input')); });
 
 /* ---------- envio de arquivo ---------- */
@@ -1700,7 +1771,43 @@ async function abrirPaginaPdf(pdf, n, rot = 0) {
   const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
   await pg.render({ canvasContext: ctx, viewport: vp }).promise;
   if (vazia(c)) throw new Error(pdf.numPages > 1 ? 'A página ' + n + ' do PDF está em branco. Escolha outra página.' : 'Esse PDF está em branco: não achei nenhum desenho nele.');
-  pagina0 = { canvas: c, pxmm: escala * MM, pdf, pagina: pg, escala, n, rot, rotacao };
+  pagina0 = { canvas: c, pxmm: escala * MM, pdf, pagina: pg, escala, n, rot, rotacao, textos: await textosPdf(pg, vp) };
+}
+/* textos do PDF em pixels da página renderizada: o que está escrito, onde, tamanho e fonte */
+async function textosPdf(pg, vp) {
+  try {
+    const tc = await pg.getTextContent(), U = window.pdfjsLib.Util, out = [];
+    for (const it of tc.items) {
+      const str = (it.str || '').trim(); if (!str) continue;
+      const t = U.transform(vp.transform, it.transform), fh = Math.hypot(t[2], t[3]);
+      if (!(fh > 0) || Math.abs(t[1]) > fh * .05) continue;            /* só texto na horizontal */
+      let nome = '';
+      try { const f = pg.commonObjs.get(it.fontName); nome = (f && (f.name || f.loadedName)) || ''; } catch (e) {}
+      if (!nome) nome = (tc.styles[it.fontName] || {}).fontFamily || '';
+      const w = it.width * vp.scale;
+      out.push({ str, x: t[4], y: t[5] - fh * .78, w, h: fh * .78, base: t[5], fh, nome });
+    }
+    return out;
+  } catch (e) { console.warn('sem texto do PDF', e); return []; }
+}
+const ehAno = s => /^(19|20)\d{2}$/.test(s);
+const ehNumero = s => /^[A-Z]{0,3}[-.\s]?\d{1,9}$/i.test(s) && !ehAno(s);
+const ROT_ANO = /fabrica|^ano\b|data/i, ROT_SER = /s[ée]rie|^n[º°o.]|serial|n[úu]mero/i;
+function famDaFonte(nome) {
+  const n = nome.toLowerCase();
+  return { fam: /times|serif(?!.*sans)|georgia|garamond|roman/.test(n) && !/sans/.test(n) ? 'times' : /courier|mono/.test(n) ? 'courier' : 'helvetica', neg: /bold|black|heavy|semibold|demi|negrito/.test(n) };
+}
+/* lê os campos direto do PDF: números de exemplo (ano e série) e rótulos, dentro do recorte */
+function camposDoPdf(sel, Wl, Hl) {
+  const ts = (pagina0 && pagina0.textos || []).filter(t => t.x + t.w / 2 > sel.x && t.x + t.w / 2 < sel.x + sel.w && t.y + t.h / 2 > sel.y && t.y + t.h / 2 < sel.y + sel.h);
+  const rel = t => ({ x: (t.x - sel.x) / sel.w, y: (t.y - sel.y) / sel.h, w: t.w / sel.w, h: t.h / sel.h, fs: t.fh / sel.h, cx: (t.x + t.w / 2 - sel.x) / sel.w, cy: (t.y + t.h / 2 - sel.y) / sel.h, str: t.str, nome: t.nome });
+  const r = ts.map(rel), rotAno = r.find(t => ROT_ANO.test(t.str)), rotSer = r.find(t => ROT_SER.test(t.str));
+  const perto = (rot, lista) => !rot ? lista[0] : lista.slice().sort((a, b) => Math.hypot(a.cx - rot.cx, (a.cy - rot.cy) * Hl / Wl) - Math.hypot(b.cx - rot.cx, (b.cy - rot.cy) * Hl / Wl))[0];
+  const anos = r.filter(t => ehAno(t.str)), nums = r.filter(t => ehNumero(t.str));
+  const ano = perto(rotAno, anos);
+  let serie = perto(rotSer, nums.filter(t => !ano || Math.abs(t.fs - ano.fs) / ano.fs < .35));
+  if (!serie) serie = perto(rotSer, nums);
+  return { ano, serie, rotAno, rotSer, textos: r };
 }
 function vazia(c) {
   const t = document.createElement('canvas'), w = 200, h = Math.max(1, Math.round(200 * c.height / c.width)); t.width = w; t.height = h;
@@ -1723,7 +1830,19 @@ $('cgirar').addEventListener('click', async () => {
   } catch (e) { console.error(e); em.className = 'msg err'; em.textContent = (e && e.message) || 'Não consegui girar.'; }
 });
 /* acha a etiqueta na folha; se não achar, usa a página toda. Sem tamanho no arquivo, chuta 71 mm de largura */
+function caixaTinta(c) {
+  const W = c.width, H = c.height, d = c.getContext('2d').getImageData(0, 0, W, H).data;
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) { const i = (y * W + x) * 4; if (Math.min(d[i], d[i + 1], d[i + 2]) < 236) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+  return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
 function novoRecorte() {
+  const pc = pagina0.canvas;
+  /* PDF do tamanho da própria etiqueta (página pequena e desenho ocupando quase tudo): a página é a etiqueta */
+  if (pagina0.pdf) {
+    const wmm = pc.width / pagina0.pxmm, hmm = pc.height / pagina0.pxmm, ib = caixaTinta(pc);
+    if (wmm <= 200 && hmm <= 200 && ib && ib.w >= pc.width * .8 && ib.h >= pc.height * .8) { sel = { x: 0, y: 0, w: pc.width, h: pc.height }; atualizarMedidas(); $('cinfo').textContent = 'A página do PDF tem o tamanho da etiqueta: usei a página inteira.'; return; }
+  }
   sel = acharEtiqueta(pagina0.canvas, null, pagina0.pxmm) || { x: 0, y: 0, w: pagina0.canvas.width, h: pagina0.canvas.height };
   if (sel.w < 8 || sel.h < 8) sel = { x: 0, y: 0, w: pagina0.canvas.width, h: pagina0.canvas.height };
   atualizarMedidas();
@@ -1765,7 +1884,7 @@ $('esalvar').addEventListener('click', async () => {
   if (todos().some(m => m.nome.toLowerCase() === nome.toLowerCase() && m.id !== ed.id)) { em.className = 'msg err'; em.textContent = 'Já existe um modelo com esse nome.'; return; }
   let src = ed.src;
   if (ed.tipo === 'logo' && $('ebranco').checked) src = edLogoFonte().toDataURL('image/png');
-  const m = normalizar({ ...ed, corte: ed.corte, nome, src, campos: ed.tipo === 'logo' ? CAMPOS_ICV : cxsUsados(), num: ed.tipo === 'logo' ? 'ano-serie' : numDe(ed), cor: $('ecor').value, fonte: +$('efonte').value, limpar: $('elimpar').checked });
+  const m = normalizar({ ...ed, corte: ed.corte, nome, src, campos: ed.tipo === 'logo' ? CAMPOS_ICV : cxsUsados(), num: ed.tipo === 'logo' ? 'ano-serie' : numDe(ed), cor: $('ecor').value, fonte: +$('efonte').value, limpar: $('elimpar').checked, fam: $('efam').value.split('-')[0], neg: $('efam').value.endsWith('-b'), digitos: ed.digitos });
   if (!(await guardar(m))) return;
   $('modelo').value = m.id; trocouModelo();
   $('editor').hidden = true; ed = null;
@@ -1858,6 +1977,7 @@ $('cexcluir').addEventListener('click', () => {
 function trocouModelo() {
   const m = modeloAtual(), d = dims(m); rotularTamanhos();
   $('lw').value = mm(d.wmm); $('lh').value = mm(d.hmm);
+  if (m && m.digitos && [...$('dig').options].some(o => +o.value === m.digitos)) $('dig').value = m.digitos;
   continuidade(true);
   pagina = 0; atualizar();
 }
