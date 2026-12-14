@@ -62,6 +62,20 @@ Modelos criados na página ficam salvos **só no navegador** de quem criou.
 2. Salve a imagem da etiqueta em `assets/` e acrescente um item em `modelos/modelos.json` com `nome`, `src` (caminho da imagem), `wmm`, `hmm`, `campos`, `cor` e `limpar` (veja os exemplos TraceOX e Amós). Também dá para colar o `src` em data URL direto do `.json` exportado.
 3. Faça commit. Depois que o GitHub Pages atualizar, a marca aparece para todo mundo.
 
+### Numeração de cada modelo
+
+Ao cadastrar uma marca, escolha o que vai impresso na etiqueta:
+
+- **Ano + nº de série**: preenche as duas caixas (padrão).
+- **Só nº de série**: preenche só a caixa do número; não pede o ano.
+- **Sem numeração**: a etiqueta sai como está, várias cópias iguais; na hora de gerar só se escolhe a quantidade. No histórico aparece como "sem numeração".
+
+O site detecta sozinho quantas caixas brancas a etiqueta tem e já sugere a opção.
+
+### Arquivos aceitos
+
+PDF (inclusive com várias páginas, girado ou com cotas), PNG, JPG, WEBP e SVG. Use **Girar 90°** se o desenho vier deitado. PDF com senha, PDF corrompido, página em branco e foto HEIC são recusados com uma mensagem explicando o que fazer.
+
 ## Estrutura
 
 ```
