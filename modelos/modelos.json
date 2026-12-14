@@ -27,7 +27,7 @@
     "h": 0.245
    }
   },
-  "marcaOrig": "TraceOX"
+  "marcaOrig": "TraceOX, Sigmacia"
  },
  {
   "id": "amos",
@@ -850,13 +850,22 @@
   "facaOrigem": "página 2 do PDF",
   "areas": {
    "logo": {
-    "x": 0.2,
-    "y": 0.585,
-    "w": 0.6,
-    "h": 0.32,
-    "r": 0.06
+    "x": 0.185,
+    "y": 0.565,
+    "w": 0.63,
+    "h": 0.36,
+    "r": 0,
+    "fundo": "imagem"
+   },
+   "logo2": {
+    "x": 0.785,
+    "y": 0.9,
+    "w": 0.19,
+    "h": 0.09,
+    "r": 0,
+    "fundo": "imagem"
    }
   },
-  "marcaOrig": "TraceOX"
+  "marcaOrig": "TraceOX, Sigmacia"
  }
 ]
