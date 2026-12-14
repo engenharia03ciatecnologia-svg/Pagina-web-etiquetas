@@ -449,6 +449,7 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
 <input type="file" id="impfile" accept=".json,application/json" hidden>
 </div>
 <ul class="mlist" id="mlist"></ul>
+<button type="button" class="lnk" id="mvolta" hidden></button>
 <p class="nota">Modelos novos ficam salvos neste navegador. Para liberar uma marca para todos, use <b>Exportar</b> e coloque o arquivo no repositório (veja o README).</p>
 <p class="msg" id="mmsg" role="status"></p>
 </section>
@@ -456,6 +457,7 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
 <h2 id="btit">Marcas</h2>
 <p class="lead">Logo e dados de cada marca. Num modelo com área de marca (resinada, policarbonato, adesivo ICV…), é só escolher a marca na hora de gerar: o site troca a logo e o cabeçalho.</p>
 <ul class="blist" id="blist"></ul>
+<button type="button" class="lnk" id="bvolta" hidden></button>
 <div class="bform" id="bform">
 <h3 id="bftit">Nova marca</h3>
 <div class="r2"><label>Nome da marca<input id="bnome" maxlength="60" autocomplete="off" placeholder="Ex.: Coimma"></label>
@@ -622,7 +624,7 @@ const idb = {
 /* ================= modelos ================= */
 let fixos = [], meus = [];
 let marcasFixas = [], minhasMarcas = [];
-const todasMarcas = () => [...marcasFixas.filter(f => !minhasMarcas.some(m => m.id === f.id)), ...minhasMarcas].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+const todasMarcas = () => [...marcasFixas.filter(f => !minhasMarcas.some(m => m.id === f.id)), ...minhasMarcas].filter(b => !ocultos().marcas.includes(b.id)).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 const hexOk = v => /^#[0-9a-f]{6}$/i.test(v);
 const normMarca = b => ({ id: String(b.id || 'b' + Date.now()), nome: String(b.nome || 'Marca').slice(0, 60), logo: b.logo || '', fundo: hexOk(b.fundo) ? b.fundo : '#ffffff', cabecalho: String(b.cabecalho || '').slice(0, 600), cor1: hexOk(b.cor1) ? b.cor1 : '', cor2: hexOk(b.cor2) ? b.cor2 : '' });
 const temAreas = m => !!(m && m.areas && (m.areas.logo || m.areas.cab || m.areas.logo2));
@@ -646,7 +648,10 @@ function limparCache(parte) { for (const k of [...cache.keys()]) if (k === parte
 const cache = new Map();   // id -> { canvas, png }
 let base = null;
 const ehFixo = id => fixos.some(f => f.id === id);
-const todos = () => [...fixos.filter(f => !meus.some(m => m.id === f.id)), ...meus];
+/* modelos e marcas fixos que foram excluídos neste navegador (dá para restaurar) */
+const ocultos = () => { const o = store.get('etq-ocultos', {}); return { modelos: Array.isArray(o.modelos) ? o.modelos : [], marcas: Array.isArray(o.marcas) ? o.marcas : [] }; };
+const ocultar = (tipo, id, sim) => { const o = ocultos(); o[tipo] = o[tipo].filter(x => x !== id); if (sim) o[tipo].push(id); store.set('etq-ocultos', o); };
+const todos = () => { const oc = ocultos().modelos; return [...fixos.filter(f => !meus.some(m => m.id === f.id)), ...meus].filter(m => !oc.includes(m.id)); };
 const dims = m => ({ wmm: m && m.wmm || ICV.wmm, hmm: m && m.hmm || ICV.hmm });
 const camposDe = m => (m && m.campos) || CAMPOS_ICV;
 const CX_PADRAO = { ano: { x: .6, y: .5, w: .33, h: .12 }, serie: { x: .6, y: .72, w: .33, h: .12 } };
@@ -1527,6 +1532,7 @@ window.addEventListener('hashchange', () => aba(location.hash === '#modelos' ? '
 /* ================= lista de modelos ================= */
 function listarModelos() {
   const ul = $('mlist'); ul.textContent = '';
+  { const n = ocultos().modelos.filter(id => fixos.some(f => f.id === id)).length; $('mvolta').hidden = !n; $('mvolta').textContent = 'Trazer de volta ' + n + (n > 1 ? ' modelos fixos excluídos' : ' modelo fixo excluído'); }
   todos().forEach(m => {
     const d = dims(m);
     const li = document.createElement('li'); li.className = 'mcard' + ($('modelo').value === m.id ? ' sel' : '');
@@ -1549,7 +1555,8 @@ function listarModelos() {
     });
     bt('Editar', '', () => abrirEditor(m));
     bt('Exportar', '', () => exportar(m));
-    if (!fixos.includes(m)) bt(ehFixo(m.id) ? 'Restaurar original' : 'Excluir', 'x', () => excluirModelo(m));
+    if (!fixos.includes(m) && ehFixo(m.id)) bt('Restaurar original', '', () => excluirModelo(m, 'restaurar'));
+    bt('Excluir', 'x', () => excluirModelo(m, 'excluir'));
     li.append(cv, h3, tp, row); ul.append(li);
     modeloPronto(m.id).then(r => {
       const W = cv.width / (d.wmm * MM);
@@ -1566,18 +1573,25 @@ async function exportar(m) {
   $('mmsg').className = 'msg ok'; $('mmsg').textContent = 'Modelo "' + m.nome + '" exportado.';
 }
 let excluirPendente = null;
-async function excluirModelo(m) {
-  if (excluirPendente !== m.id) {
-    excluirPendente = m.id; $('mmsg').className = 'msg err';
-    $('mmsg').textContent = ehFixo(m.id) ? 'Clique em Restaurar original de novo para desfazer os ajustes de "' + m.nome + '".' : 'Clique em Excluir de novo para apagar o modelo "' + m.nome + '".';
-    setTimeout(() => { if (excluirPendente === m.id) { excluirPendente = null; $('mmsg').textContent = ''; } }, 5000);
+async function excluirModelo(m, modo) {
+  const chave = m.id + ':' + modo, restaurar = modo === 'restaurar';
+  if (excluirPendente !== chave) {
+    excluirPendente = chave; $('mmsg').className = 'msg err';
+    $('mmsg').textContent = restaurar ? 'Clique em Restaurar original de novo para desfazer os ajustes de "' + m.nome + '".' : 'Clique em Excluir de novo para apagar o modelo "' + m.nome + '".' + (ehFixo(m.id) ? ' (É um modelo fixo: dá para trazer de volta depois.)' : '');
+    setTimeout(() => { if (excluirPendente === chave) { excluirPendente = null; $('mmsg').textContent = ''; } }, 5000);
     return;
   }
   excluirPendente = null;
   try { await idb.apagar(m.id); } catch (e) {}
   meus = meus.filter(x => x.id !== m.id); limparCache(m.id);
+  if (!restaurar && ehFixo(m.id)) ocultar('modelos', m.id, true);
   preencherSelect(); listarModelos(); if ($('modelo').value === m.id || !$('modelo').value) trocouModelo(); else atualizar();
-  $('mmsg').className = 'msg'; $('mmsg').textContent = ehFixo(m.id) ? 'Modelo "' + m.nome + '" voltou ao original.' : 'Modelo "' + m.nome + '" excluído.';
+  $('mmsg').className = 'msg'; $('mmsg').textContent = restaurar ? 'Modelo "' + m.nome + '" voltou ao original.' : 'Modelo "' + m.nome + '" excluído.';
+}
+function restaurarExcluidos(tipo) {
+  const o = ocultos(); o[tipo] = []; store.set('etq-ocultos', o);
+  if (tipo === 'modelos') { preencherSelect(); listarModelos(); atualizar(); $('mmsg').className = 'msg ok'; $('mmsg').textContent = 'Modelos fixos excluídos voltaram.'; }
+  else { preencherMarcas(); listarMarcas(); preencherSelect(); atualizar(); $('bmsg').className = 'msg ok'; $('bmsg').textContent = 'Marcas fixas excluídas voltaram.'; }
 }
 async function guardar(m) {
   try { await idb.por(m); } catch (e) { $('mmsg').className = 'msg err'; $('mmsg').textContent = 'Não foi possível salvar o modelo neste navegador.'; return false; }
@@ -2740,6 +2754,7 @@ $('emarcanova').addEventListener('click', () => {
 let bEdit = null, bLogo = '';
 function listarMarcas() {
   const ul = $('blist'); ul.textContent = '';
+  { const n = ocultos().marcas.filter(id => marcasFixas.some(f => f.id === id)).length; $('bvolta').hidden = !n; $('bvolta').textContent = 'Trazer de volta ' + n + (n > 1 ? ' marcas fixas excluídas' : ' marca fixa excluída'); }
   todasMarcas().forEach(b => {
     const li = document.createElement('li'), lg = document.createElement('div'), im = document.createElement('img'), h = document.createElement('h3'), tp = document.createElement('span'), row = document.createElement('div');
     lg.className = 'lg'; lg.style.background = b.fundo; im.alt = 'Logo ' + b.nome; if (b.logo) im.src = b.logo; lg.append(im);
@@ -2748,7 +2763,8 @@ function listarMarcas() {
     const fixa = marcasFixas.some(f => f.id === b.id), minha = minhasMarcas.some(f => f.id === b.id);
     const bt = (t, c, fn) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; if (c) x.className = c; x.addEventListener('click', fn); row.append(x); };
     bt('Editar', '', () => editarMarca(b));
-    if (minha) bt(fixa ? 'Restaurar original' : 'Excluir', 'x', () => excluirMarca(b, fixa));
+    if (minha && fixa) bt('Restaurar original', '', () => excluirMarca(b, 'restaurar'));
+    bt('Excluir', 'x', () => excluirMarca(b, 'excluir'));
     li.append(lg, h, tp, row); ul.append(li);
   });
 }
@@ -2761,12 +2777,18 @@ function editarMarca(b) {
   if (b) $('bform').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 let bExcl = null;
-async function excluirMarca(b, fixa) {
-  if (bExcl !== b.id) { bExcl = b.id; $('bmsg').className = 'msg err'; $('bmsg').textContent = 'Clique de novo para ' + (fixa ? 'restaurar a marca original' : 'excluir a marca') + ' ' + b.nome + '.'; setTimeout(() => { if (bExcl === b.id) { bExcl = null; $('bmsg').textContent = ''; } }, 5000); return; }
+async function excluirMarca(b, modo) {
+  const chave = b.id + ':' + modo, restaurar = modo === 'restaurar', fixa = marcasFixas.some(f => f.id === b.id);
+  if (bExcl !== chave) { bExcl = chave; $('bmsg').className = 'msg err'; $('bmsg').textContent = restaurar ? 'Clique de novo para restaurar a marca original ' + b.nome + '.' : 'Clique em Excluir de novo para apagar a marca ' + b.nome + '.' + (fixa ? ' (É uma marca fixa: dá para trazer de volta depois.)' : ''); setTimeout(() => { if (bExcl === chave) { bExcl = null; $('bmsg').textContent = ''; } }, 5000); return; }
   bExcl = null; try { await idb.apagarMarca(b.id); } catch (e) {}
-  minhasMarcas = minhasMarcas.filter(x => x.id !== b.id); limparCache(b.id); preencherMarcas(); listarMarcas(); atualizar();
-  $('bmsg').className = 'msg'; $('bmsg').textContent = fixa ? 'Marca ' + b.nome + ' voltou ao original.' : 'Marca ' + b.nome + ' excluída.';
+  minhasMarcas = minhasMarcas.filter(x => x.id !== b.id); limparCache(b.id);
+  if (!restaurar && fixa) ocultar('marcas', b.id, true);
+  if (!restaurar && $('marca').value === b.id) $('marca').value = '';
+  preencherMarcas(); listarMarcas(); preencherSelect(); if (!$('modelo').value) trocouModelo(); else atualizar();
+  $('bmsg').className = 'msg'; $('bmsg').textContent = restaurar ? 'Marca ' + b.nome + ' voltou ao original.' : 'Marca ' + b.nome + ' excluída.';
 }
+$('bvolta').addEventListener('click', () => restaurarExcluidos('marcas'));
+$('mvolta').addEventListener('click', () => restaurarExcluidos('modelos'));
 /* logo enviada: PDF vira imagem; corta as margens da cor do fundo e sugere a cor de fundo */
 $('blogo').addEventListener('change', async () => {
   const f = $('blogo').files[0]; $('blogo').value = ''; if (!f) return;
