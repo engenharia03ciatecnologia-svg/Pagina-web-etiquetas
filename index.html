@@ -445,6 +445,7 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
 <label>Altura real <small>mm</small><input id="ch" inputmode="decimal"></label>
 </div>
 <label id="epagbox" hidden>Página do PDF<select id="epag"></select></label>
+<label id="efacabox" hidden>Linha de corte<select id="efaca"></select></label>
 <p class="escala" id="cinfo"></p>
 <div class="edbtns"><button type="button" class="reset" id="cauto">Ajustar às bordas</button><button type="button" class="reset" id="cdetect">Detectar etiqueta de novo</button><button type="button" class="reset" id="czoom">Ver folha inteira</button><button type="button" class="reset" id="cgirar">Girar 90°</button></div>
 <button type="button" class="go" id="crok">Usar este recorte</button>
@@ -462,6 +463,7 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
 <label>Recuo do corte <small>mm, da borda para dentro</small><input id="crecuo" inputmode="decimal"></label>
 <label>Raio dos cantos <small>mm</small><input id="craio" inputmode="decimal"></label>
 </div>
+<div class="real" id="facainfo" hidden><span id="facatxt"></span><button type="button" id="facatira">Usar corte automático</button></div>
 <p class="escala">A linha rosa tracejada na prévia é por onde a plotter vai cortar. O site calcula sozinho; ajuste se precisar.</p>
 <div class="numsel" id="numsel"><span>O que vai impresso nesta etiqueta</span><div class="seg" role="group" aria-label="Numeração da etiqueta">
 <button type="button" data-num="ano-serie" aria-pressed="true">Ano + nº de série</button><button type="button" data-num="serie" aria-pressed="false">Só nº de série</button><button type="button" data-num="nenhum" aria-pressed="false">Sem numeração</button></div>
@@ -586,6 +588,7 @@ function normalizar(m) {
   n.fonte = +m.fonte || 100;
   if (FAMS[m.fam]) n.fam = m.fam; if (m.neg === false) n.neg = false;
   if (+m.digitos >= 2 && +m.digitos <= 8) n.digitos = +m.digitos;
+  if (Array.isArray(m.faca) && m.faca.length > 1 && m.faca.length < 60000 && m.faca.every(c => Array.isArray(c) && /^[MLCZ]$/.test(c[0]))) { n.faca = m.faca; if (m.facaOrigem) n.facaOrigem = String(m.facaOrigem).slice(0, 80); }
   return n;
 }
 
@@ -600,7 +603,7 @@ async function montar(m) {
     desenharLogo(ctx, await carregarImg(m.src), m, c.width, c.height);
   } else {
     ctx.drawImage(await carregarImg(m.src), 0, 0, c.width, c.height);
-    if (!m.corte) m.corte = estimarCorte(c, wmm);
+    if (!m.corte && !m.faca) m.corte = estimarCorte(c, wmm);
     if (m.limpar) limparCaixas(ctx, camposDe(m), c.width, c.height);
   }
   return c;
@@ -671,7 +674,18 @@ function contorno(m, wpt, hpt) {
   const rx = c.recuo * MM * sx, ry = c.recuo * MM * sy, r = Math.max(0, Math.min(c.raio * MM * Math.min(sx, sy), (wpt - 2 * rx) / 2, (hpt - 2 * ry) / 2));
   return { x: rx, y: ry, w: wpt - 2 * rx, h: hpt - 2 * ry, r };
 }
+/* faca = linha de corte copiada do PDF, em frações da etiqueta: [['M',x,y],['L',x,y],['C',x1,y1,x2,y2,x,y],['Z']] */
+function facaEm(m, wpt, hpt) { return (x, y) => [x * wpt, y * hpt]; }   /* coordenadas da faca em frações da etiqueta (0 a 1) */
+function caminhoFaca(ctx, m, dx, dy, k, wpt, hpt) {
+  const f = facaEm(m, wpt, hpt), P = (x, y) => { const [a, b] = f(x, y); return [(dx + a) * k, (dy + b) * k]; };
+  ctx.beginPath();
+  for (const c of m.faca) {
+    if (c[0] === 'M') ctx.moveTo(...P(c[1], c[2])); else if (c[0] === 'L') ctx.lineTo(...P(c[1], c[2]));
+    else if (c[0] === 'C') ctx.bezierCurveTo(...P(c[1], c[2]), ...P(c[3], c[4]), ...P(c[5], c[6])); else ctx.closePath();
+  }
+}
 function tracarCorte(ctx, m, dx, dy, k, wpt, hpt) {
+  if (m.faca) { ctx.save(); ctx.strokeStyle = '#e6007e'; ctx.lineWidth = Math.max(1, k * .6); ctx.setLineDash([Math.max(3, k * 3), Math.max(2, k * 2)]); caminhoFaca(ctx, m, dx, dy, k, wpt, hpt); ctx.stroke(); ctx.restore(); return; }
   const t = contorno(m, wpt, hpt);
   ctx.save(); ctx.strokeStyle = '#e6007e'; ctx.lineWidth = Math.max(1, k * .6); ctx.setLineDash([Math.max(3, k * 3), Math.max(2, k * 2)]);
   ctx.beginPath(); ctx.roundRect((dx + t.x) * k, (dy + t.y) * k, t.w * k, t.h * k, t.r * k); ctx.stroke(); ctx.restore();
@@ -832,8 +846,19 @@ let sim = null, rafF = 0;
 function pedirQuadro() { if (!rafF) rafF = requestAnimationFrame(() => { rafF = 0; desenharFolha(); }); }
 const cachePts = new Map();
 function pontosCorte(m, wpt, hpt) {   /* contorno de corte como polilinha, a partir do canto superior esquerdo, sentido horário */
-  const ch = m.id + '|' + wpt.toFixed(2) + '|' + hpt.toFixed(2);
+  const ch = m.id + '|' + wpt.toFixed(2) + '|' + hpt.toFixed(2) + '|' + (m.faca ? m.faca.length + ':' + m.faca[1] : '');
   if (cachePts.has(ch)) return cachePts.get(ch);
+  if (m.faca) {   /* achata as curvas da faca numa polilinha; o 3º valor marca um salto (novo furo) */
+    const f = facaEm(m, wpt, hpt), pts = []; let cur = [0, 0], ini = [0, 0];
+    for (const c of m.faca) {
+      if (c[0] === 'M') { cur = f(c[1], c[2]); ini = cur; pts.push([...cur, 1]); }
+      else if (c[0] === 'L') { cur = f(c[1], c[2]); pts.push([...cur, 0]); }
+      else if (c[0] === 'C') { const a = cur, b = f(c[1], c[2]), d = f(c[3], c[4]), e = f(c[5], c[6]); for (let t = 1; t <= 10; t++) { const u = t / 10, v = 1 - u; pts.push([v * v * v * a[0] + 3 * v * v * u * b[0] + 3 * v * u * u * d[0] + u * u * u * e[0], v * v * v * a[1] + 3 * v * v * u * b[1] + 3 * v * u * u * d[1] + u * u * u * e[1], 0]); } cur = e; }
+      else { pts.push([...ini, 0]); cur = ini; }
+    }
+    const cum = [0]; for (let q = 1; q < pts.length; q++) cum.push(cum[q - 1] + (pts[q][2] ? 0 : Math.hypot(pts[q][0] - pts[q - 1][0], pts[q][1] - pts[q - 1][1])));
+    const o = { pts, cum, tot: cum[cum.length - 1] || 1 }; cachePts.set(ch, o); return o;
+  }
   const t = contorno(m, wpt, hpt), r = Math.min(t.r, t.w / 2, t.h / 2), pts = [];
   const arco = (cx, cy, a0) => { for (let q = 0; q <= 10; q++) { const a = a0 + q / 10 * Math.PI / 2; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } };
   arco(t.x + t.w - r, t.y + r, -Math.PI / 2); arco(t.x + t.w - r, t.y + t.h - r, 0);
@@ -854,7 +879,7 @@ function corteParcial(ctx, m, dx, dy, k, f) {
   if (f < 1) { ctx.shadowColor = 'rgba(230,0,126,.8)'; ctx.shadowBlur = 6; }
   ctx.beginPath(); ctx.moveTo((dx + pts[0][0]) * k, (dy + pts[0][1]) * k);
   for (let q = 1; q < pts.length; q++) {
-    if (cum[q] <= L) { ctx.lineTo((dx + pts[q][0]) * k, (dy + pts[q][1]) * k); continue; }
+    if (cum[q] <= L) { if (pts[q][2]) ctx.moveTo((dx + pts[q][0]) * k, (dy + pts[q][1]) * k); else ctx.lineTo((dx + pts[q][0]) * k, (dy + pts[q][1]) * k); continue; }
     const e = pontoCorte(m, A.L.lw, A.L.lh, f); ctx.lineTo((dx + e[0]) * k, (dy + e[1]) * k); break;
   }
   ctx.stroke(); ctx.restore();
@@ -1068,6 +1093,11 @@ async function linhaDeCorte(bytes, A) {
     const total = Math.min(porPag, v.qtd - p * porPag); if (total <= 0) return;
     let ops = 'q /GSCorte gs /CSCorte CS 1 SCN 0.25 w 1 J 1 j\n';
     for (let i = 0; i < total; i++) {
+      if (m.faca) {
+        const [dx, dy] = pos(L, i), f = facaEm(m, L.lw, L.lh), P = (x, y) => { const [a, b] = f(x, y); return n(dx + a) + ' ' + n(L.ph - (dy + b)); };
+        ops += m.faca.map(c => c[0] === 'M' ? P(c[1], c[2]) + ' m' : c[0] === 'L' ? P(c[1], c[2]) + ' l' : c[0] === 'C' ? P(c[1], c[2]) + ' ' + P(c[3], c[4]) + ' ' + P(c[5], c[6]) + ' c' : 'h').join(' ') + ' S\n';
+        continue;
+      }
       const [dx, dy] = pos(L, i), t = contorno(m, L.lw, L.lh), r = t.r, c = r * kb;
       const x0 = dx + t.x, x1 = x0 + t.w, yT = L.ph - (dy + t.y), yB = yT - t.h;
       ops += [n(x0 + r), n(yB), 'm', n(x1 - r), n(yB), 'l', n(x1 - r + c), n(yB), n(x1), n(yB + r - c), n(x1), n(yB + r), 'c',
@@ -1315,7 +1345,7 @@ function painel() {
   $('esalvar').disabled = false;
   $('dica').textContent = {
     vazio: t === 'logo' ? 'A etiqueta será montada no padrão ICV (71 × 43 mm) com a logo da marca.' : 'Envie o PDF da etiqueta. Pode ser a folha inteira com as cotas: o site acha a etiqueta e mede o tamanho real.',
-    recorte: 'Confira o retângulo azul em volta da etiqueta. Arraste os cantos para ajustar, arraste o meio para mover, ou desenhe outro retângulo.',
+    recorte: $('efaca') && $('efaca').value === 'rosa' ? 'Folha com várias peças: clique em "Ver folha inteira" e depois clique na peça que quer usar. O recorte encaixa na linha rosa dela.' : 'Confira o retângulo azul em volta da etiqueta. Arraste os cantos para ajustar, arraste o meio para mover, ou desenhe outro retângulo.',
     campos: 'Arraste as caixas ANO e Nº SÉRIE até ficarem em cima das caixas da etiqueta. Puxe o canto de baixo à direita para mudar o tamanho.',
     logo: fonteImg ? 'Arraste a logo na prévia para posicionar. A área tracejada mostra o espaço da logo.' : 'Envie a logo da marca.'
   }[modo];
@@ -1348,6 +1378,11 @@ function edDesenhar() {
       ctx.fillStyle = 'rgba(11,37,82,.45)';
       ctx.fillRect(0, 0, W, y); ctx.fillRect(0, y + h, W, cv.height - y - h); ctx.fillRect(0, y, x, h); ctx.fillRect(x + w, y, W - x - w, h);
       ctx.strokeStyle = '#1559b0'; ctx.lineWidth = Math.max(2, W / 400); ctx.strokeRect(x, y, w, h);
+      if (pagina0.faca) {
+        ctx.save(); ctx.strokeStyle = '#e6007e'; ctx.lineWidth = Math.max(2, W / 350); ctx.setLineDash([W / 120, W / 200]);
+        for (const c of pagina0.faca.caminhos) { ctx.beginPath(); for (const q of c.cmds) { const P = (i) => [ox + q[i] * k, oy + q[i + 1] * k]; if (q[0] === 'M') ctx.moveTo(...P(1)); else if (q[0] === 'L') ctx.lineTo(...P(1)); else if (q[0] === 'C') ctx.bezierCurveTo(...P(1), ...P(3), ...P(5)); else ctx.closePath(); } ctx.stroke(); }
+        ctx.restore();
+      }
       alcas(ctx, x, y, w, h, W);
     }
     return;
@@ -1394,7 +1429,7 @@ function edDesenhar() {
         ctx.fillStyle = '#3aa3d0'; ctx.fillRect(x, y - th, tw + 8, th); ctx.fillStyle = '#fff'; ctx.fillText(nome, x + 4, y - th * .25);
         if (ed.tipo === 'pronta') { const s = Math.max(10, W / 90); ctx.fillStyle = '#3aa3d0'; ctx.fillRect(x + w - s / 2, y + h - s / 2, s, s); }
       }
-      const mc = { ...ed, wmm: d.wmm, hmm: d.hmm, corte: ed.corte || { recuo: .5, raio: 5.4 } };
+      const mc = { ...ed, wmm: d.wmm, hmm: d.hmm, corte: ed.corte || { recuo: .5, raio: 5.4 }, faca: ed.faca && ed.faca.length ? ed.faca : null };
       tracarCorte(ctx, mc, 0, 0, W / (d.wmm * MM), d.wmm * MM, d.hmm * MM);
     }
   }
@@ -1468,7 +1503,12 @@ $('ecv').addEventListener('pointermove', e => {
     $('edx').dispatchEvent(new Event('input'));
   }
 });
-['pointerup', 'pointercancel'].forEach(t => $('ecv').addEventListener(t, () => { const eraRecorte = arr && arr.tipo === 'recorte'; arr = null; $('ecv').classList.remove('drag'); if (eraRecorte) edDesenhar(); }));
+['pointerup', 'pointercancel'].forEach(t => $('ecv').addEventListener(t, () => {
+  const eraRecorte = arr && arr.tipo === 'recorte'; arr = null; $('ecv').classList.remove('drag');
+  if (!eraRecorte) return;
+  /* com a linha rosa do PDF: clicar/arrastar numa peça encaixa o recorte no contorno dela */
+  if ($('efaca').value === 'rosa' && pagina0 && pagina0.pdf) aplicarFaca(); else edDesenhar();
+}));
 
 /* ---------- recorte ---------- */
 function atualizarMedidas() {
@@ -1536,7 +1576,14 @@ $('crok').addEventListener('click', async () => {
     limparCotas(ctx, c.width, c.height);
     ed.wmm = Math.round(w * 10) / 10; ed.hmm = Math.round(h * 10) / 10;
     $('mw').value = mm(ed.wmm); $('mh').value = mm(ed.hmm);
-    ed.corte = estimarCorte(c, ed.wmm); mostrarCorte();
+    ed.faca = null; ed.facaOrigem = '';
+    if (pagina0.faca && /rosa/.test(pagina0.faca.origem)) tirarLinhaRosa(c, pagina0.faca.caminhos, c.width / sel.w, sel);
+    if (pagina0.faca) {
+      const r5 = v => Math.round(v * 1e5) / 1e5;
+      ed.faca = []; for (const cm of pagina0.faca.caminhos) for (const q of cm.cmds) ed.faca.push([q[0], ...q.slice(1).map((v, i) => r5(i % 2 ? (v - sel.y) / sel.h : (v - sel.x) / sel.w))]);
+      ed.facaOrigem = pagina0.faca.origem;
+    }
+    ed.corte = ed.faca ? { recuo: 0, raio: 0 } : estimarCorte(c, ed.wmm); mostrarCorte();
     ed.src = c.toDataURL('image/jpeg', .93);
     fonteImg = await carregarImg(ed.src);
     const pdfc = pagina0.pdf ? camposDoPdf(sel, c.width, c.height) : null;
@@ -1699,7 +1746,12 @@ $('edetcx').addEventListener('click', () => {
   ed.esc = +$('eesc').value; ed.dx = +$('edx').value; ed.dy = +$('edy').value;
   $('oesc').textContent = ed.esc + '%'; $('odx').textContent = ed.dx; $('ody').textContent = ed.dy; edDesenhar();
 }));
-function mostrarCorte() { const c = ed.corte || { recuo: 0, raio: 0 }; $('crecuo').value = mm(c.recuo); $('craio').value = mm(c.raio); }
+function mostrarCorte() {
+  const c = ed.corte || { recuo: 0, raio: 0 }; $('crecuo').value = mm(c.recuo); $('craio').value = mm(c.raio);
+  const f = !!(ed.faca && ed.faca.length); $('crecuo').closest('.r2').hidden = f; $('facainfo').hidden = !f;
+  if (f) $('facatxt').textContent = 'Linha de corte copiada do desenho (' + (ed.facaOrigem || 'PDF') + '): a plotter corta no formato exato, com furos e recortes.';
+}
+$('facatira').addEventListener('click', () => { if (!ed) return; ed.faca = null; ed.facaOrigem = ''; if (fonteImg) { const c = document.createElement('canvas'); c.width = fonteImg.naturalWidth; c.height = fonteImg.naturalHeight; c.getContext('2d').drawImage(fonteImg, 0, 0); ed.corte = estimarCorte(c, ed.wmm || ICV.wmm); } mostrarCorte(); edDesenhar(); });
 ['crecuo', 'craio'].forEach(k => $(k).addEventListener('input', () => {
   const a = pf($('crecuo').value), b = pf($('craio').value);
   if (a >= 0 && a <= 10 && b >= 0 && b <= 50) { ed.corte = { recuo: a, raio: b }; edDesenhar(); }
@@ -1740,6 +1792,7 @@ async function receber(f) {
         if (e && e.name === 'PasswordException') throw new Error('Esse PDF está protegido por senha. Abra, salve uma cópia sem senha e envie de novo.');
         throw new Error('Não consegui abrir esse PDF: o arquivo parece estar corrompido ou incompleto. Exporte de novo do programa de desenho.');
       }
+      em.textContent = 'Abrindo o PDF… (folha grande pode levar alguns segundos)';
       await abrirPaginaPdf(pdf, 1);
       if (pdf.numPages > 1) {
         const sp = $('epag'); sp.textContent = '';
@@ -1760,6 +1813,8 @@ async function receber(f) {
     } else throw new Error('Formato não aceito. Envie PDF, PNG ou JPG.');
     novoRecorte();
     fonteImg = null; modo = 'recorte'; em.textContent = ''; painel();
+    $('efacabox').hidden = true;
+    if (pagina0.pdf) { em.textContent = 'Procurando a linha de corte no PDF…'; $('crok').disabled = true; try { await prepararFacas(); } catch (e) { console.warn('faca', e); } $('crok').disabled = false; em.textContent = ''; }
   } catch (err) { console.error(err); em.className = 'msg err'; em.textContent = (err && err.message) || 'Não foi possível ler esse arquivo.'; }
 }
 async function abrirPaginaPdf(pdf, n, rot = 0) {
@@ -1771,7 +1826,108 @@ async function abrirPaginaPdf(pdf, n, rot = 0) {
   const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
   await pg.render({ canvasContext: ctx, viewport: vp }).promise;
   if (vazia(c)) throw new Error(pdf.numPages > 1 ? 'A página ' + n + ' do PDF está em branco. Escolha outra página.' : 'Esse PDF está em branco: não achei nenhum desenho nele.');
-  pagina0 = { canvas: c, pxmm: escala * MM, pdf, pagina: pg, escala, n, rot, rotacao, textos: await textosPdf(pg, vp) };
+  pagina0 = { canvas: c, pxmm: escala * MM, pdf, pagina: pg, escala, n, rot, rotacao, vp, textos: await textosPdf(pg, vp) };
+}
+/* caminhos vetoriais da página (em pixels da página renderizada), com cor do traço e se é traço/preenchimento */
+async function caminhosPdf(pg, vp) {
+  const ol = await pg.getOperatorList(), O = window.pdfjsLib.OPS, U = window.pdfjsLib.Util, out = [];
+  let ctm = [1, 0, 0, 1, 0, 0], cor = '#000000', pend = null; const pilha = [];
+  const desenha = new Set([O.stroke, O.closeStroke, O.fill, O.eoFill, O.fillStroke, O.eoFillStroke, O.closeFillStroke, O.closeEOFillStroke, O.endPath]);
+  const traco = new Set([O.stroke, O.closeStroke, O.fillStroke, O.eoFillStroke, O.closeFillStroke, O.closeEOFillStroke]);
+  for (let i = 0; i < ol.fnArray.length; i++) {
+    const fn = ol.fnArray[i], a = ol.argsArray[i];
+    if (fn === O.save) pilha.push([ctm, cor]); else if (fn === O.restore) { const v = pilha.pop(); if (v) [ctm, cor] = v; }
+    else if (fn === O.transform) ctm = U.transform(ctm, a);
+    else if (fn === O.paintFormXObjectBegin) { pilha.push([ctm, cor]); if (a && a[0]) ctm = U.transform(ctm, a[0]); }
+    else if (fn === O.paintFormXObjectEnd) { const v = pilha.pop(); if (v) [ctm, cor] = v; }
+    else if (fn === O.setStrokeRGBColor) cor = typeof a[0] === 'string' ? a[0] : U.makeHexColor(a[0], a[1], a[2]);
+    else if (fn === O.constructPath) pend = { ops: a[0], args: a[1], M: U.transform(vp.transform, ctm) };
+    else if (desenha.has(fn) && pend) {
+      if (traco.has(fn)) out.push(...subcaminhos(pend, cor, U));
+      pend = null;
+      if (out.length > 20000) break;
+    }
+  }
+  return out;
+}
+function subcaminhos(p, cor, U) {
+  const O = window.pdfjsLib.OPS, res = []; let cmds = null, j = 0, cur = [0, 0];
+  const T = (x, y) => U.applyTransform([x, y], p.M);
+  const fecha = () => { if (cmds && cmds.length > 1) res.push(cmds); };
+  for (const op of p.ops) {
+    if (op === O.moveTo) { fecha(); cur = [p.args[j], p.args[j + 1]]; cmds = [['M', ...T(...cur)]]; j += 2; }
+    else if (op === O.lineTo) { cur = [p.args[j], p.args[j + 1]]; (cmds = cmds || [['M', ...T(...cur)]]).push(['L', ...T(...cur)]); j += 2; }
+    else if (op === O.curveTo) { const a = p.args.slice(j, j + 6); cmds && cmds.push(['C', ...T(a[0], a[1]), ...T(a[2], a[3]), ...T(a[4], a[5])]); cur = [a[4], a[5]]; j += 6; }
+    else if (op === O.curveTo2) { const a = p.args.slice(j, j + 4); cmds && cmds.push(['C', ...T(...cur), ...T(a[0], a[1]), ...T(a[2], a[3])]); cur = [a[2], a[3]]; j += 4; }
+    else if (op === O.curveTo3) { const a = p.args.slice(j, j + 4); cmds && cmds.push(['C', ...T(a[0], a[1]), ...T(a[2], a[3]), ...T(a[2], a[3])]); cur = [a[2], a[3]]; j += 4; }
+    else if (op === O.closePath) { cmds && cmds.push(['Z']); }
+    else if (op === O.rectangle) { fecha(); const [x, y, w, h] = p.args.slice(j, j + 4); cmds = [['M', ...T(x, y)], ['L', ...T(x + w, y)], ['L', ...T(x + w, y + h)], ['L', ...T(x, y + h)], ['Z']]; j += 4; }
+  }
+  fecha();
+  return res.map(c => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const k of c) for (let q = 1; q < k.length; q += 2) { x0 = Math.min(x0, k[q]); x1 = Math.max(x1, k[q]); y0 = Math.min(y0, k[q + 1]); y1 = Math.max(y1, k[q + 1]); }
+    return { cmds: c, cor, bb: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } };
+  }).filter(c => c.bb.w > 1 || c.bb.h > 1);
+}
+/* a linha rosa de corte vem desenhada na arte: some com ela (troca pelos pixels vizinhos) para não sair impressa */
+function tirarLinhaRosa(c, caminhos, k, sel) {
+  const W = c.width, H = c.height, m = document.createElement('canvas'); m.width = W; m.height = H;
+  const x = m.getContext('2d'); x.strokeStyle = '#000'; x.lineWidth = Math.max(4, W / 70); x.lineJoin = x.lineCap = 'round';
+  for (const cm of caminhos) { x.beginPath(); for (const q of cm.cmds) { const P = i => [(q[i] - sel.x) * k, (q[i + 1] - sel.y) * k]; if (q[0] === 'M') x.moveTo(...P(1)); else if (q[0] === 'L') x.lineTo(...P(1)); else if (q[0] === 'C') x.bezierCurveTo(...P(1), ...P(3), ...P(5)); else x.closePath(); } x.stroke(); }
+  const faixa = x.getImageData(0, 0, W, H).data, ctx = c.getContext('2d'), img = ctx.getImageData(0, 0, W, H), d = img.data;
+  const rosa = i => d[i] > 160 && d[i + 1] < 150 && d[i + 2] > 80 && d[i] - d[i + 1] > 70;
+  let alvo = []; for (let p = 0; p < W * H; p++) if (faixa[p * 4 + 3] > 0 && rosa(p * 4)) alvo.push(p);
+  for (let passo = 0; passo < 12 && alvo.length; passo++) {
+    const resto = [], troca = [];
+    for (const p of alvo) {
+      const px = p % W, py = (p / W) | 0; let r = 0, g = 0, b = 0, n = 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+        const qx = px + dx, qy = py + dy; if (qx < 0 || qy < 0 || qx >= W || qy >= H) continue;
+        const j = (qy * W + qx) * 4; if (rosa(j)) continue; r += d[j]; g += d[j + 1]; b += d[j + 2]; n++;
+      }
+      if (n) troca.push([p, r / n, g / n, b / n]); else resto.push(p);
+    }
+    for (const [p, r, g, b] of troca) { d[p * 4] = r; d[p * 4 + 1] = g; d[p * 4 + 2] = b; }
+    alvo = resto;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+const ehRosa = h => { const r = parseInt(h.slice(1, 3), 16), g = parseInt(h.slice(3, 5), 16), b = parseInt(h.slice(5, 7), 16); return r > 170 && g < 110 && b > 90; };
+/* página que só tem traços (sem imagem e sem preenchimento): é o desenho da faca */
+async function ehPaginaFaca(pg) {
+  const ol = await pg.getOperatorList(), O = window.pdfjsLib.OPS; let tr = 0, outros = 0;
+  for (const fn of ol.fnArray) { if (fn === O.stroke || fn === O.closeStroke) tr++; else if (fn === O.fill || fn === O.eoFill || fn === O.fillStroke || fn === O.paintImageXObject || fn === O.paintInlineImageXObject || fn === O.showText) outros++; }
+  return tr > 0 && outros === 0;
+}
+/* opções de linha de corte para o PDF aberto */
+async function prepararFacas() {
+  const sp = $('efaca'), pdf = pagina0.pdf; sp.textContent = '';
+  const add = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sp.append(o); };
+  add('', 'Automática (retângulo de cantos arredondados)');
+  pagina0.caminhos = await caminhosPdf(pagina0.pagina, pagina0.vp);
+  if (pagina0.caminhos.some(c => ehRosa(c.cor))) add('rosa', 'Linha rosa de corte desenhada nesta página');
+  const facas = [];
+  for (let i = 1; i <= Math.min(pdf.numPages, 12); i++) if (i !== pagina0.n) { try { if (await ehPaginaFaca(await pdf.getPage(i))) { facas.push(i); add('p' + i, 'Desenho de corte da página ' + i); } } catch (e) {} }
+  $('efacabox').hidden = sp.options.length < 2;
+  sp.value = facas.length ? 'p' + facas[0] : pagina0.caminhos.some(c => ehRosa(c.cor)) ? 'rosa' : '';
+  await aplicarFaca();
+}
+/* escolhe os caminhos da faca e encaixa o recorte no contorno de fora */
+async function aplicarFaca() {
+  const v = $('efaca').value; pagina0.faca = null;
+  if (!v) { edDesenhar(); return; }
+  let cs;
+  if (v === 'rosa') cs = pagina0.caminhos.filter(c => ehRosa(c.cor));
+  else { const pg = await pagina0.pdf.getPage(+v.slice(1)); cs = await caminhosPdf(pg, pg.getViewport({ scale: pagina0.escala, rotation: pagina0.rotacao })); }
+  if (!cs.length) { edDesenhar(); return; }
+  /* contorno de fora: o maior que contém o centro do recorte atual (ou o maior de todos) */
+  const cx = sel.x + sel.w / 2, cy = sel.y + sel.h / 2, dentro = c => cx > c.bb.x && cx < c.bb.x + c.bb.w && cy > c.bb.y && cy < c.bb.y + c.bb.h;
+  const fora = (cs.filter(dentro).sort((a, b) => a.bb.w * a.bb.h - b.bb.w * b.bb.h)[0]) || cs.slice().sort((a, b) => b.bb.w * b.bb.h - a.bb.w * a.bb.h)[0];
+  const bb = fora.bb, tol = Math.max(2, bb.w * .01);
+  const parte = cs.filter(c => c === fora || (c.bb.x >= bb.x - tol && c.bb.y >= bb.y - tol && c.bb.x + c.bb.w <= bb.x + bb.w + tol && c.bb.y + c.bb.h <= bb.y + bb.h + tol && c.bb.w * c.bb.h < bb.w * bb.h * .98));
+  pagina0.faca = { caminhos: parte, bb, origem: v === 'rosa' ? 'linha rosa do PDF' : 'página ' + v.slice(1) + ' do PDF' };
+  sel = { x: bb.x, y: bb.y, w: bb.w, h: bb.h }; atualizarMedidas(); painel(); edDesenhar();
 }
 /* textos do PDF em pixels da página renderizada: o que está escrito, onde, tamanho e fonte */
 async function textosPdf(pg, vp) {
@@ -1823,10 +1979,12 @@ $('cgirar').addEventListener('click', async () => {
   if (!pagina0) return;
   const em = $('emsg');
   try {
+    const fv = $('efaca').value;
     if (pagina0.pdf) await abrirPaginaPdf(pagina0.pdf, pagina0.n, (pagina0.rot + 90) % 360);
     else pagina0.canvas = girarCanvas(pagina0.canvas);
     if (!pagina0.pxmm) { const w = pf($('ch').value); if (w > 0) $('cw').value = mm(w); }
-    novoRecorte(); edDesenhar();
+    novoRecorte();
+    if (pagina0.pdf) { pagina0.caminhos = await caminhosPdf(pagina0.pagina, pagina0.vp); $('efaca').value = fv; await aplicarFaca(); } else edDesenhar();
   } catch (e) { console.error(e); em.className = 'msg err'; em.textContent = (e && e.message) || 'Não consegui girar.'; }
 });
 /* acha a etiqueta na folha; se não achar, usa a página toda. Sem tamanho no arquivo, chuta 71 mm de largura */
@@ -1847,10 +2005,11 @@ function novoRecorte() {
   if (sel.w < 8 || sel.h < 8) sel = { x: 0, y: 0, w: pagina0.canvas.width, h: pagina0.canvas.height };
   atualizarMedidas();
 }
+$('efaca').addEventListener('change', () => aplicarFaca().catch(e => { console.error(e); $('emsg').className = 'msg err'; $('emsg').textContent = 'Não consegui ler a linha de corte dessa página.'; }));
 $('epag').addEventListener('change', async () => {
   if (!pagina0 || !pagina0.pdf) return;
   const em = $('emsg'); em.className = 'msg'; em.textContent = 'Abrindo a página…';
-  try { await abrirPaginaPdf(pagina0.pdf, +$('epag').value, pagina0.rot || 0); novoRecorte(); em.textContent = ''; edDesenhar(); }
+  try { await abrirPaginaPdf(pagina0.pdf, +$('epag').value, pagina0.rot || 0); novoRecorte(); em.textContent = ''; await prepararFacas(); }
   catch (e) { console.error(e); em.className = 'msg err'; em.textContent = (e && e.message) || 'Não consegui abrir essa página.'; }
 });
 const lerURL = f => new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = erro; r.readAsDataURL(f); });

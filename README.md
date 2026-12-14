@@ -82,6 +82,17 @@ Quando a etiqueta vem em PDF, o site lê o conteúdo do arquivo, não só a imag
 
 Etiquetas com textos convertidos em curvas (sem texto no PDF) continuam sendo lidas pela imagem.
 
+### Linha de corte do próprio PDF
+
+Etiquetas que não são retangulares (policarbonato com recortes, furos de botões e janela do visor) ou que já vêm com a linha de corte desenhada:
+
+- **PDF com página só de corte** (ex.: página 1 = arte, página 2 = faca): o site acha a página de corte sozinho, encaixa o recorte no contorno de fora e copia todos os furos.
+- **Linha rosa na própria arte** (ex.: folha de resinadas já montada): escolha "Linha rosa de corte desenhada nesta página", clique em "Ver folha inteira" e clique na peça que quer usar. A linha rosa é apagada da arte para não sair impressa.
+
+No PDF gerado, a faca vai em vetor na cor de corte (CutContour), igual ao desenho original.
+
+Modelos fixos já cadastrados: TraceOX, Amós, Resinada ICV (com ano e nº de série), Resina Sigmacia (plaquinha sem número) e Policarbonato ICV Lite (sem número, corte com furos).
+
 ### Arquivos aceitos
 
 PDF (inclusive com várias páginas, girado ou com cotas), PNG, JPG, WEBP e SVG. Use **Girar 90°** se o desenho vier deitado. PDF com senha, PDF corrompido, página em branco e foto HEIC são recusados com uma mensagem explicando o que fazer.
