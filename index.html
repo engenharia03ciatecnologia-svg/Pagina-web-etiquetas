@@ -954,8 +954,8 @@ function tracarCorte(ctx, m, dx, dy, k, wpt, hpt) {
   ctx.save(); ctx.strokeStyle = '#e6007e'; ctx.lineWidth = Math.max(1, k * .6); ctx.setLineDash([Math.max(3, k * 3), Math.max(2, k * 2)]);
   ctx.beginPath(); ctx.roundRect((dx + t.x) * k, (dy + t.y) * k, t.w * k, t.h * k, t.r * k); ctx.stroke(); ctx.restore();
 }
-function etiqueta(ctx, img, m, dx, dy, k, wpt, hpt, ano, serie) {
-  ctx.drawImage(img, dx * k, dy * k, wpt * k, hpt * k);
+function etiqueta(ctx, img, m, dx, dy, k, wpt, hpt, ano, serie, semArte) {
+  if (!semArte) ctx.drawImage(img, dx * k, dy * k, wpt * k, hpt * k);
   ctx.fillStyle = img.corTexto || m.cor || '#2e3092';
   const cx = caixaTexto(m, wpt, hpt);
   const medir = (s, fs) => { ctx.font = fonteCss(m, fs * k); return ctx.measureText(s).width / k; };
@@ -1237,7 +1237,7 @@ function desenharFolha() {
     if (sim && j < cur) { ctx.shadowColor = 'rgba(11,37,82,.35)'; ctx.shadowBlur = 6 * k; ctx.shadowOffsetY = 1.5 * k; }
     const sg = sangriaPt(A.L);
     if (sg > 0) { const sc = comSangria(r, A.m), bx = A.L.lw * sc.frac, by = A.L.lh * sc.fracH; ctx.save(); ctx.beginPath(); ctx.rect((dx - sg) * k, (dy - sg) * k, (A.L.lw + 2 * sg) * k, (A.L.lh + 2 * sg) * k); ctx.clip(); ctx.drawImage(sc, (dx - bx) * k, (dy - by) * k, (A.L.lw + 2 * bx) * k, (A.L.lh + 2 * by) * k); ctx.restore(); }
-    etiqueta(ctx, r.canvas, A.m, dx, dy, k, A.L.lw, A.L.lh, A.v.ano, fmt(A.v.ini + i, A.v.dig));
+    etiqueta(ctx, r.canvas, A.m, dx, dy, k, A.L.lw, A.L.lh, A.v.ano, fmt(A.v.ini + i, A.v.dig), sg > 0);   /* com sangria a arte já foi desenhada inteira */
     ctx.shadowColor = 'transparent';
     if (sim) {
       if (j < cur) corteParcial(ctx, A.m, dx, dy, k, 1);
