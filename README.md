@@ -82,6 +82,18 @@ Quando a etiqueta vem em PDF, o site lê o conteúdo do arquivo, não só a imag
 
 Etiquetas com textos convertidos em curvas (sem texto no PDF) continuam sendo lidas pela imagem.
 
+### Arte própria de cada marca
+
+Quando a marca já tem a arte pronta de um tipo (ex.: o policarbonato da Amós), cadastre o PDF em **Novo modelo**. O site reconhece:
+
+- **o tipo**: compara tamanho, linha de corte e numeração com os tipos cadastrados (ex.: Policarbonato ICV Lite);
+- **a marca**: pela logo (comparando com as logos cadastradas) ou pelo nome/site/CNPJ escrito;
+- **se é só o mesmo arquivo de novo**: arte igual à do tipo não vira variante.
+
+A arte fica salva como "arte da Amós para o Policarbonato ICV Lite". Na hora de gerar, marca + tipo usa a arte própria quando existe ("Arte própria da Amós para este tipo"); se não existe, o site adapta o tipo com a logo, os dados e as cores da marca.
+
+Marca que ainda não está cadastrada: no editor, o link **"Cadastrar a marca com a logo, os dados e as cores desta etiqueta"** já preenche a marca a partir da própria arte.
+
 ### Mesmo modelo, outra marca
 
 Primeiro escolha a **Marca** (entre as cadastradas) e depois o **Tipo de etiqueta** (Adesivo ICV, Adesivo ICV carbono, Resinada ICV, Plaquinha de resina, Policarbonato ICV Lite…). Todo tipo sai na marca escolhida. O site troca a logo e o cabeçalho (razão social, CNPJ, endereço, telefone) pelos da marca escolhida e **recolore o modelo**: a cor principal do modelo (ex.: o azul da Sigmacia nos títulos, números e caixas) vira a cor principal da marca, e a segunda cor vira a cor de destaque. Dá para desligar em "Trocar também as cores do modelo".
