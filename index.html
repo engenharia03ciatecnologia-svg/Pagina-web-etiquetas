@@ -269,9 +269,9 @@ details .reset{margin-top:12px}
 </div>
 </fieldset>
 <fieldset><legend><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h14M5 15h14M10 3 8 21M16 3l-2 18"/></svg></span>Lote</legend>
-<label>Modelo da etiqueta<select id="modelo" required><option value="" selected disabled>Escolha o modelo…</option></select></label>
-<button type="button" class="lnk" id="irModelos">Cadastrar outro modelo</button>
-<label id="marcabox" hidden>Marca na etiqueta<select id="marca"><option value="">Original do modelo</option></select></label>
+<label id="marcabox">Marca<select id="marca" required><option value="" selected disabled>Escolha a marca…</option></select></label>
+<label>Tipo de etiqueta<select id="modelo" required><option value="" selected disabled>Escolha o tipo…</option></select></label>
+<button type="button" class="lnk" id="irModelos">Cadastrar outro tipo ou marca</button>
 <label class="chk" id="recolorbox" hidden><input type="checkbox" id="recolorir" checked> Trocar também as cores do modelo pelas da marca</label>
 <p class="escala" id="marcainfo" hidden></p>
 <label>Ano de fabricação<input id="ano" inputmode="numeric" maxlength="4" value="" autocomplete="off"></label>
@@ -612,10 +612,14 @@ const hexOk = v => /^#[0-9a-f]{6}$/i.test(v);
 const normMarca = b => ({ id: String(b.id || 'b' + Date.now()), nome: String(b.nome || 'Marca').slice(0, 60), logo: b.logo || '', fundo: hexOk(b.fundo) ? b.fundo : '#ffffff', cabecalho: String(b.cabecalho || '').slice(0, 600), cor1: hexOk(b.cor1) ? b.cor1 : '', cor2: hexOk(b.cor2) ? b.cor2 : '' });
 const temAreas = m => !!(m && m.areas && (m.areas.logo || m.areas.cab));
 /* o mesmo modelo com a logo e o cabeçalho de outra marca */
+/* o tipo de etiqueta na marca escolhida: se a marca é a original do tipo, fica como está; se não, troca logo, dados e cores */
+const mesmaMarca = (m, b) => !m.marcaOrig || m.marcaOrig.toLowerCase() === b.nome.toLowerCase();
+const serveParaMarca = (m, b) => !b || mesmaMarca(m, b) || temAreas(m);
 function comMarca(m, bid) {
   const b = bid && todasMarcas().find(x => x.id === bid);
-  if (!m || !b || !temAreas(m)) return m;
-  if (m.marcaOrig && m.marcaOrig.toLowerCase() === b.nome.toLowerCase()) return m;
+  if (!m || !b) return m;
+  if (mesmaMarca(m, b)) return { ...m, nome: m.nome + ' · ' + b.nome };
+  if (!temAreas(m)) return null;
   return { ...m, id: m.id + '@' + b.id, nome: m.nome + ' · ' + b.nome, baseId: m.id, marcaSel: b };
 }
 function limparCache(parte) { for (const k of [...cache.keys()]) if (k === parte || k.startsWith(parte + '@') || k.endsWith('@' + parte)) cache.delete(k); }
@@ -900,10 +904,14 @@ const modeloBase = () => todos().find(x => x.id === $('modelo').value);
 const modeloAtual = () => comMarca(modeloBase(), $('marca').value);
 
 function preencherSelect() {
-  const sel = $('modelo'), v = sel.value;
-  sel.querySelectorAll('option:not([disabled])').forEach(o => o.remove());
-  todos().forEach(m => { const o = document.createElement('option'); o.value = m.id; const d = dims(m); o.textContent = m.nome + ' · ' + mm(d.wmm) + ' × ' + mm(d.hmm) + ' mm' + (fixos.includes(m) ? '' : ehFixo(m.id) ? ' (ajustado neste navegador)' : ' (neste navegador)'); sel.append(o); });
-  sel.value = todos().some(m => m.id === v) ? v : '';
+  const sel = $('modelo'), v = sel.value, b = todasMarcas().find(x => x.id === $('marca').value);
+  sel.querySelectorAll('option:not(:first-child)').forEach(o => o.remove());
+  todos().forEach(m => {
+    const o = document.createElement('option'), d = dims(m), ok = serveParaMarca(m, b); o.value = m.id; o.disabled = !ok;
+    o.textContent = m.nome + ' · ' + mm(d.wmm) + ' × ' + mm(d.hmm) + ' mm' + (ok ? '' : ' (só ' + m.marcaOrig + ')') + (fixos.includes(m) ? '' : ehFixo(m.id) ? ' (ajustado neste navegador)' : ' (neste navegador)');
+    sel.append(o);
+  });
+  sel.value = todos().some(m => m.id === v && serveParaMarca(m, b)) ? v : '';
   $('nmod').textContent = todos().length;
   rotularTamanhos();
   if (typeof historico === 'function') historico();
@@ -949,7 +957,7 @@ function ler() {
   else if (v.folha === 'pers' && !(v.fw >= 50 && v.fw <= 1500)) { erro = 'A largura da folha precisa ficar entre 50 e 1500 mm.'; campo = 'fw'; }
   else if (v.folha === 'pers' && !(v.fh >= 50 && v.fh <= 1500)) { erro = 'A altura da folha precisa ficar entre 50 e 1500 mm.'; campo = 'fh'; }
   ['ano', 'ini', 'qtd', 'esp', 'mar', 'lw', 'lh', 'fw', 'fh'].forEach(k => $(k).setAttribute('aria-invalid', k === campo));
-  const falta = [!v.modelo && 'o modelo', !v.folha && 'a folha'].filter(Boolean);
+  const falta = [!$('marca').value && 'a marca', !v.modelo && 'o tipo de etiqueta', !v.folha && 'a folha'].filter(Boolean);
   v.pend = erro ? '' : falta.length ? 'Escolha ' + (falta.length > 1 ? falta.slice(0, -1).join(', ') + ' e ' + falta.at(-1) : falta[0]) + ' para liberar a impressão.' : '';
   v.lw = v.lwmm * MM; v.lh = v.lhmm * MM; v.base = d;
   return { v, erro, m };
@@ -971,10 +979,9 @@ const pos = (L, k) => [L.x0 + (k % L.cols) * (L.lw + L.g), L.y0 + Math.floor(k /
 function atualizar() {
   const { v, erro, m } = ler(), msg = $('msg'), r = $('resumo');
   $('persbox').hidden = v.folha !== 'pers';
-  { const mb = modeloBase(), tem = temAreas(mb); $('marcabox').hidden = !tem; $('marcainfo').hidden = !tem;
-    $('recolorbox').hidden = !tem || !$('marca').value;
-    if (tem) { $('marca').options[0].textContent = 'Original do modelo' + (mb.marcaOrig ? ' (' + mb.marcaOrig + ')' : '');
-      $('marcainfo').textContent = 'A logo' + (mb.areas.cab ? ' e os dados da empresa' : '') + ' do modelo são trocados pelos da marca escolhida. Cadastre marcas na aba Modelos.'; } }
+  { const b = todasMarcas().find(x => x.id === $('marca').value);
+    $('recolorbox').hidden = !(m && m.marcaSel); $('marcainfo').hidden = !(m && b);
+    if (m && b) $('marcainfo').textContent = m.marcaSel ? 'Tipo adaptado para a ' + b.nome + ': logo' + (m.areas.cab ? ', dados da empresa' : '') + ' e cores da ' + b.nome + '.' : 'Etiqueta original da ' + b.nome + '.'; }
   $('ano').closest('label').hidden = !!m && !temAno(m); $('ini').closest('label').hidden = !!m && !temSerie(m);
   $('qtd').closest('label').firstChild.textContent = m && !temSerie(m) ? 'Quantidade de etiquetas' : 'Quantidade';
   $('ori').disabled = v.folha === 'etiqueta' || !!(FOLHAS[v.folha] && FOLHAS[v.folha][3]);
@@ -1343,7 +1350,7 @@ async function gerar(e) {
       }
     }
     const de = fmt(v.ini, v.dig), ate = fmt(v.ini + v.qtd - 1, v.dig);
-    const nome = ('Etiquetas ' + m.nome + (temAno(m) ? ' ' + v.ano : '') + (temSerie(m) ? ' serie ' + de + '-' + ate : ' ' + v.qtd + ' un')).replace(/[^\p{L}\p{N} ._-]/gu, '') + '.pdf';
+    const nome = ('Etiquetas ' + m.nome.replace(/ · /g, ' - ') + (temAno(m) ? ' ' + v.ano : '') + (temSerie(m) ? ' serie ' + de + '-' + ate : ' ' + v.qtd + ' un')).replace(/[^\p{L}\p{N} ._-]/gu, '') + '.pdf';
     let blob = doc.output('blob');
     if ($('corte').checked) {
       msg.textContent = 'Adicionando a linha de corte…';
@@ -1419,7 +1426,11 @@ function listarModelos() {
     tp.textContent = mm(d.wmm) + ' × ' + mm(d.hmm) + ' mm · ' + (fixos.includes(m) ? 'disponível para todos' : ehFixo(m.id) ? 'ajustado neste navegador' : 'salvo neste navegador');
     const row = document.createElement('div'); row.className = 'row';
     const bt = (txt, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; if (cls) b.className = cls; b.addEventListener('click', fn); row.append(b); };
-    bt('Usar', 'usar', () => { $('modelo').value = m.id; trocouModelo(); aba('gerar'); });
+    bt('Usar', 'usar', () => {
+      const b = todasMarcas().find(x => x.id === $('marca').value);
+      if (!b || !serveParaMarca(m, b)) { const o = todasMarcas().find(x => m.marcaOrig && x.nome.toLowerCase() === m.marcaOrig.toLowerCase()); if (o) $('marca').value = o.id; preencherSelect(); }
+      $('modelo').value = m.id; trocouModelo(); aba('gerar');
+    });
     bt('Editar', '', () => abrirEditor(m));
     bt('Exportar', '', () => exportar(m));
     if (!fixos.includes(m)) bt(ehFixo(m.id) ? 'Restaurar original' : 'Excluir', 'x', () => excluirModelo(m));
@@ -2520,7 +2531,7 @@ function trocouModelo() {
 $('f').addEventListener('submit', gerar);
 $('corte').addEventListener('change', () => { atualizar(); $('corteinfo').hidden = !$('corte').checked; });
 $('modelo').addEventListener('change', trocouModelo);
-$('marca').addEventListener('change', () => { continuidade(true); pagina = 0; atualizar(); });
+$('marca').addEventListener('change', () => { const antes = $('modelo').value; preencherSelect(); if (antes && !$('modelo').value) $('msg').textContent = ''; trocouModelo(); });
 $('recolorir').addEventListener('change', () => { for (const k of [...cache.keys()]) if (k.includes('@')) cache.delete(k); pagina = 0; atualizar(); });
 /* ---------- cadastro de marcas ---------- */
 let bEdit = null, bLogo = '';

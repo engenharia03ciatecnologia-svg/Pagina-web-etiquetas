@@ -84,7 +84,7 @@ Etiquetas com textos convertidos em curvas (sem texto no PDF) continuam sendo li
 
 ### Mesmo modelo, outra marca
 
-Os modelos com **área da marca** servem para qualquer marca: em "Gerar etiquetas", escolha o modelo (ex.: Resinada ICV) e, em **Marca na etiqueta**, a marca (ex.: Amós). O site troca a logo e o cabeçalho (razão social, CNPJ, endereço, telefone) pelos da marca escolhida e **recolore o modelo**: a cor principal do modelo (ex.: o azul da Sigmacia nos títulos, números e caixas) vira a cor principal da marca, e a segunda cor vira a cor de destaque. Dá para desligar em "Trocar também as cores do modelo".
+Primeiro escolha a **Marca** (entre as cadastradas) e depois o **Tipo de etiqueta** (Adesivo ICV, Adesivo ICV carbono, Resinada ICV, Plaquinha de resina, Policarbonato ICV Lite…). Todo tipo sai na marca escolhida. O site troca a logo e o cabeçalho (razão social, CNPJ, endereço, telefone) pelos da marca escolhida e **recolore o modelo**: a cor principal do modelo (ex.: o azul da Sigmacia nos títulos, números e caixas) vira a cor principal da marca, e a segunda cor vira a cor de destaque. Dá para desligar em "Trocar também as cores do modelo".
 
 - **Marcas** ficam na aba Modelos: nome, cor principal e de destaque (tiradas da logo sozinhas), logo (PDF, PNG, JPG ou SVG; as margens e o fundo da logo são tirados sozinhos), cor de fundo e as linhas do cabeçalho. As fixas estão em `marcas/marcas.json`.
 - **Áreas** são marcadas no editor do modelo (caixas laranjas "LOGO DA MARCA" e "CABEÇALHO DA MARCA"), com a marca original do modelo.

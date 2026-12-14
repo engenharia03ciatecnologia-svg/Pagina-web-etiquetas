@@ -1,7 +1,7 @@
 [
  {
   "id": "traceox",
-  "nome": "TraceOX",
+  "nome": "Adesivo ICV",
   "tipo": "pronta",
   "src": "assets/modelo.png",
   "wmm": 71,
@@ -31,7 +31,7 @@
  },
  {
   "id": "amos",
-  "nome": "Amós",
+  "nome": "Adesivo ICV carbono",
   "tipo": "pronta",
   "src": "assets/modelo_amos.jpg",
   "wmm": 77,
@@ -187,7 +187,7 @@
  },
  {
   "id": "resina-sigmacia",
-  "nome": "Resina Sigmacia",
+  "nome": "Plaquinha de resina",
   "tipo": "pronta",
   "src": "assets/modelo_resina_sigmacia.jpg",
   "wmm": 70,
