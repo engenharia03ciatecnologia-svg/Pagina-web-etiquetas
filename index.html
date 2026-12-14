@@ -756,7 +756,20 @@ function recolorir(ctx, m, W, H) {
   const b = m.marcaSel, img = ctx.getImageData(0, 0, W, H), d = img.data, A = m.areas || {};
   const fora = A.logo ? (p => { const x = p % W / W, y = Math.floor(p / W) / H; return x >= A.logo.x && x <= A.logo.x + A.logo.w && y >= A.logo.y && y <= A.logo.y + A.logo.h; }) : null;
   const tons = paleta(d, fora);
-  if (!tons.length) return m.cor;
+  /* superfície escura neutra (ex.: fundo preto/carbono) ocupando boa parte da etiqueta: ganha a cor principal da marca, mantendo a textura */
+  let escuro = 0, cont = 0, lsum = 0;
+  for (let i = 0; i < d.length; i += 64) { if (fora && fora(i / 4)) continue; cont++; const [, s, l] = rgbHsl(d[i], d[i + 1], d[i + 2]); if (s < .15 && l < .3) { escuro++; lsum += l; } }
+  const [hb1, sb1, lb1] = rgbHsl(...hexRgb(b.cor1));
+  if (escuro > cont * .25 && (sb1 > .2 || lb1 > .3)) {
+    const lm = lsum / escuro, alvo = Math.min(.45, Math.max(lb1, .12));
+    for (let i = 0; i < d.length; i += 4) {
+      if (fora && fora(i / 4)) continue;
+      const [, s, l] = rgbHsl(d[i], d[i + 1], d[i + 2]); if (s >= .15 || l >= .42) continue;
+      const w = Math.min(1, (.42 - l) / .12), n = hslRgb(hb1, Math.max(sb1, .35), Math.min(.6, l * alvo / Math.max(.02, lm)));
+      d[i] += (n[0] - d[i]) * w; d[i + 1] += (n[1] - d[i + 1]) * w; d[i + 2] += (n[2] - d[i + 2]) * w;
+    }
+  }
+  if (!tons.length) { ctx.putImageData(img, 0, 0); return m.cor; }
   const alvos = [b.cor1, b.cor2 || b.cor1], mapas = tons.map((t, i) => ({ t, f: mapaTom(t, alvos[i]) }));
   const cache = new Map();
   for (let i = 0; i < d.length; i += 4) {
@@ -1805,8 +1818,17 @@ $('crok').addEventListener('click', async () => {
       lido = 'Li os rótulos do PDF ("' + pdfc.rotAno.str + '" e "' + pdfc.rotSer.str + '") e achei as caixas de cada um.';
     }
     if (!lido) ed.num = n === 2 ? 'ano-serie' : n === 1 ? 'serie' : numDe(ed);
+    /* reconhece a logo, os dados da empresa e a marca original, para o modelo servir a qualquer marca */
+    if (pagina0.pdf) {
+      const rm = reconhecerMarca(sel, c);
+      if (rm.cab) { cxs.cab = rm.cab; $('eareacab').checked = true; }
+      if (rm.logo) { cxs.logo = rm.logo; $('earealogo').checked = true; }
+      if (!rm.marca && rm.logo) rm.marca = await marcaPorLogo(c, rm.logo);
+      preencherMarcas(); if (rm.marca) $('emarcaorig').value = rm.marca;
+      if (rm.como.length || rm.marca) lido = (lido ? lido + ' ' : '') + (rm.como.length ? 'Reconheci ' + rm.como.join(' e ') + '. ' : '') + (rm.marca ? 'Marca original: ' + rm.marca + '. ' : '') + 'O modelo já serve para qualquer marca (confira as áreas laranjas).';
+    }
     modo = 'campos'; painel(); mostrarNum();
-    em.className = lido ? 'msg ok' : 'msg'; em.textContent = lido || (n === 2 ? 'Achei as caixas do ano e do número de série.' : n === 1 ? 'Achei só uma caixa: marquei como "Só nº de série". Se não for isso, escolha abaixo.'
+    edDesenhar(); em.className = lido ? 'msg ok' : 'msg'; em.textContent = lido || (n === 2 ? 'Achei as caixas do ano e do número de série.' : n === 1 ? 'Achei só uma caixa: marquei como "Só nº de série". Se não for isso, escolha abaixo.'
       : 'Não achei caixas de número. Se a etiqueta não leva numeração, escolha "Sem numeração" abaixo; se leva, arraste as caixas azuis até o lugar.');
   } catch (err) { console.error(err); em.className = 'msg err'; em.textContent = 'Não foi possível recortar (' + ((err && err.message) || 'erro desconhecido') + '). Tente um recorte menor ou envie o arquivo em PNG/JPG.'; }
 });
@@ -2077,6 +2099,24 @@ function tirarLinhaRosa(c, caminhos, k, sel) {
   ctx.putImageData(img, 0, 0);
 }
 const ehRosa = h => { const r = parseInt(h.slice(1, 3), 16), g = parseInt(h.slice(3, 5), 16), b = parseInt(h.slice(5, 7), 16); return r > 170 && g < 110 && b > 90; };
+/* retângulos das imagens desenhadas na página (em pixels da página renderizada) */
+async function imagensPdf(pg, vp) {
+  const ol = await pg.getOperatorList(), O = window.pdfjsLib.OPS, U = window.pdfjsLib.Util, out = []; let ctm = [1, 0, 0, 1, 0, 0]; const pilha = [];
+  const img = new Set([O.paintImageXObject, O.paintInlineImageXObject, O.paintImageMaskXObject, O.paintJpegXObject].filter(v => v != null));
+  for (let i = 0; i < ol.fnArray.length; i++) {
+    const fn = ol.fnArray[i], a = ol.argsArray[i];
+    if (fn === O.save) pilha.push(ctm); else if (fn === O.restore) ctm = pilha.pop() || ctm;
+    else if (fn === O.transform) ctm = U.transform(ctm, a);
+    else if (fn === O.paintFormXObjectBegin) { pilha.push(ctm); if (a && a[0]) ctm = U.transform(ctm, a[0]); }
+    else if (fn === O.paintFormXObjectEnd) ctm = pilha.pop() || ctm;
+    else if (img.has(fn)) {
+      const M = U.transform(vp.transform, ctm), ps = [[0, 0], [1, 0], [0, 1], [1, 1]].map(p => U.applyTransform(p, M));
+      const xs = ps.map(p => p[0]), ys = ps.map(p => p[1]);
+      out.push({ x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) });
+    }
+  }
+  return out;
+}
 /* página que só tem traços (sem imagem e sem preenchimento): é o desenho da faca */
 async function ehPaginaFaca(pg) {
   const ol = await pg.getOperatorList(), O = window.pdfjsLib.OPS; let tr = 0, outros = 0;
@@ -2089,6 +2129,7 @@ async function prepararFacas() {
   const add = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sp.append(o); };
   add('', 'Automática (retângulo de cantos arredondados)');
   pagina0.caminhos = await caminhosPdf(pagina0.pagina, pagina0.vp);
+  try { pagina0.imagens = await imagensPdf(pagina0.pagina, pagina0.vp); } catch (e) { pagina0.imagens = []; }
   if (pagina0.caminhos.some(c => ehRosa(c.cor))) add('rosa', 'Linha rosa de corte desenhada nesta página');
   const facas = [];
   for (let i = 1; i <= Math.min(pdf.numPages, 12); i++) if (i !== pagina0.n) { try { if (await ehPaginaFaca(await pdf.getPage(i))) { facas.push(i); add('p' + i, 'Desenho de corte da página ' + i); } } catch (e) {} }
@@ -2135,6 +2176,159 @@ const ROT_ANO = /fabrica|^ano\b|data/i, ROT_SER = /s[ée]rie|^n[º°o.]|serial|n
 function famDaFonte(nome) {
   const n = nome.toLowerCase();
   return { fam: /times|serif(?!.*sans)|georgia|garamond|roman/.test(n) && !/sans/.test(n) ? 'times' : /courier|mono/.test(n) ? 'courier' : 'helvetica', neg: /bold|black|heavy|semibold|demi|negrito/.test(n) };
+}
+const RE_EMPRESA = /cnpj|ltda|eireli|\bs\/?a\b|\bme\b|\brua\b|\bav\.?\b|avenida|rodovia|\brod\.|\bcep\b|\btel\b|fone|whats|www\.|\.com|@|cx\.? ?postal|ind[úu]stria|com[ée]rcio/i;
+/* componentes de "tinta" (diferente do fundo) da etiqueta, com a tinta engordada rx × ry mm */
+function componentes(c, bloqueio, wmm, rxmm, rymm) {
+  const G = 360, W = G, H = Math.max(1, Math.round(G * c.height / c.width)), t = document.createElement('canvas'); t.width = W; t.height = H;
+  const x = t.getContext('2d'); x.drawImage(c, 0, 0, W, H); const d = x.getImageData(0, 0, W, H).data;
+  const bg = corModa(x, { x: 0, y: 0, w: W, h: H }), n = W * H, ink = new Uint8Array(n), bloq = new Uint8Array(n), pxmm = W / wmm, borda = Math.round(pxmm * 1.6);
+  const lim = bg[0] + bg[1] + bg[2] < 300 ? 240 : 90;   /* fundo escuro costuma ter textura (carbono): exige mais contraste */
+  for (let i = 0; i < n; i++) ink[i] = Math.abs(d[i * 4] - bg[0]) + Math.abs(d[i * 4 + 1] - bg[1]) + Math.abs(d[i * 4 + 2] - bg[2]) > lim ? 1 : 0;
+  for (let y = 0; y < H; y++) for (let x2 = 0; x2 < W; x2++) if (x2 < borda || y < borda || x2 >= W - borda || y >= H - borda) bloq[y * W + x2] = 1;
+  for (const b of bloqueio) { const x0 = Math.max(0, Math.floor(b.x * W)), y0 = Math.max(0, Math.floor(b.y * H)), x1 = Math.min(W, Math.ceil((b.x + b.w) * W)), y1 = Math.min(H, Math.ceil((b.y + b.h) * H)); for (let y = y0; y < y1; y++) for (let x2 = x0; x2 < x1; x2++) bloq[y * W + x2] = 1; }
+  const rx = Math.max(0, Math.round(pxmm * rxmm)), ry = Math.max(0, Math.round(pxmm * rymm)), gorda = new Uint8Array(n);
+  for (let y = 0; y < H; y++) for (let x2 = 0; x2 < W; x2++) if (ink[y * W + x2] && !bloq[y * W + x2]) for (let dy = -ry; dy <= ry; dy++) { const yy = y + dy; if (yy < 0 || yy >= H) continue; for (let dx = -rx; dx <= rx; dx++) { const xx = x2 + dx; if (xx >= 0 && xx < W && !bloq[yy * W + xx]) gorda[yy * W + xx] = 1; } }
+  const rot = new Uint8Array(n), fila = new Int32Array(n), out = [];
+  for (let s0 = 0; s0 < n; s0++) {
+    if (!gorda[s0] || rot[s0]) continue;
+    let ini = 0, fim = 0; fila[fim++] = s0; rot[s0] = 1; let X0 = W, Y0 = H, X1 = -1, Y1 = -1, tinta = 0;
+    while (ini < fim) {
+      const p = fila[ini++], px = p % W, py = (p / W) | 0;
+      if (ink[p]) { tinta++; if (px < X0) X0 = px; if (px > X1) X1 = px; if (py < Y0) Y0 = py; if (py > Y1) Y1 = py; }
+      for (const q of [p - 1, p + 1, p - W, p + W]) { if (q < 0 || q >= n || rot[q] || !gorda[q]) continue; if ((q === p - 1 && px === 0) || (q === p + 1 && px === W - 1)) continue; rot[q] = 1; fila[fim++] = q; }
+    }
+    if (X1 >= 0 && tinta > 6) out.push({ x: X0 / W, y: Y0 / H, w: (X1 + 1 - X0) / W, h: (Y1 + 1 - Y0) / H, hmm: (Y1 + 1 - Y0) / pxmm, wmm: (X1 + 1 - X0) / pxmm, tinta });
+  }
+  return out;
+}
+/* sem imagem no PDF (ou imagem de fundo): a logo é o maior desenho "compacto" fora de textos, caixas e borda */
+function logoPorDesenho(c, bloqueio, wmm) {
+  for (const r of [.5, .25]) {
+    const cs = componentes(c, bloqueio, wmm, r, r).filter(k => k.w * k.h > .04 && k.w * k.h < .45 && k.wmm / k.hmm > .3 && k.wmm / k.hmm < 3.5);
+    if (cs.length) { const g = cs.sort((a, b) => b.w * b.h - a.w * a.h)[0], pad = .006; return { x: Math.max(0, g.x - pad), y: Math.max(0, g.y - pad), w: Math.min(1, g.w + 2 * pad), h: Math.min(1, g.h + 2 * pad) }; }
+  }
+  return null;
+}
+/* sem texto no PDF (letras em curva): o cabeçalho é o maior grupo de linhas finas do mesmo tamanho, uma embaixo da outra */
+function cabecalhoPorDesenho(c, bloqueio, wmm) {
+  const ls = componentes(c, bloqueio, wmm, 1.1, .12).filter(k => k.hmm > .8 && k.hmm < 3.6 && k.wmm > wmm * .3 && k.wmm / k.hmm > 8).sort((a, b) => a.y - b.y);
+  let melhor = null;
+  for (let i = 0; i < ls.length; i++) {
+    const g = [ls[i]];
+    for (let j = i + 1; j < ls.length; j++) { const u = g[g.length - 1], v = ls[j]; if (Math.abs(v.hmm - ls[i].hmm) / ls[i].hmm > .35) continue; if (v.y - (u.y + u.h) > u.h * 1.6) break; g.push(v); }
+    if (g.length >= 2 && (!melhor || g.length > melhor.length)) melhor = g;
+  }
+  if (!melhor) return null;
+  const x0 = Math.min(...melhor.map(k => k.x)), x1 = Math.max(...melhor.map(k => k.x + k.w)), y0 = melhor[0].y, y1 = melhor.at(-1).y + melhor.at(-1).h, pad = melhor[0].h * .3;
+  return { x: Math.max(0, x0 - pad), y: Math.max(0, y0 - pad), w: Math.min(1, x1 - x0 + 2 * pad), h: Math.min(1, y1 - y0 + 2 * pad), linhas: melhor.length };
+}
+/* de qual marca é a logo: compara a área da logo com as logos cadastradas (miniaturas em tons de cinza) */
+async function marcaPorLogo(c, a) {
+  const N = 24, mini = (src, x, y, w, h, fundo) => {
+    const M = 192, u = document.createElement('canvas'); u.width = u.height = M; const ku = u.getContext('2d'); ku.fillStyle = fundo || '#000'; if (fundo) ku.fillRect(0, 0, M, M);
+    const s0 = Math.min(M / w, M / h); ku.imageSmoothingQuality = 'high'; ku.drawImage(src, x, y, w, h, (M - w * s0) / 2, (M - h * s0) / 2, w * s0, h * s0);
+    let cur = u; for (let m2 = M / 2; m2 >= N; m2 /= 2) { const v = document.createElement('canvas'); v.width = v.height = m2; const kv = v.getContext('2d'); kv.imageSmoothingQuality = 'high'; kv.drawImage(cur, 0, 0, m2, m2); cur = v; }
+    const d = cur.getContext('2d').getImageData(0, 0, N, N).data, g = []; for (let i = 0; i < d.length; i += 4) g.push(d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11); const m = g.reduce((p, q) => p + q, 0) / g.length, dv = Math.sqrt(g.reduce((p, q) => p + (q - m) ** 2, 0) / g.length) || 1; return g.map(v => (v - m) / dv); };
+  const alvo = mini(c, a.x * c.width, a.y * c.height, a.w * c.width, a.h * c.height, null);
+  const notas = [];
+  for (const b of todasMarcas()) {
+    if (!b.logo) continue;
+    try { const im = await carregarImg(b.logo), v = mini(im, 0, 0, im.naturalWidth, im.naturalHeight, b.fundo); notas.push({ b, cor: v.reduce((p, q, i) => p + q * alvo[i], 0) / v.length }); } catch (e) {}
+  }
+  notas.sort((p, q) => q.cor - p.cor);
+  /* só aceita se parecer bastante e bem mais que a segunda colocada */
+  return notas[0] && notas[0].cor > .4 && notas[0].cor - (notas[1] ? notas[1].cor : 0) > .08 ? notas[0].b.nome : '';
+}
+/* encolhe a área até o desenho de verdade (pixels que contrastam com o fundo da própria área) */
+function apertarArea(c, a) {
+  const ctx = c.getContext('2d'), r = { x: a.x * c.width, y: a.y * c.height, w: a.w * c.width, h: a.h * c.height }, bg = corModa(ctx, r);
+  const d = ctx.getImageData(Math.round(r.x), Math.round(r.y), Math.max(1, Math.round(r.w)), Math.max(1, Math.round(r.h))), W = d.width, H = d.height, lim = bg[0] + bg[1] + bg[2] < 300 ? 240 : 90;
+  const colN = new Uint32Array(W), linN = new Uint32Array(H);
+  for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) { const i = (y * W + x) * 4; if (Math.abs(d.data[i] - bg[0]) + Math.abs(d.data[i + 1] - bg[1]) + Math.abs(d.data[i + 2] - bg[2]) > lim) { colN[x]++; linN[y]++; } }
+  const corte = (v, n, min) => { let a0 = 0, a1 = n - 1; while (a0 < n && v[a0] < min) a0++; while (a1 > a0 && v[a1] < min) a1--; return [a0, a1]; };
+  const [x0, x1] = corte(colN, W, Math.max(1, H * .02)), [y0, y1] = corte(linN, H, Math.max(1, W * .02));
+  if (x1 - x0 < W * .2 || y1 - y0 < H * .2) return a;
+  const pad = Math.min(W, H) * .03, nx = Math.max(0, x0 - pad), ny = Math.max(0, y0 - pad);
+  return { x: (r.x + nx) / c.width, y: (r.y + ny) / c.height, w: (Math.min(W, x1 + 1 + pad) - nx) / c.width, h: (Math.min(H, y1 + 1 + pad) - ny) / c.height };
+}
+function crescerLogo(c, semente, bloqueio, wmm) {
+  for (const raio of [1.3, .9, .5, .25]) { const g = crescerLogo1(c, semente, bloqueio, wmm, raio); if (g && g.w * g.h < .45) return g; }
+  return null;
+}
+function crescerLogo1(c, semente, bloqueio, wmm, raio) {
+  const G = 360, W = G, H = Math.max(1, Math.round(G * c.height / c.width)), t = document.createElement('canvas'); t.width = W; t.height = H;
+  const x = t.getContext('2d'); x.drawImage(c, 0, 0, W, H); const d = x.getImageData(0, 0, W, H).data;
+  const bg = corModa(x, { x: 0, y: 0, w: W, h: H }), n = W * H, ink = new Uint8Array(n), bloq = new Uint8Array(n), lim = bg[0] + bg[1] + bg[2] < 300 ? 240 : 90;
+  for (let i = 0; i < n; i++) ink[i] = Math.abs(d[i * 4] - bg[0]) + Math.abs(d[i * 4 + 1] - bg[1]) + Math.abs(d[i * 4 + 2] - bg[2]) > lim ? 1 : 0;
+  const pxmm = W / wmm, borda = Math.round(pxmm * 1.6);
+  for (let y = 0; y < H; y++) for (let x2 = 0; x2 < W; x2++) if (x2 < borda || y < borda || x2 >= W - borda || y >= H - borda) bloq[y * W + x2] = 1;
+  for (const b of bloqueio) { const x0 = Math.max(0, Math.floor(b.x * W)), y0 = Math.max(0, Math.floor(b.y * H)), x1 = Math.min(W, Math.ceil((b.x + b.w) * W)), y1 = Math.min(H, Math.ceil((b.y + b.h) * H)); for (let y = y0; y < y1; y++) for (let x2 = x0; x2 < x1; x2++) bloq[y * W + x2] = 1; }
+  /* tinta engordada ~0,7 mm: liga as partes de uma mesma logo */
+  const r = Math.max(1, Math.round(pxmm * raio)), gorda = new Uint8Array(n);
+  for (let y = 0; y < H; y++) for (let x2 = 0; x2 < W; x2++) if (ink[y * W + x2] && !bloq[y * W + x2]) for (let dy = -r; dy <= r; dy++) { const yy = y + dy; if (yy < 0 || yy >= H) continue; for (let dx = -r; dx <= r; dx++) { const xx = x2 + dx; if (xx >= 0 && xx < W) gorda[yy * W + xx] = 1; } }
+  const fila = new Int32Array(n), vis = new Uint8Array(n); let ini = 0, fim = 0;
+  const sx0 = Math.floor(semente.x * W), sy0 = Math.floor(semente.y * H), sx1 = Math.ceil((semente.x + semente.w) * W), sy1 = Math.ceil((semente.y + semente.h) * H);
+  for (let y = Math.max(0, sy0); y < Math.min(H, sy1); y++) for (let x2 = Math.max(0, sx0); x2 < Math.min(W, sx1); x2++) { const p = y * W + x2; if (gorda[p] && !bloq[p] && !vis[p]) { vis[p] = 1; fila[fim++] = p; } }
+  if (!fim) return null;
+  let X0 = W, Y0 = H, X1 = -1, Y1 = -1;
+  while (ini < fim) {
+    const p = fila[ini++], px = p % W, py = (p / W) | 0;
+    if (ink[p]) { if (px < X0) X0 = px; if (px > X1) X1 = px; if (py < Y0) Y0 = py; if (py > Y1) Y1 = py; }
+    for (const q of [p - 1, p + 1, p - W, p + W]) { if (q < 0 || q >= n || vis[q] || !gorda[q] || bloq[q]) continue; if ((q === p - 1 && px === 0) || (q === p + 1 && px === W - 1)) continue; vis[q] = 1; fila[fim++] = q; }
+  }
+  if (X1 < 0) return null;
+  const pad = pxmm * .6, out = { x: Math.max(0, X0 - pad) / W, y: Math.max(0, Y0 - pad) / H, w: (Math.min(W, X1 + 1 + pad) - Math.max(0, X0 - pad)) / W, h: (Math.min(H, Y1 + 1 + pad) - Math.max(0, Y0 - pad)) / H };
+  return out.w * out.h > .6 ? null : out;
+}
+/* reconhece no modelo novo: onde estão os dados da empresa (cabeçalho), onde está a logo e de qual marca ele é */
+function reconhecerMarca(sel, c) {
+  const res = { cab: null, logo: null, marca: '', como: [] };
+  const dentro = t => t.x + t.w / 2 > sel.x && t.x + t.w / 2 < sel.x + sel.w && t.y + t.h / 2 > sel.y && t.y + t.h / 2 < sel.y + sel.h;
+  const rel = r => ({ x: (r.x - sel.x) / sel.w, y: (r.y - sel.y) / sel.h, w: r.w / sel.w, h: r.h / sel.h });
+  const ts = ((pagina0 && pagina0.textos) || []).filter(dentro);
+  /* cabeçalho: linhas com CNPJ, endereço, telefone, site… e as vizinhas do mesmo tamanho */
+  const emp = ts.filter(t => RE_EMPRESA.test(t.str));
+  if (emp.length) {
+    const fs = emp.map(t => t.fh).sort((a, b) => a - b)[emp.length >> 1];
+    let y0 = Math.min(...emp.map(t => t.y)), y1 = Math.max(...emp.map(t => t.y + t.h * 1.25));
+    for (let mud = true; mud;) { mud = false; for (const t of ts) { if (Math.abs(t.fh - fs) / fs > .25 || ehAno(t.str) || ehNumero(t.str)) continue; if (t.y + t.h * 1.25 >= y0 - fs * .8 && t.y <= y1 + fs * .8 && (t.y < y0 || t.y + t.h * 1.25 > y1)) { y0 = Math.min(y0, t.y); y1 = Math.max(y1, t.y + t.h * 1.25); mud = true; } } }
+    const lin = ts.filter(t => t.y >= y0 - 1 && t.y + t.h <= y1 + 1);
+    const x0 = Math.min(...lin.map(t => t.x)), x1 = Math.max(...lin.map(t => t.x + t.w)), pad = fs * .25;
+    res.cab = rel({ x: Math.max(sel.x, x0 - pad), y: y0 - pad, w: Math.min(sel.x + sel.w, x1 + pad) - Math.max(sel.x, x0 - pad), h: y1 - y0 + pad * 2 });
+    res.como.push('os dados da empresa (' + emp.length + (emp.length > 1 ? ' linhas' : ' linha') + ')');
+  }
+  /* logo: a maior imagem do PDF dentro da etiqueta que não seja o fundo inteiro */
+  const ims = ((pagina0 && pagina0.imagens) || []).filter(dentro).map(r => {
+    const x0 = Math.max(r.x, sel.x), y0 = Math.max(r.y, sel.y), x1 = Math.min(r.x + r.w, sel.x + sel.w), y1 = Math.min(r.y + r.h, sel.y + sel.h);
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }).filter(r => r.w > 0 && r.h > 0 && r.w * r.h < sel.w * sel.h * .35 && r.w < sel.w * .8 && r.w * r.h > sel.w * sel.h * .01);   /* imagem grande ou faixa de fora a fora é fundo, não logo */
+  /* a logo cresce a partir das imagens: junta o desenho vizinho (letras em curva, símbolo), sem pegar fundo, textos, caixas e borda */
+  const bloqueio = [...ts.map(t => rel({ x: t.x, y: t.y - t.h * .2, w: t.w, h: t.h * 1.4 })), ...(res.cab ? [res.cab] : []), ...['ano', 'serie'].filter(k => cxs && cxs[k] && numDe(ed) !== 'nenhum').map(k => ({ x: cxs[k].x - cxs[k].w * .08, y: cxs[k].y - cxs[k].h * 1.5, w: cxs[k].w * 1.16, h: cxs[k].h * 2.6 })), ...ultimosAchados];
+  const seeds = ims.map(rel).sort((a, b) => a.w * a.h - b.w * b.h);
+  let melhor = null;
+  for (const sd of seeds) { const g = crescerLogo(c, sd, bloqueio, ed.wmm || 70); if (g && (!melhor || g.w * g.h > melhor.w * melhor.h)) melhor = g; }
+  if (!res.cab) {
+    const cb = cabecalhoPorDesenho(c, [...bloqueio, ...(melhor ? [melhor] : [])], ed.wmm || 70);
+    if (cb) { res.cab = { x: cb.x, y: cb.y, w: cb.w, h: cb.h }; bloqueio.push(res.cab); res.como.push('os dados da empresa (' + cb.linhas + ' linhas)'); }
+  }
+  if (!melhor) melhor = logoPorDesenho(c, bloqueio, ed.wmm || 70);
+  /* a logo não invade a coluna dos números (caixas e seus rótulos) */
+  const nums = ['ano', 'serie'].filter(k => cxs && cxs[k] && numDe(ed) !== 'nenhum').map(k => cxs[k]);
+  if (melhor && nums.length) {
+    const cx0 = Math.min(...nums.map(b => b.x)) - .02, cx1 = Math.max(...nums.map(b => b.x + b.w)) + .02;
+    if (melhor.x < cx0 && melhor.x + melhor.w > cx0) melhor.w = cx0 - melhor.x;
+    else if (melhor.x < cx1 && melhor.x + melhor.w > cx1 && melhor.x > cx0) { melhor.w = melhor.x + melhor.w - cx1; melhor.x = cx1; }
+  }
+  if (melhor) melhor = apertarArea(c, melhor);
+  if (melhor) { res.logo = { ...melhor, r: 0 }; res.como.unshift('a logo'); }
+  /* de qual marca é: nome, site ou CNPJ das marcas cadastradas aparecendo no texto */
+  const txt = ts.map(t => t.str).join(' ').toLowerCase(), sem = v => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  for (const b of todasMarcas()) {
+    const chaves = [b.nome, ...(b.cabecalho.match(/[\w.-]+\.com(\.br)?|\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/gi) || [])].map(v => sem(v.toLowerCase()));
+    if (chaves.some(k => k.length > 2 && sem(txt).includes(k))) { res.marca = b.nome; break; }
+  }
+  return res;
 }
 /* lê os campos direto do PDF: números de exemplo (ano e série) e rótulos, dentro do recorte */
 function camposDoPdf(sel, Wl, Hl) {
