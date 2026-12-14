@@ -163,7 +163,8 @@ details>label{margin-bottom:16px}
 .blist li:hover{transform:translateY(-3px);box-shadow:0 16px 30px -20px rgba(11,37,82,.55)}
 .blist .lg{height:90px;border-radius:10px;display:grid;place-items:center;overflow:hidden}
 .blist .lg img{max-width:92%;max-height:84px;object-fit:contain}
-.blist h3{margin:0;font-size:15px}
+.blist h3{margin:0;font-size:15px;display:flex;align-items:center;gap:8px}
+.blist .cores{display:inline-flex;gap:3px}.blist .cores i{width:14px;height:14px;border-radius:4px;border:1px solid var(--line)}
 .blist .tp{font-size:12px;color:var(--mut);white-space:pre-line;max-height:3.6em;overflow:hidden}
 .blist .row{display:flex;gap:6px;flex-wrap:wrap}
 .blist button{font:inherit;font-size:13px;font-weight:600;min-height:34px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
@@ -271,6 +272,7 @@ details .reset{margin-top:12px}
 <label>Modelo da etiqueta<select id="modelo" required><option value="" selected disabled>Escolha o modelo…</option></select></label>
 <button type="button" class="lnk" id="irModelos">Cadastrar outro modelo</button>
 <label id="marcabox" hidden>Marca na etiqueta<select id="marca"><option value="">Original do modelo</option></select></label>
+<label class="chk" id="recolorbox" hidden><input type="checkbox" id="recolorir" checked> Trocar também as cores do modelo pelas da marca</label>
 <p class="escala" id="marcainfo" hidden></p>
 <label>Ano de fabricação<input id="ano" inputmode="numeric" maxlength="4" value="" autocomplete="off"></label>
 <div class="r2">
@@ -445,6 +447,9 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
 <h3 id="bftit">Nova marca</h3>
 <div class="r2"><label>Nome da marca<input id="bnome" maxlength="60" autocomplete="off" placeholder="Ex.: Coimma"></label>
 <label>Cor de fundo da logo<input type="color" id="bfundo" value="#ffffff"></label></div>
+<div class="r2"><label>Cor principal da marca <small>substitui a cor principal do modelo</small><input type="color" id="bcor1" value="#2e3092"></label>
+<label>Cor de destaque <small>substitui a segunda cor do modelo</small><input type="color" id="bcor2" value="#e6007e"></label></div>
+<p class="escala">As cores são tiradas da logo sozinhas; ajuste se quiser.</p>
 <label>Logo <small>PDF, PNG, JPG ou SVG; as margens em branco são cortadas sozinhas</small><input type="file" id="blogo" accept="application/pdf,image/png,image/jpeg,image/webp,image/svg+xml"></label>
 <div class="bprev" id="bprev" hidden><img id="bimg" alt="Logo da marca"></div>
 <label>Cabeçalho da etiqueta <small>uma linha por linha: razão social e CNPJ, endereço, telefone, site</small><textarea id="bcab" rows="4" placeholder="EMPRESA LTDA - CNPJ: 00.000.000/0001-00&#10;Rua Tal, 100 - Cidade - PR&#10;Tel: (43) 0000-0000"></textarea></label>
@@ -603,7 +608,8 @@ const idb = {
 let fixos = [], meus = [];
 let marcasFixas = [], minhasMarcas = [];
 const todasMarcas = () => [...marcasFixas.filter(f => !minhasMarcas.some(m => m.id === f.id)), ...minhasMarcas].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-const normMarca = b => ({ id: String(b.id || 'b' + Date.now()), nome: String(b.nome || 'Marca').slice(0, 60), logo: b.logo || '', fundo: /^#[0-9a-f]{6}$/i.test(b.fundo) ? b.fundo : '#ffffff', cabecalho: String(b.cabecalho || '').slice(0, 600) });
+const hexOk = v => /^#[0-9a-f]{6}$/i.test(v);
+const normMarca = b => ({ id: String(b.id || 'b' + Date.now()), nome: String(b.nome || 'Marca').slice(0, 60), logo: b.logo || '', fundo: hexOk(b.fundo) ? b.fundo : '#ffffff', cabecalho: String(b.cabecalho || '').slice(0, 600), cor1: hexOk(b.cor1) ? b.cor1 : '', cor2: hexOk(b.cor2) ? b.cor2 : '' });
 const temAreas = m => !!(m && m.areas && (m.areas.logo || m.areas.cab));
 /* o mesmo modelo com a logo e o cabeçalho de outra marca */
 function comMarca(m, bid) {
@@ -662,7 +668,11 @@ async function montar(m) {
     if (!m.corte && !m.faca) m.corte = estimarCorte(c, wmm);
     if (m.limpar) limparCaixas(ctx, camposDe(m), c.width, c.height);
   }
-  if (m.marcaSel) await aplicarMarca(ctx, m, c.width, c.height);
+  if (m.marcaSel) {
+    c.corTexto = m.cor;
+    if (m.marcaSel.cor1 && $('recolorir').checked) c.corTexto = recolorir(ctx, m, c.width, c.height);
+    await aplicarMarca(ctx, m, c.width, c.height);
+  }
   return c;
 }
 /* estima o contorno da etiqueta: recuo da borda e raio dos cantos (mm) */
@@ -704,6 +714,79 @@ function limparCaixas(ctx, campos, W, H) {
   }
 }
 /* troca a logo (área da logo) e os dados da empresa (área do cabeçalho) pelos da marca escolhida */
+/* ---------- cores: troca as cores do modelo pelas da marca ---------- */
+function rgbHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0;
+  if (mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; }
+  return [h, s, l];
+}
+function hslRgb(h, s, l) {
+  if (!s) return [l * 255, l * 255, l * 255];
+  const q = l < .5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q, f = t => { t = (t % 360 + 360) % 360 / 360; return 255 * (t < 1 / 6 ? p + (q - p) * 6 * t : t < .5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p); };
+  return [f(h + 120), f(h), f(h - 120)];
+}
+const difH = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+/* cores marcantes de uma imagem: picos de matiz entre os pixels saturados (ignora branco, cinza e preto) */
+function paleta(d, pular) {
+  const hist = new Float64Array(36), soma = Array.from({ length: 36 }, () => [0, 0, 0, 0]); let tot = 0;
+  const passo = Math.max(1, Math.round(d.length / 4 / 250000)) * 4;
+  for (let i = 0; i < d.length; i += passo) {
+    if (d[i + 3] < 200 || (pular && pular(i / 4))) continue;
+    const [h, s, l] = rgbHsl(d[i], d[i + 1], d[i + 2]); tot++;
+    if (s < .35 || l < .12 || l > .88) continue;
+    const k = Math.floor(h / 10) % 36; hist[k]++; soma[k][0] += h; soma[k][1] += s; soma[k][2] += l; soma[k][3]++;
+  }
+  const picos = [];
+  for (let k = 0; k < 36; k++) { const v = hist[(k + 35) % 36] + hist[k] + hist[(k + 1) % 36]; if (hist[k] >= hist[(k + 35) % 36] && hist[k] >= hist[(k + 1) % 36] && v > tot * .004) picos.push({ k, v }); }
+  picos.sort((a, b) => b.v - a.v);
+  const out = [];
+  for (const p of picos) { const q = soma[p.k]; if (!q[3]) continue; const c = { h: q[0] / q[3], s: q[1] / q[3], l: q[2] / q[3], peso: p.v }; if (out.every(o => difH(o.h, c.h) > 35)) out.push(c); if (out.length === 2) break; }
+  return out;
+}
+/* leva um tom do modelo (h,s,l de origem) para a cor da marca, mantendo claro/escuro relativos */
+function mapaTom(o, alvo) {
+  const [hb, sb, lb] = rgbHsl(...hexRgb(alvo));
+  return (h, s, l) => {
+    const ds = o.s > .05 ? s / o.s : 1, s2 = Math.min(1, sb * ds);
+    const l2 = l <= o.l ? l * lb / Math.max(.01, o.l) : lb + (l - o.l) * (1 - lb) / Math.max(.01, 1 - o.l);
+    return [hb, s2, Math.max(0, Math.min(1, l2))];
+  };
+}
+function recolorir(ctx, m, W, H) {
+  const b = m.marcaSel, img = ctx.getImageData(0, 0, W, H), d = img.data, A = m.areas || {};
+  const fora = A.logo ? (p => { const x = p % W / W, y = Math.floor(p / W) / H; return x >= A.logo.x && x <= A.logo.x + A.logo.w && y >= A.logo.y && y <= A.logo.y + A.logo.h; }) : null;
+  const tons = paleta(d, fora);
+  if (!tons.length) return m.cor;
+  const alvos = [b.cor1, b.cor2 || b.cor1], mapas = tons.map((t, i) => ({ t, f: mapaTom(t, alvos[i]) }));
+  const cache = new Map();
+  for (let i = 0; i < d.length; i += 4) {
+    const key = d[i] << 16 | d[i + 1] << 8 | d[i + 2]; let v = cache.get(key);
+    if (v === undefined) {
+      v = null; const [h, s, l] = rgbHsl(d[i], d[i + 1], d[i + 2]);
+      if (s > .12) for (const { t, f } of mapas) {
+        const dh = difH(h, t.h); if (dh > 38) continue;
+        const w = Math.min(1, (38 - dh) / 14) * Math.min(1, (s - .12) / .15), n = hslRgb(...f(h, s, l));
+        v = [d[i] + (n[0] - d[i]) * w, d[i + 1] + (n[1] - d[i + 1]) * w, d[i + 2] + (n[2] - d[i + 2]) * w]; break;
+      }
+      if (cache.size < 200000) cache.set(key, v);
+    }
+    if (v) { d[i] = v[0]; d[i + 1] = v[1]; d[i + 2] = v[2]; }
+  }
+  ctx.putImageData(img, 0, 0);
+  /* cor dos números: a mesma troca aplicada à cor original do modelo */
+  const [h, s, l] = rgbHsl(...hexRgb(m.cor || '#2e3092'));
+  for (const { t, f } of mapas) if (s > .12 && difH(h, t.h) <= 38) return rgbHex(hslRgb(...f(h, s, l)));
+  return m.cor;
+}
+/* cores da marca tiradas da logo: principal (fundo escuro ou cor mais forte) e destaque */
+function coresDaLogo(c, fundo) {
+  const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, tons = paleta(d), hx = t => rgbHex(hslRgb(t.h, t.s, t.l));
+  const [, sf, lf] = rgbHsl(...hexRgb(fundo)), fundoForte = lf < .85;
+  const cor1 = fundoForte ? fundo : tons[0] ? hx(tons[0]) : '#333333';
+  const resto = tons.filter(t => !fundoForte || sf < .2 || difH(t.h, rgbHsl(...hexRgb(fundo))[0]) > 35);
+  const cor2 = resto.length ? hx(fundoForte ? resto[0] : resto[1] || resto[0]) : cor1;
+  return [cor1, cor2];
+}
 /* cor que mais aparece num retângulo (o fundo, já que o texto é minoria) */
 function corModa(ctx, r) {
   const d = ctx.getImageData(Math.round(r.x), Math.round(r.y), Math.max(1, Math.round(r.w)), Math.max(1, Math.round(r.h))).data, cont = new Map();
@@ -715,7 +798,7 @@ function corModa(ctx, r) {
 async function aplicarMarca(ctx, m, W, H) {
   const b = m.marcaSel, A = m.areas, px = a => ({ x: a.x * W, y: a.y * H, w: a.w * W, h: a.h * H });
   if (A.cab && b.cabecalho.trim()) {
-    const r = px(A.cab), bg = corModa(ctx, r), cor = corDoTexto(ctx, r) || [46, 48, 146];
+    const r = px(A.cab), bg = corModa(ctx, r), cor = corDoTexto(ctx, r, bg) || [46, 48, 146];
     ctx.fillStyle = rgbHex(bg); ctx.fillRect(r.x, r.y, r.w, r.h);
     const lin = b.cabecalho.split('\n').map(l => l.trim()).filter(Boolean), lh = r.h / lin.length;
     ctx.fillStyle = rgbHex(cor); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -782,7 +865,7 @@ function tracarCorte(ctx, m, dx, dy, k, wpt, hpt) {
 }
 function etiqueta(ctx, img, m, dx, dy, k, wpt, hpt, ano, serie) {
   ctx.drawImage(img, dx * k, dy * k, wpt * k, hpt * k);
-  ctx.fillStyle = m.cor || '#2e3092';
+  ctx.fillStyle = img.corTexto || m.cor || '#2e3092';
   const cx = caixaTexto(m, wpt, hpt);
   const medir = (s, fs) => { ctx.font = fonteCss(m, fs * k); return ctx.measureText(s).width / k; };
   for (const [s, b] of [[ano, cx.ano], [serie, cx.serie]]) {
@@ -876,6 +959,7 @@ function atualizar() {
   const { v, erro, m } = ler(), msg = $('msg'), r = $('resumo');
   $('persbox').hidden = v.folha !== 'pers';
   { const mb = modeloBase(), tem = temAreas(mb); $('marcabox').hidden = !tem; $('marcainfo').hidden = !tem;
+    $('recolorbox').hidden = !tem || !$('marca').value;
     if (tem) { $('marca').options[0].textContent = 'Original do modelo' + (mb.marcaOrig ? ' (' + mb.marcaOrig + ')' : '');
       $('marcainfo').textContent = 'A logo' + (mb.areas.cab ? ' e os dados da empresa' : '') + ' do modelo são trocados pelos da marca escolhida. Cadastre marcas na aba Modelos.'; } }
   $('ano').closest('label').hidden = !!m && !temAno(m); $('ini').closest('label').hidden = !!m && !temSerie(m);
@@ -1232,7 +1316,7 @@ async function gerar(e) {
     if (!r.png) r.png = m.tipo === 'pronta' && /^data:image\/jpeg/.test(m.src) ? r.canvas.toDataURL('image/jpeg', .93) : r.canvas.toDataURL('image/png');
     const fmtImg = r.png.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG';
     const doc = new window.jspdf.jsPDF({ unit: 'pt', format: [L.pw, L.ph], orientation: ori, compress: true });
-    const cor = hexRgb(m.cor || '#2e3092'), cx = caixaTexto(m, L.lw, L.lh);
+    const cor = hexRgb(r.canvas.corTexto || m.cor || '#2e3092'), cx = caixaTexto(m, L.lw, L.lh);
     const medir = (s, fs) => { doc.setFontSize(fs); return doc.getTextWidth(s); };
     for (let i = 0; i < v.qtd; i++) {
       const k = i % A.porPag;
@@ -1757,9 +1841,9 @@ function limparCotas(ctx, W, H) {
 
 /* ---------- detecção das caixas de ano e número ---------- */
 function achadosCaixas(canvas) { const guarda = cxs; detectarCampos(canvas); const l = ultimosAchados; cxs = guarda; return l; }
-function corDoTexto(ctx, r) {
+function corDoTexto(ctx, r, bg0) {
   try {
-    const bg = fundoAnel(ctx, r);
+    const bg = bg0 || fundoAnel(ctx, r);
     const dd = ctx.getImageData(Math.round(r.x), Math.round(r.y), Math.max(1, Math.round(r.w)), Math.max(1, Math.round(r.h))).data;
     const px = [];
     for (let i = 0; i < dd.length; i += 4) { const dist = Math.abs(dd[i] - bg[0]) + Math.abs(dd[i + 1] - bg[1]) + Math.abs(dd[i + 2] - bg[2]); if (dist > 120) px.push([dist, dd[i], dd[i + 1], dd[i + 2]]); }
@@ -2243,6 +2327,7 @@ $('f').addEventListener('submit', gerar);
 $('corte').addEventListener('change', () => { atualizar(); $('corteinfo').hidden = !$('corte').checked; });
 $('modelo').addEventListener('change', trocouModelo);
 $('marca').addEventListener('change', () => { continuidade(true); pagina = 0; atualizar(); });
+$('recolorir').addEventListener('change', () => { for (const k of [...cache.keys()]) if (k.includes('@')) cache.delete(k); pagina = 0; atualizar(); });
 /* ---------- cadastro de marcas ---------- */
 let bEdit = null, bLogo = '';
 function listarMarcas() {
@@ -2250,7 +2335,8 @@ function listarMarcas() {
   todasMarcas().forEach(b => {
     const li = document.createElement('li'), lg = document.createElement('div'), im = document.createElement('img'), h = document.createElement('h3'), tp = document.createElement('span'), row = document.createElement('div');
     lg.className = 'lg'; lg.style.background = b.fundo; im.alt = 'Logo ' + b.nome; if (b.logo) im.src = b.logo; lg.append(im);
-    h.textContent = b.nome; tp.className = 'tp'; tp.textContent = (b.cabecalho || 'Sem cabeçalho') ; row.className = 'row';
+    h.textContent = b.nome; tp.className = 'tp';
+    if (b.cor1) { const cs = document.createElement('span'); cs.className = 'cores'; for (const c of [b.cor1, b.cor2]) { const i = document.createElement('i'); i.style.background = c; cs.append(i); } h.append(cs); } tp.textContent = (b.cabecalho || 'Sem cabeçalho') ; row.className = 'row';
     const fixa = marcasFixas.some(f => f.id === b.id), minha = minhasMarcas.some(f => f.id === b.id);
     const bt = (t, c, fn) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; if (c) x.className = c; x.addEventListener('click', fn); row.append(x); };
     bt('Editar', '', () => editarMarca(b));
@@ -2262,6 +2348,7 @@ function editarMarca(b) {
   bEdit = b || null; bLogo = b ? b.logo : '';
   $('bftit').textContent = b ? 'Editar marca ' + b.nome : 'Nova marca'; $('bnova').hidden = !b;
   $('bnome').value = b ? b.nome : ''; $('bfundo').value = b ? b.fundo : '#ffffff'; $('bcab').value = b ? b.cabecalho : '';
+  $('bcor1').value = (b && b.cor1) || '#2e3092'; $('bcor2').value = (b && b.cor2) || '#e6007e';
   $('bprev').hidden = !bLogo; $('bimg').src = bLogo || ''; $('bprev').style.background = ''; $('bmsg').textContent = '';
   if (b) $('bform').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
@@ -2293,6 +2380,7 @@ $('blogo').addEventListener('change', async () => {
     if (vazia(c)) throw new Error('Esse arquivo está em branco.');
     const t = aparar(c); c = t.canvas;
     if (t.fundo) $('bfundo').value = t.fundo;
+    { const [c1, c2] = coresDaLogo(c, $('bfundo').value); $('bcor1').value = c1; $('bcor2').value = c2; }
     bLogo = c.toDataURL('image/png'); $('bimg').src = bLogo; $('bprev').hidden = false;
     if (!$('bnome').value.trim()) $('bnome').value = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\blogo\b/i, '').trim().slice(0, 60);
     em.textContent = 'Logo pronta. Confira a cor de fundo e salve.';
@@ -2323,7 +2411,7 @@ $('bsalvar').addEventListener('click', async () => {
   if (!nome) { em.className = 'msg err'; em.textContent = 'Dê um nome para a marca.'; $('bnome').focus(); return; }
   if (!bLogo && !$('bcab').value.trim()) { em.className = 'msg err'; em.textContent = 'Envie a logo ou preencha o cabeçalho da marca.'; return; }
   if (todasMarcas().some(b => b.nome.toLowerCase() === nome.toLowerCase() && (!bEdit || b.id !== bEdit.id))) { em.className = 'msg err'; em.textContent = 'Já existe uma marca com esse nome.'; return; }
-  const b = normMarca({ id: bEdit ? bEdit.id : 'b' + Date.now(), nome, logo: bLogo, fundo: $('bfundo').value, cabecalho: $('bcab').value });
+  const b = normMarca({ id: bEdit ? bEdit.id : 'b' + Date.now(), nome, logo: bLogo, fundo: $('bfundo').value, cabecalho: $('bcab').value, cor1: $('bcor1').value, cor2: $('bcor2').value });
   try { await idb.gravarMarca(b); } catch (e) { em.className = 'msg err'; em.textContent = 'Não foi possível salvar a marca neste navegador.'; return; }
   minhasMarcas = [...minhasMarcas.filter(x => x.id !== b.id), b]; limparCache(b.id);
   preencherMarcas(); listarMarcas(); editarMarca(null); atualizar();
