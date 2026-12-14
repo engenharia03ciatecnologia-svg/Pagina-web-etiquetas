@@ -668,6 +668,7 @@ function normalizar(m) {
   if (m.areas && (okA(m.areas.logo) || okA(m.areas.cab) || okA(m.areas.logo2))) n.areas = { logo: okA(m.areas.logo) ? m.areas.logo : null, cab: okA(m.areas.cab) ? m.areas.cab : null, logo2: okA(m.areas.logo2) ? m.areas.logo2 : null };
   if (m.marcaOrig) n.marcaOrig = String(m.marcaOrig).slice(0, 120);
   if (m.variantDe) n.variantDe = String(m.variantDe).slice(0, 80);
+  if (m.srcSang && +m.sangria > 0 && +m.sangria <= 10) { n.srcSang = m.srcSang; n.sangria = +m.sangria; }
   if (Array.isArray(m.faca) && m.faca.length > 1 && m.faca.length < 60000 && m.faca.every(c => Array.isArray(c) && /^[MLCZ]$/.test(c[0]))) { n.faca = m.faca; if (m.facaOrigem) n.facaOrigem = String(m.facaOrigem).slice(0, 80); }
   return n;
 }
@@ -911,6 +912,8 @@ async function modeloPronto(id) {
   if (cache.has(id)) return cache.get(id);
   const [mid, bid] = id.split('@'), m = comMarca(todos().find(x => x.id === mid), bid); if (!m) return null;
   const r = { canvas: await montar(m), png: null };
+  /* arte original com sangria de verdade (a sobra do PDF além do corte); com marca adaptada usa a borda esticada */
+  if (m.srcSang && !m.marcaSel) { try { r.sangImg = await carregarImg(m.srcSang); r.sangMm = m.sangria; } catch (e) {} }
   cache.set(id, r); return r;
 }
 
@@ -1044,6 +1047,24 @@ function layout(v) {
   if (cols < 1 || rows < 1) return null;
   const gw = cols * lw + (cols - 1) * g, gh = rows * lh + (rows - 1) * g;
   return { pw, ph, cols, rows, g, x0: (pw - gw) / 2, y0: (ph - gh) / 2, lw, lh, nome };
+}
+/* sangria: a arte passa um pouco da linha de corte (até 2 mm, sem invadir a vizinha), assim um corte
+   levemente desalinhado da plotter nunca pega o branco da folha */
+const SANGRIA_MM = 2;
+const sangriaPt = L => $('corte').checked && L && L.g > 0 ? Math.min(SANGRIA_MM * MM, L.g / 2) : 0;
+function comSangria(r, m) {
+  if (r.sang) return r.sang;
+  if (r.sangImg) {
+    const d = dims(m), im = r.sangImg, o = document.createElement('canvas'); o.width = im.naturalWidth; o.height = im.naturalHeight; o.getContext('2d').drawImage(im, 0, 0);
+    o.frac = r.sangMm / d.wmm; o.fracH = r.sangMm / d.hmm; r.sang = o; return o;
+  }
+  const c = r.canvas, s = Math.round(c.width / dims(m).wmm * SANGRIA_MM), W = c.width, H = c.height, o = document.createElement('canvas');
+  o.width = W + 2 * s; o.height = H + 2 * s; const x = o.getContext('2d');
+  x.drawImage(c, 0, 0, W, 1, s, 0, W, s); x.drawImage(c, 0, H - 1, W, 1, s, H + s, W, s);          /* estica as bordas para fora */
+  x.drawImage(c, 0, 0, 1, H, 0, s, s, H); x.drawImage(c, W - 1, 0, 1, H, W + s, s, s, H);
+  x.drawImage(c, 0, 0, 1, 1, 0, 0, s, s); x.drawImage(c, W - 1, 0, 1, 1, W + s, 0, s, s); x.drawImage(c, 0, H - 1, 1, 1, 0, H + s, s, s); x.drawImage(c, W - 1, H - 1, 1, 1, W + s, H + s, s, s);
+  x.drawImage(c, s, s);
+  o.frac = s / W; o.fracH = s / H; r.sang = o; return o;
 }
 const pos = (L, k) => [L.x0 + (k % L.cols) * (L.lw + L.g), L.y0 + Math.floor(k / L.cols) * (L.lh + L.g)];
 
@@ -1214,6 +1235,8 @@ function desenharFolha() {
       ctx.globalAlpha = e; ctx.translate(cx, cy - (1 - e) * A.L.lh * .35 * k); ctx.scale(sc, sc); ctx.translate(-cx, -cy);
     }
     if (sim && j < cur) { ctx.shadowColor = 'rgba(11,37,82,.35)'; ctx.shadowBlur = 6 * k; ctx.shadowOffsetY = 1.5 * k; }
+    const sg = sangriaPt(A.L);
+    if (sg > 0) { const sc = comSangria(r, A.m), bx = A.L.lw * sc.frac, by = A.L.lh * sc.fracH; ctx.save(); ctx.beginPath(); ctx.rect((dx - sg) * k, (dy - sg) * k, (A.L.lw + 2 * sg) * k, (A.L.lh + 2 * sg) * k); ctx.clip(); ctx.drawImage(sc, (dx - bx) * k, (dy - by) * k, (A.L.lw + 2 * bx) * k, (A.L.lh + 2 * by) * k); ctx.restore(); }
     etiqueta(ctx, r.canvas, A.m, dx, dy, k, A.L.lw, A.L.lh, A.v.ano, fmt(A.v.ini + i, A.v.dig));
     ctx.shadowColor = 'transparent';
     if (sim) {
@@ -1409,14 +1432,20 @@ async function gerar(e) {
     if (!r.png) r.png = m.tipo === 'pronta' && /^data:image\/jpeg/.test(m.src) ? r.canvas.toDataURL('image/jpeg', .93) : r.canvas.toDataURL('image/png');
     const fmtImg = r.png.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG';
     const doc = new window.jspdf.jsPDF({ unit: 'pt', format: [L.pw, L.ph], orientation: ori, compress: true });
-    const cor = hexRgb(r.canvas.corTexto || m.cor || '#2e3092'), cx = caixaTexto(m, L.lw, L.lh);
+    const cor = hexRgb(r.canvas.corTexto || m.cor || '#2e3092'), cx = caixaTexto(m, L.lw, L.lh), sg = sangriaPt(L);
+    let pngS = null, bx = 0, by = 0;
+    if (sg > 0) { const sc = comSangria(r, m); pngS = fmtImg === 'JPEG' ? sc.toDataURL('image/jpeg', .93) : sc.toDataURL('image/png'); bx = L.lw * sc.frac; by = L.lh * sc.fracH; }
     const medir = (s, fs) => { doc.setFontSize(fs); return doc.getTextWidth(s); };
     for (let i = 0; i < v.qtd; i++) {
       const k = i % A.porPag;
       if (i > 0 && k === 0) doc.addPage([L.pw, L.ph], ori);
       if (k === 0) { doc.setFont(famDe(m), negDe(m) ? 'bold' : 'normal'); doc.setTextColor(...cor); }
       const [dx, dy] = pos(L, k);
-      doc.addImage(r.png, fmtImg, dx, dy, L.lw, L.lh, 'modelo-' + m.id, 'NONE');
+      if (pngS) {   /* arte com sangria, recortada no meio do espaço entre etiquetas */
+        doc.saveGraphicsState(); doc.rect(dx - sg, dy - sg, L.lw + 2 * sg, L.lh + 2 * sg, null); doc.clip(); doc.discardPath();
+        doc.addImage(pngS, fmtImg, dx - bx, dy - by, L.lw + 2 * bx, L.lh + 2 * by, 'modelo-s-' + m.id, 'NONE');
+        doc.restoreGraphicsState();
+      } else doc.addImage(r.png, fmtImg, dx, dy, L.lw, L.lh, 'modelo-' + m.id, 'NONE');
       for (const [s, b] of [[v.ano, cx.ano], [fmt(v.ini + i, v.dig), cx.serie]]) {
         if (!b) continue;
         const t = medidasTexto(medir, s, b, m); doc.setFontSize(t.fs); doc.text(s, dx + t.x, dy + t.y);
@@ -1882,6 +1911,17 @@ $('crok').addEventListener('click', async () => {
     $('mw').value = mm(ed.wmm); $('mh').value = mm(ed.hmm);
     ed.faca = null; ed.facaOrigem = '';
     if (pagina0.faca && /rosa/.test(pagina0.faca.origem)) tirarLinhaRosa(c, pagina0.faca.caminhos, c.width / sel.w, sel);
+    ed.srcSang = null; ed.sangria = 0;
+    if (pagina0.faca && pagina0.pdf && !/rosa/.test(pagina0.faca.origem)) {
+      try {
+        const sm = 3, sp = sm * pagina0.pxmm, x0 = sel.x - sp, y0 = sel.y - sp, esc = c.width / sel.w;
+        const cs = document.createElement('canvas'); cs.width = Math.round((sel.w + 2 * sp) * esc); cs.height = Math.round((sel.h + 2 * sp) * esc);
+        const cx2 = cs.getContext('2d'); cx2.fillStyle = '#fff'; cx2.fillRect(0, 0, cs.width, cs.height);
+        const e2 = pagina0.escala * esc, vp2 = pagina0.pagina.getViewport({ scale: e2, rotation: pagina0.rotacao, offsetX: -x0 / pagina0.escala * e2, offsetY: -y0 / pagina0.escala * e2 });
+        await pagina0.pagina.render({ canvasContext: cx2, viewport: vp2 }).promise;
+        ed.srcSang = cs.toDataURL('image/jpeg', .9); ed.sangria = sm;
+      } catch (e) { console.warn('sangria', e); }
+    }
     if (pagina0.faca) {
       const r5 = v => Math.round(v * 1e5) / 1e5;
       ed.faca = []; for (const cm of pagina0.faca.caminhos) for (const q of cm.cmds) ed.faca.push([q[0], ...q.slice(1).map((v, i) => r5(i % 2 ? (v - sel.y) / sel.h : (v - sel.x) / sel.w))]);

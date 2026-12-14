@@ -866,6 +866,8 @@
     "fundo": "imagem"
    }
   },
-  "marcaOrig": "TraceOX, Sigmacia"
+  "marcaOrig": "TraceOX, Sigmacia",
+  "srcSang": "assets/modelo_policarbonato_icv_lite_sang.jpg",
+  "sangria": 3
  }
 ]
