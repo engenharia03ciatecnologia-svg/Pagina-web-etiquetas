@@ -293,6 +293,10 @@ details .reset{margin-top:12px}
 <label>Largura da folha <small>mm</small><input id="fw" inputmode="decimal" value="210"></label>
 <label>Altura da folha <small>mm</small><input id="fh" inputmode="decimal" value="297"></label>
 </div>
+<div class="espaco">
+<label for="esp">Espaço entre etiquetas <small>mm (padrão 3, mín. 2)</small></label>
+<div class="espctl"><input type="range" id="espr" min="2" max="20" step=".5" value="3" aria-label="Espaço entre etiquetas"><input id="esp" inputmode="decimal" value="3"><span>mm</span></div>
+</div>
 <label class="chk"><input type="checkbox" id="corte" checked> Linha de corte para a plotter</label>
 <p class="escala" id="corteinfo">O PDF leva o contorno de cada etiqueta na cor especial de corte. O programa da plotter usa essa linha para cortar e coloca as marcas de registro.</p>
 </fieldset>
@@ -308,10 +312,7 @@ details .reset{margin-top:12px}
 </fieldset>
 <details>
 <summary>Mais opções</summary>
-<div class="r2">
 <label>Margem da folha <small>mm (padrão 8)</small><input id="mar" inputmode="decimal" value="8"></label>
-<label>Espaço entre etiquetas <small>mm (padrão 3, mín. 2)</small><input id="esp" inputmode="decimal" value="3"></label>
-</div>
 <label>Nome da cor de corte <small>padrão CutContour (Roland, Summa, Mimaki)</small><input id="corcorte" value="CutContour" autocomplete="off" spellcheck="false"></label>
 <label>Zeros à esquerda no número<select id="dig"><option value="0">Não (padrão)</option><option value="3">001</option><option value="4">0001</option><option value="5">00001</option><option value="6">000001</option></select></label>
 <button type="button" class="reset" id="reset">Restaurar padrões</button>
@@ -426,6 +427,12 @@ details .reset{margin-top:12px}
 .dica:empty{display:none}
 .ctl{display:grid;gap:12px}
 .sl2{grid-template-columns:minmax(0,1fr) 3.5em;align-self:end}
+.espaco{display:grid;gap:6px}
+.espaco>label{font-weight:600}
+.espctl{display:grid;grid-template-columns:minmax(0,1fr) 5.5em auto;gap:10px;align-items:center}
+.espctl input[type=range]{width:100%;accent-color:var(--blue);margin:0}
+.espctl #esp{margin-top:0;text-align:center}
+.espctl span{color:var(--mut);font-size:14px}
 .sl2 span{grid-column:1/-1}
 input[type=color]{padding:4px;height:46px;cursor:pointer}
 .edbtns{display:flex;flex-wrap:wrap;gap:10px}
@@ -1071,6 +1078,7 @@ const pos = (L, k) => [L.x0 + (k % L.cols) * (L.lw + L.g), L.y0 + Math.floor(k /
 function atualizar() {
   const { v, erro, m } = ler(), msg = $('msg'), r = $('resumo');
   $('persbox').hidden = v.folha !== 'pers';
+  { const e = pf($('esp').value); if (e >= 2 && e <= 20 && document.activeElement !== $('espr')) $('espr').value = e; }
   { const b = todasMarcas().find(x => x.id === $('marca').value);
     $('recolorbox').hidden = !(m && m.marcaSel); $('marcainfo').hidden = !(m && b);
     if (m && b) $('marcainfo').textContent = m.arteDaMarca ? 'Arte própria da ' + b.nome + ' para este tipo.' : m.marcaSel ? 'Tipo adaptado para a ' + b.nome + ': logo' + (m.areas.cab ? ', dados da empresa' : '') + ' e cores da ' + b.nome + '.' : 'Etiqueta original da ' + b.nome + '.'; }
@@ -2698,6 +2706,9 @@ function trocouModelo() {
 $('f').addEventListener('submit', gerar);
 $('corte').addEventListener('change', () => { atualizar(); $('corteinfo').hidden = !$('corte').checked; });
 $('modelo').addEventListener('change', trocouModelo);
+/* espaço entre etiquetas: régua e número andam juntos */
+$('espr').addEventListener('input', () => { $('esp').value = String($('espr').value).replace('.', ','); $('esp').dispatchEvent(new Event('input', { bubbles: true })); });
+$('esp').addEventListener('input', () => { const v = pf($('esp').value); if (v >= 2 && v <= 20) $('espr').value = v; });
 $('marca').addEventListener('change', () => { const antes = $('modelo').value; preencherSelect(); if (antes && !$('modelo').value) $('msg').textContent = ''; trocouModelo(); });
 $('recolorir').addEventListener('change', () => { for (const k of [...cache.keys()]) if (k.includes('@')) cache.delete(k); pagina = 0; atualizar(); });
 /* ---------- marca nova tirada da etiqueta aberta no editor ---------- */
