@@ -922,7 +922,8 @@ function continuarArte(ctx, r) {
 }
 async function modeloPronto(id) {
   if (cache.has(id)) return cache.get(id);
-  const [mid, bid] = id.split('@'), m = comMarca(todos().find(x => x.id === mid), bid); if (!m) return null;
+  /* procura também entre os excluídos/escondidos: quem pede pode ser a prévia de reserva */
+  const [mid, bid] = id.split('@'), base = todos().find(x => x.id === mid) || [...meus, ...fixos].find(x => x.id === mid), m = base && comMarca(base, bid); if (!m) return null;
   const r = { canvas: await montar(m), png: null };
   /* arte original com sangria de verdade (a sobra do PDF além do corte); com marca adaptada usa a borda esticada */
   if (m.srcSang && !m.marcaSel) { try { r.sangImg = await carregarImg(m.srcSang); r.sangMm = m.sangria; } catch (e) {} }
@@ -1132,12 +1133,12 @@ function tamCanvas(cv, maxW, ratio) {
 }
 function desenharGrande() {
   const cv = $('big'), ctx = cv.getContext('2d');
-  const m = modeloAtual() || fixos[0]; if (!m) return;
+  const m = modeloAtual() || todos()[0] || fixos[0]; if (!m) return;
   const wpt = A ? A.v.lw : dims(m).wmm * MM, hpt = A ? A.v.lh : dims(m).hmm * MM;
   const W = tamCanvas(cv, 1400, hpt / wpt);
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
   const r = cache.get(m.id);
-  if (!r) { modeloPronto(m.id).then(() => desenharGrande()).catch(() => {}); return; }
+  if (!r) { modeloPronto(m.id).then(x => { if (x && cache.has(m.id)) desenharGrande(); }).catch(() => {}); return; }   /* sem modelo pronto, não tenta de novo (evita laço) */
   const v = A ? A.v : { ano: /^\d{4}$/.test($('ano').value) ? $('ano').value : ANO_ATUAL, ini: num($('ini').value) || 1, dig: +$('dig').value };
   etiqueta(ctx, r.canvas, m, 0, 0, W / wpt, wpt, hpt, v.ano, fmt(v.ini, v.dig));
   $('bigcap').textContent = m.nome + ' · nº ' + fmt(v.ini, v.dig);
@@ -1218,7 +1219,7 @@ function desenharFolha() {
   $('prev').disabled = !A || pagina === 0; $('next').disabled = !A || pagina >= A.pags - 1;
   $('ptitle').textContent = A && A.pags > 1 ? 'Prévia da página ' + (pagina + 1) : 'Prévia da folha';
   const r = A && cache.get(A.m.id);
-  if (A && !r) { modeloPronto(A.m.id).then(() => desenharFolha()).catch(() => {}); return; }
+  if (A && !r) { modeloPronto(A.m.id).then(x => { if (x) desenharFolha(); }).catch(() => {}); return; }
   if (!A) {
     ctx.fillStyle = '#6a7a96'; ctx.textAlign = 'center';
     ctx.font = '600 ' + Math.round(W / 34) + 'px Inter, system-ui, sans-serif';
