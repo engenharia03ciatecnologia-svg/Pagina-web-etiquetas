@@ -1051,7 +1051,7 @@ function layout(v) {
 /* sangria: a arte passa um pouco da linha de corte (até 2 mm, sem invadir a vizinha), assim um corte
    levemente desalinhado da plotter nunca pega o branco da folha */
 const SANGRIA_MM = 2;
-const sangriaPt = L => $('corte').checked && L && L.g > 0 ? Math.min(SANGRIA_MM * MM, L.g / 2) : 0;
+const sangriaPt = L => $('corte').checked && L && L.g > 0 ? Math.min(SANGRIA_MM * MM, L.g / 3) : 0;   /* um terço do espaço de cada lado: sobra um terço livre entre as etiquetas */
 function comSangria(r, m) {
   if (r.sang) return r.sang;
   if (r.sangImg) {
