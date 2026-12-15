@@ -272,6 +272,20 @@ details .reset{margin-top:12px}
 .go[aria-disabled=true]{background:light-dark(#9db6d8,#2a4670);box-shadow:none;cursor:not-allowed}
 .go:disabled{opacity:.6;cursor:wait}
 .msg{font-size:14px;margin:0;min-height:1.4em}
+.confirma{border:0;padding:0;border-radius:18px;max-width:min(420px,calc(100vw - 32px));width:100%;background:var(--card);color:var(--ink);box-shadow:0 24px 60px rgba(8,30,70,.35)}
+.confirma::backdrop{background:rgba(8,22,48,.45);backdrop-filter:blur(2px)}
+.confirma[open]{animation:confIn .18s ease-out}
+@keyframes confIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+.confirma .cx{padding:22px 22px 18px;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:start}
+.confirma .ico{grid-row:span 2;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--err) 12%,transparent);color:var(--err)}
+.confirma.neutro .ico{background:color-mix(in srgb,var(--blue) 12%,transparent);color:var(--blue2)}
+.confirma h3{margin:2px 0 0;font-size:17px}
+.confirma p{margin:0;color:var(--mut);font-size:14px;line-height:1.45}
+.confirma .bt{display:flex;justify-content:flex-end;gap:10px;padding:14px 22px 20px}
+.confirma .bt button{font:inherit;font-weight:700;font-size:14px;padding:10px 18px;border-radius:999px;cursor:pointer;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.confirma .bt .ok{background:var(--err);border-color:var(--err);color:#fff}
+.confirma.neutro .bt .ok{background:var(--blue);border-color:var(--blue)}
+.confirma .bt button:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:2px}
 .msg.err{color:var(--err)}.msg.ok{color:light-dark(#137a3a,#5fd98b)}
 .aviso{font-size:13px;color:var(--mut);margin:0}
 .hist{grid-column:1/-1}
@@ -1865,21 +1879,29 @@ async function exportar(m) {
   baixar(new Blob([JSON.stringify(dados)], { type: 'application/json' }), 'modelo-' + m.nome.normalize('NFD').replace(/[^\w]+/g, '-').toLowerCase() + '.json');
   $('mmsg').className = 'msg ok'; $('mmsg').textContent = 'Modelo "' + m.nome + '" exportado.';
 }
-let excluirPendente = null;
+/* janela de confirmação (substitui o "clique de novo"): Cancelar já vem com o foco, Esc ou clique fora cancela */
+function confirmar(titulo, texto, botao = 'Excluir', neutro = false) {
+  const d = $('confirma');
+  $('conft').textContent = titulo; $('confp').textContent = texto; $('confsim').textContent = botao; d.classList.toggle('neutro', neutro);
+  return new Promise(res => {
+    const fim = v => { d.close(); $('confsim').onclick = $('confnao').onclick = d.onclick = d.oncancel = null; res(v); };
+    $('confsim').onclick = () => fim(true); $('confnao').onclick = () => fim(false);
+    d.oncancel = e => { e.preventDefault(); fim(false); };
+    d.onclick = e => { const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) fim(false); };
+    d.showModal(); $('confnao').focus();
+  });
+}
 async function excluirModelo(m, modo) {
-  const chave = m.id + ':' + modo, restaurar = modo === 'restaurar';
-  if (excluirPendente !== chave) {
-    excluirPendente = chave; $('mmsg').className = 'msg err';
-    $('mmsg').textContent = restaurar ? 'Clique em Restaurar original de novo para desfazer os ajustes de "' + m.nome + '".' : 'Clique em Excluir de novo para apagar o modelo "' + m.nome + '".' + (ehFixo(m.id) ? ' (É um modelo fixo: dá para trazer de volta depois.)' : '');
-    setTimeout(() => { if (excluirPendente === chave) { excluirPendente = null; $('mmsg').textContent = ''; } }, 5000);
-    return;
-  }
-  excluirPendente = null;
+  const restaurar = modo === 'restaurar';
+  const ok = restaurar
+    ? await confirmar('Restaurar o original?', 'Os ajustes feitos em "' + m.nome + '" serão desfeitos e o tipo volta a ser como veio no site.', 'Restaurar', true)
+    : await confirmar('Excluir o tipo "' + m.nome + '"?', ehFixo(m.id) ? 'Ele sai da lista. Como é um tipo que já vem no site, dá para trazer de volta depois em "Trazer de volta".' : 'Ele será apagado deste navegador. Não dá para desfazer.');
+  if (!ok) return;
   try { await idb.apagar(m.id); } catch (e) {}
   meus = meus.filter(x => x.id !== m.id); limparCache(m.id);
   if (!restaurar && ehFixo(m.id)) ocultar('modelos', m.id, true);
   preencherSelect(); listarModelos(); if ($('modelo').value === m.id || !$('modelo').value) trocouModelo(); else atualizar();
-  $('mmsg').className = 'msg'; $('mmsg').textContent = restaurar ? 'Modelo "' + m.nome + '" voltou ao original.' : 'Modelo "' + m.nome + '" excluído.';
+  $('mmsg').className = 'msg'; $('mmsg').textContent = restaurar ? 'Tipo "' + m.nome + '" voltou ao original.' : 'Tipo "' + m.nome + '" excluído.';
 }
 function restaurarExcluidos(tipo) {
   const o = ocultos(); o[tipo] = []; store.set('etq-ocultos', o);
@@ -3124,11 +3146,9 @@ $('catualizar').addEventListener('click', () => {
   Object.assign(c, valoresAtuais()); store.set(CFG_K, configs); mostrarConfig();
   $('msg').className = 'msg ok'; $('msg').textContent = 'Configuração "' + c.nome + '" atualizada.';
 });
-let excluirCfg = null;
-$('cexcluir').addEventListener('click', () => {
+$('cexcluir').addEventListener('click', async () => {
   const c = cfgAtual(); if (!c) return;
-  if (excluirCfg !== c.id) { excluirCfg = c.id; $('cexcluir').textContent = 'Confirmar exclusão'; setTimeout(() => { excluirCfg = null; $('cexcluir').textContent = 'Excluir'; }, 4000); return; }
-  excluirCfg = null; $('cexcluir').textContent = 'Excluir';
+  if (!(await confirmar('Excluir a configuração "' + c.nome + '"?', 'Só a configuração salva é apagada. Marcas, tipos e histórico continuam.'))) return;
   configs = configs.filter(x => x.id !== c.id); store.set(CFG_K, configs); preencherConfigs(); mostrarConfig();
   $('msg').className = 'msg'; $('msg').textContent = 'Configuração "' + c.nome + '" excluída.';
 });
@@ -3366,11 +3386,13 @@ function editarMarca(b) {
   $('bprev').hidden = !bLogo; $('bimg').src = bLogo || ''; $('bprev').style.background = ''; $('bmsg').textContent = '';
   if (b) { $('bmanual').open = true; $('bform').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 }
-let bExcl = null;
 async function excluirMarca(b, modo) {
-  const chave = b.id + ':' + modo, restaurar = modo === 'restaurar', fixa = marcasFixas.some(f => f.id === b.id);
-  if (bExcl !== chave) { bExcl = chave; $('bmsg').className = 'msg err'; $('bmsg').textContent = restaurar ? 'Clique de novo para restaurar a marca original ' + b.nome + '.' : 'Clique em Excluir de novo para apagar a marca ' + b.nome + '.' + (fixa ? ' (É uma marca fixa: dá para trazer de volta depois.)' : ''); setTimeout(() => { if (bExcl === chave) { bExcl = null; $('bmsg').textContent = ''; } }, 5000); return; }
-  bExcl = null; try { await idb.apagarMarca(b.id); } catch (e) {}
+  const restaurar = modo === 'restaurar', fixa = marcasFixas.some(f => f.id === b.id);
+  const ok = restaurar
+    ? await confirmar('Restaurar a marca original?', 'As mudanças feitas na marca ' + b.nome + ' (logo, dados, cores) serão desfeitas.', 'Restaurar', true)
+    : await confirmar('Excluir a marca ' + b.nome + '?', fixa ? 'Ela sai da lista. Como é uma marca que já vem no site, dá para trazer de volta depois em "Trazer de volta".' : 'Ela será apagada deste navegador. As etiquetas já impressas e o histórico não mudam. Não dá para desfazer.');
+  if (!ok) return;
+  try { await idb.apagarMarca(b.id); } catch (e) {}
   minhasMarcas = minhasMarcas.filter(x => x.id !== b.id); limparCache(b.id);
   if (!restaurar && fixa) ocultar('marcas', b.id, true);
   if (!restaurar && $('marca').value === b.id) $('marca').value = '';
@@ -3697,5 +3719,10 @@ ro.observe($('cv')); ro.observe($('big')); ro.observe($('ecv'));
 })();
 }
 </script>
+<dialog class="confirma" id="confirma" aria-labelledby="conft" aria-describedby="confp">
+  <div class="cx"><span class="ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg></span>
+  <h3 id="conft"></h3><p id="confp"></p></div>
+  <div class="bt"><button type="button" id="confnao">Cancelar</button><button type="button" class="ok" id="confsim">Excluir</button></div>
+</dialog>
 </body>
 </html>
