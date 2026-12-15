@@ -1079,7 +1079,10 @@ function layout(v) {
 /* sangria: a arte passa um pouco da linha de corte (até 2 mm, sem invadir a vizinha), assim um corte
    levemente desalinhado da plotter nunca pega o branco da folha */
 const SANGRIA_MM = 2;
-const sangriaPt = L => $('corte').checked && L && L.g > 0 ? Math.min(SANGRIA_MM * MM, L.g / 3) : 0;   /* um terço do espaço de cada lado: sobra um terço livre entre as etiquetas */
+/* só leva sangria quem é cortado no formato do desenho (faca do PDF) ou tem a sobra real da arte;
+   etiqueta retangular comum já tem o corte por dentro da arte e esticar a borda criaria "abas" */
+const precisaSangria = (m, r) => !!(m && (m.faca || (r && r.sangImg)));
+const sangriaPt = (L, m, r) => $('corte').checked && L && L.g > 0 && precisaSangria(m, r) ? Math.min(SANGRIA_MM * MM, L.g / 3) : 0;   /* um terço do espaço de cada lado: sobra um terço livre entre as etiquetas */
 function comSangria(r, m) {
   if (r.sang) return r.sang;
   if (r.sangImg) {
@@ -1264,7 +1267,7 @@ function desenharFolha() {
       ctx.globalAlpha = e; ctx.translate(cx, cy - (1 - e) * A.L.lh * .35 * k); ctx.scale(sc, sc); ctx.translate(-cx, -cy);
     }
     if (sim && j < cur) { ctx.shadowColor = 'rgba(11,37,82,.35)'; ctx.shadowBlur = 6 * k; ctx.shadowOffsetY = 1.5 * k; }
-    const sg = sangriaPt(A.L);
+    const sg = sangriaPt(A.L, A.m, r);
     if (sg > 0) { const sc = comSangria(r, A.m), bx = A.L.lw * sc.frac, by = A.L.lh * sc.fracH; ctx.save(); ctx.beginPath(); ctx.rect((dx - sg) * k, (dy - sg) * k, (A.L.lw + 2 * sg) * k, (A.L.lh + 2 * sg) * k); ctx.clip(); ctx.drawImage(sc, (dx - bx) * k, (dy - by) * k, (A.L.lw + 2 * bx) * k, (A.L.lh + 2 * by) * k); ctx.restore(); }
     etiqueta(ctx, r.canvas, A.m, dx, dy, k, A.L.lw, A.L.lh, A.v.ano, fmt(A.v.ini + i, A.v.dig), sg > 0);   /* com sangria a arte já foi desenhada inteira */
     ctx.shadowColor = 'transparent';
@@ -1461,7 +1464,7 @@ async function gerar(e) {
     if (!r.png) r.png = m.tipo === 'pronta' && /^data:image\/jpeg/.test(m.src) ? r.canvas.toDataURL('image/jpeg', .93) : r.canvas.toDataURL('image/png');
     const fmtImg = r.png.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG';
     const doc = new window.jspdf.jsPDF({ unit: 'pt', format: [L.pw, L.ph], orientation: ori, compress: true });
-    const cor = hexRgb(r.canvas.corTexto || m.cor || '#2e3092'), cx = caixaTexto(m, L.lw, L.lh), sg = sangriaPt(L);
+    const cor = hexRgb(r.canvas.corTexto || m.cor || '#2e3092'), cx = caixaTexto(m, L.lw, L.lh), sg = sangriaPt(L, m, r);
     let pngS = null, bx = 0, by = 0;
     if (sg > 0) { const sc = comSangria(r, m); pngS = fmtImg === 'JPEG' ? sc.toDataURL('image/jpeg', .93) : sc.toDataURL('image/png'); bx = L.lw * sc.frac; by = L.lh * sc.fracH; }
     const medir = (s, fs) => { doc.setFontSize(fs); return doc.getTextWidth(s); };
