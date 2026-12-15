@@ -2853,8 +2853,11 @@ async function criarMarcaDePdf() {
     }
     if (!marca) throw new Error('Não achei nenhuma etiqueta no PDF.');
     /* os tipos sem arte própria saem adaptados para a marca */
-    const resto = tipos().filter(t => !feitos.includes(t.id) && !criados.includes(t.id) && !origens(t).includes(marca.nome.toLowerCase()));
-    for (const t of resto) item(temAreas(t) ? 'ad' : 'av', t.nome + ': ' + (temAreas(t) ? 'adaptado com a logo, os dados e as cores da ' + nome + '.' : 'não dá para adaptar (o tipo não tem área de marca).'));
+    const resto = tipos().filter(t => !feitos.includes(t.id) && !criados.includes(t.id));
+    for (const t of resto) {
+      if (origens(t).includes(marca.nome.toLowerCase())) item('ok', t.nome + ': já é arte original da ' + marca.nome + '.');
+      else item(temAreas(t) ? 'ad' : 'av', t.nome + ': ' + (temAreas(t) ? 'adaptado com a logo, os dados e as cores da ' + marca.nome + '.' : 'não dá para adaptar (o tipo não tem área de marca).'));
+    }
     $('editor').hidden = true; ed = null;
     $('marca').value = marca.id; preencherSelect(); listarModelos(); trocouModelo();
     em.className = 'msg ok'; em.textContent = 'Pronto: a ' + nome + ' já pode ser escolhida em Gerar etiquetas, em todos os tipos.';
