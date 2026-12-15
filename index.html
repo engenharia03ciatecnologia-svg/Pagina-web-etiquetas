@@ -1164,6 +1164,27 @@ function comSangria(r, m) {
   }
   const c = r.canvas, s = Math.round(c.width / dims(m).wmm * SANGRIA_MM), W = c.width, H = c.height, o = document.createElement('canvas');
   o.width = W + 2 * s; o.height = H + 2 * s; const x = o.getContext('2d');
+  if (m.faca) {
+    /* corte no formato do desenho: a borda do retângulo da imagem fica fora da faca (cantos brancos, contorno impresso),
+       e esticá-la fazia "abinhas". Aqui a sobra é lisa, na cor de fundo que domina a faixa logo dentro do corte,
+       e por cima vai a arte original recortada na faca */
+    const d = dims(m), wpt = d.wmm * MM, hpt = d.hmm * MM, k = W / wpt, ins = Math.round(W / d.wmm * 2), in0 = Math.round(W / d.wmm * .8);
+    const t = document.createElement('canvas'); t.width = W; t.height = H; const tx = t.getContext('2d');
+    tx.save(); tx.translate(W / 2, H / 2); tx.scale((W - 2 * in0) / W, (H - 2 * in0) / H); tx.translate(-W / 2, -H / 2); caminhoFaca(tx, m, 0, 0, k, wpt, hpt); tx.restore();
+    tx.save(); tx.clip(); tx.drawImage(c, 0, 0); tx.restore();
+    tx.globalCompositeOperation = 'destination-out'; tx.save(); tx.translate(W / 2, H / 2); tx.scale((W - 2 * ins) / W, (H - 2 * ins) / H); tx.translate(-W / 2, -H / 2);
+    caminhoFaca(tx, m, 0, 0, k, wpt, hpt); tx.fill(); tx.restore();
+    const px = tx.getImageData(0, 0, W, H).data, cont = new Map(); let melhor = 'rgb(255,255,255)', mx = 0;
+    for (let i = 0; i < px.length; i += 16) {
+      if (px[i + 3] < 250) continue;
+      const q = (px[i] >> 5) << 6 | (px[i + 1] >> 5) << 3 | px[i + 2] >> 5, e = cont.get(q) || [0, 0, 0, 0];
+      e[0]++; e[1] += px[i]; e[2] += px[i + 1]; e[3] += px[i + 2]; cont.set(q, e);
+      if (e[0] > mx) { mx = e[0]; melhor = 'rgb(' + Math.round(e[1] / e[0]) + ',' + Math.round(e[2] / e[0]) + ',' + Math.round(e[3] / e[0]) + ')'; }
+    }
+    x.fillStyle = melhor; x.fillRect(0, 0, o.width, o.height);
+    x.save(); x.translate(s, s); caminhoFaca(x, m, 0, 0, k, wpt, hpt); x.clip(); x.drawImage(c, 0, 0); x.restore();
+    o.frac = s / W; o.fracH = s / H; r.sang = o; return o;
+  }
   x.drawImage(c, 0, 0, W, 1, s, 0, W, s); x.drawImage(c, 0, H - 1, W, 1, s, H + s, W, s);          /* estica as bordas para fora */
   x.drawImage(c, 0, 0, 1, H, 0, s, s, H); x.drawImage(c, W - 1, 0, 1, H, W + s, s, s, H);
   x.drawImage(c, 0, 0, 1, 1, 0, 0, s, s); x.drawImage(c, W - 1, 0, 1, 1, W + s, 0, s, s); x.drawImage(c, 0, H - 1, 1, 1, 0, H + s, s, s); x.drawImage(c, W - 1, H - 1, 1, 1, W + s, H + s, s, s);
