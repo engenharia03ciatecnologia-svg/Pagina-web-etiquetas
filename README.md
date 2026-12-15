@@ -88,7 +88,8 @@ Em Modelos → Marcas → **Criar marca a partir de um PDF**: dê o nome da marc
 
 1. cadastra a marca com a logo, os dados da empresa e as cores tirados da primeira etiqueta;
 2. passa por cada página e peça (páginas só de faca são usadas junto com a arte do mesmo tamanho) e salva como **arte própria** da marca cada etiqueta que reconhecer como um tipo existente (tamanho, numeração e, principalmente, desenho parecido); arte igual à de um tipo já cadastrado não é salva de novo, e etiqueta que não bate com nenhum tipo vira um tipo novo;
-3. mostra um relatório: quais tipos têm arte própria e quais saem adaptados para a marca.
+3. usa a posição da logo e do cabeçalho do tipo reconhecido para recortar a logo e os dados da marca (se as letras estiverem em curva, o cabeçalho é copiado como imagem);
+4. mostra um relatório com as medidas e uma miniatura de cada tipo já na marca nova.
 
 No fim, a marca já fica escolhida em Gerar etiquetas e todos os tipos aparecem para ela.
 
@@ -106,7 +107,7 @@ Marca que ainda não está cadastrada: no editor, o link **"Cadastrar a marca co
 
 ### Mesmo modelo, outra marca
 
-Primeiro escolha a **Marca** (entre as cadastradas) e depois o **Tipo de etiqueta** (Adesivo ICV, Adesivo ICV carbono, Resinada ICV, Plaquinha de resina, Policarbonato ICV Lite…). Todo tipo sai na marca escolhida. O site troca a logo e o cabeçalho (razão social, CNPJ, endereço, telefone) pelos da marca escolhida e **recolore o modelo**: a cor principal do modelo (ex.: o azul da Sigmacia nos títulos, números e caixas) vira a cor principal da marca, e a segunda cor vira a cor de destaque. Dá para desligar em "Trocar também as cores do modelo".
+Primeiro escolha a **Marca** (entre as cadastradas) e depois o **Tipo de etiqueta** (Adesivo ICV, Adesivo ICV carbono, Resinada ICV, Plaquinha de resina…). Todo tipo sai na marca escolhida. O site troca a logo e o cabeçalho (razão social, CNPJ, endereço, telefone) pelos da marca escolhida e **recolore o modelo**: a cor principal do modelo (ex.: o azul da Sigmacia nos títulos, números e caixas) vira a cor principal da marca, e a segunda cor vira a cor de destaque. Dá para desligar em "Trocar também as cores do modelo".
 
 - **Marcas** ficam na aba Modelos: nome, cor principal e de destaque (tiradas da logo sozinhas), logo (PDF, PNG, JPG ou SVG; as margens e o fundo da logo são tirados sozinhos), cor de fundo e as linhas do cabeçalho. As fixas estão em `marcas/marcas.json`.
 - **Áreas** são marcadas no editor do modelo (caixas laranjas "LOGO DA MARCA" e "CABEÇALHO DA MARCA"), com a marca original do modelo.
@@ -121,7 +122,7 @@ Etiquetas que não são retangulares (policarbonato com recortes, furos de botõ
 
 No PDF gerado, a faca vai em vetor na cor de corte (CutContour), igual ao desenho original.
 
-Modelos fixos já cadastrados: TraceOX, Amós, Resinada ICV (com ano e nº de série), Resina Sigmacia (plaquinha sem número) e Policarbonato ICV Lite (sem número, corte com furos).
+Tipos fixos: Adesivo ICV, Adesivo ICV carbono, Resinada ICV (com ano e nº de série) e Plaquinha de resina (sem número). O policarbonato saiu do site.
 
 ### Arquivos aceitos
 

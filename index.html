@@ -180,6 +180,9 @@ details>label{margin-bottom:16px}
 .bpdf{border-style:solid;border-color:color-mix(in srgb,var(--blue) 35%,var(--line));background:color-mix(in srgb,var(--blue) 4%,var(--card));margin-bottom:16px}
 .prel{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14px}
 .prel li{padding:8px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.prel li.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;background:none;border:0;padding:6px 0}
+.prel figure{margin:0;display:grid;gap:6px}.prel figure canvas{width:100%;height:auto;border-radius:8px;box-shadow:0 4px 14px -8px rgba(11,37,82,.5)}
+.prel figcaption{font-size:12px;color:var(--mut)}
 .prel li.ok{border-left:4px solid #178a4c}.prel li.ad{border-left:4px solid var(--blue)}.prel li.av{border-left:4px solid #d98a00}
 .bform textarea{font:inherit;font-size:14px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--field);color:var(--ink);width:100%;resize:vertical;margin-top:6px}
 .bprev{background:repeating-conic-gradient(#eef2f8 0 25%,#fff 0 50%) 0 0/16px 16px;border-radius:10px;padding:10px;display:grid;place-items:center}
@@ -641,7 +644,7 @@ let fixos = [], meus = [];
 let marcasFixas = [], minhasMarcas = [];
 const todasMarcas = () => [...marcasFixas.filter(f => !minhasMarcas.some(m => m.id === f.id)), ...minhasMarcas].filter(b => !ocultos().marcas.includes(b.id)).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 const hexOk = v => /^#[0-9a-f]{6}$/i.test(v);
-const normMarca = b => ({ id: String(b.id || 'b' + Date.now()), nome: String(b.nome || 'Marca').slice(0, 60), logo: b.logo || '', fundo: hexOk(b.fundo) ? b.fundo : '#ffffff', cabecalho: String(b.cabecalho || '').slice(0, 600), cor1: hexOk(b.cor1) ? b.cor1 : '', cor2: hexOk(b.cor2) ? b.cor2 : '' });
+const normMarca = b => ({ id: String(b.id || 'b' + Date.now()), nome: String(b.nome || 'Marca').slice(0, 60), logo: b.logo || '', fundo: hexOk(b.fundo) ? b.fundo : '#ffffff', cabecalho: String(b.cabecalho || '').slice(0, 600), cabImg: /^data:image\//.test(b.cabImg || '') ? b.cabImg : '', cor1: hexOk(b.cor1) ? b.cor1 : '', cor2: hexOk(b.cor2) ? b.cor2 : '' });
 const temAreas = m => !!(m && m.areas && (m.areas.logo || m.areas.cab || m.areas.logo2));
 /* o mesmo modelo com a logo e o cabeçalho de outra marca */
 /* o tipo de etiqueta na marca escolhida: se a marca é a original do tipo, fica como está; se não, troca logo, dados e cores */
@@ -861,6 +864,11 @@ function corModa(ctx, r) {
 }
 async function aplicarMarca(ctx, m, W, H) {
   const b = m.marcaSel, A = m.areas, px = a => ({ x: a.x * W, y: a.y * H, w: a.w * W, h: a.h * H });
+  if (A.cab && !b.cabecalho.trim() && b.cabImg) {   /* cabeçalho guardado como imagem */
+    const r = px(A.cab), im = await carregarImg(b.cabImg), iw = im.naturalWidth, ih = im.naturalHeight, s2 = Math.min(r.w / iw, r.h / ih);
+    ctx.fillStyle = rgbHex(corModa(ctx, r)); ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.drawImage(im, r.x + (r.w - iw * s2) / 2, r.y + (r.h - ih * s2) / 2, iw * s2, ih * s2);
+  }
   if (A.cab && b.cabecalho.trim()) {
     const r = px(A.cab), bg = corModa(ctx, r), cor = corDoTexto(ctx, r, bg) || [46, 48, 146];
     ctx.fillStyle = rgbHex(bg); ctx.fillRect(r.x, r.y, r.w, r.h);
@@ -878,7 +886,8 @@ async function aplicarMarca(ctx, m, W, H) {
     for (const a of [A.logo, A.logo2]) {
       if (!a) continue;
       const r = px(a), rr = (a.r || 0) * Math.min(r.w, r.h), iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
-      const sobreArte = a.fundo === 'imagem';
+      /* logo com fundo transparente: apaga a logo antiga continuando a arte e põe a nova por cima (placa só se faltar contraste) */
+      const sobreArte = a.fundo === 'imagem' || transp;
       if (sobreArte) continuarArte(ctx, r);   /* apaga a logo antiga continuando o desenho em volta */
       else { ctx.save(); ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, rr); ctx.clip(); ctx.fillStyle = b.fundo; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.restore(); }
       const pad = Math.min(r.w, r.h) * (sobreArte ? .02 : .05), s = Math.min((r.w - 2 * pad) / iw, (r.h - 2 * pad) / ih), w = iw * s, h = ih * s, x = r.x + (r.w - w) / 2, y = r.y + (r.h - h) / 2;
@@ -2022,7 +2031,7 @@ async function confirmarRecorte() {
       preencherMarcas(); if (rm.marca) $('emarcaorig').value = rm.marca;
       /* é a arte de uma marca para um tipo que já existe? */
       preencherVariantes(ed); let tt = await reconhecerTipo(ed.wmm, ed.hmm, c), igual = false;
-      if (tt) { try { igual = parecenca(c, await carregarImg(tt.src)) > .85; } catch (e) {} }
+      if (tt && (!rm.marca || mesmaMarca(tt, { nome: rm.marca }))) { try { igual = parecenca(c, await carregarImg(tt.src)) > .93; } catch (e) {} }
       if (tt && igual) { rm.como.push('que é a mesma arte do tipo ' + tt.nome); if (!rm.marca && tt.marcaOrig) { const o = todasMarcas().find(x => origens(tt).includes(x.nome.toLowerCase())); if (o) { rm.marca = o.nome; $('emarcaorig').value = o.nome; } } tt = null; }
       if (tt && (!rm.marca || !mesmaMarca(tt, { nome: rm.marca }))) {
         $('evariante').value = tt.id;
@@ -2769,7 +2778,7 @@ $('recolorir').addEventListener('change', () => { for (const k of [...cache.keys
 /* logo, dados da empresa e cores da marca, tirados da etiqueta aberta no editor */
 function dadosDaMarca() {
   const c = document.createElement('canvas'); c.width = fonteImg.naturalWidth; c.height = fonteImg.naturalHeight; c.getContext('2d').drawImage(fonteImg, 0, 0);
-  const out = { logo: '', fundo: '#ffffff', cabecalho: '', cor1: '', cor2: '' };
+  const out = { logo: '', fundo: '#ffffff', cabecalho: '', cor1: '', cor2: '', cabImg: '' };
   const a = cxs && cxs.logo && $('earealogo').checked ? cxs.logo : null;
   if (a) {
     const l = document.createElement('canvas'); l.width = Math.max(1, Math.round(a.w * c.width)); l.height = Math.max(1, Math.round(a.h * c.height));
@@ -2781,6 +2790,10 @@ function dadosDaMarca() {
     const ts = pagina0.textos.filter(t => t.x + t.w / 2 > r.x && t.x + t.w / 2 < r.x + r.w && t.y + t.h / 2 > r.y && t.y + t.h / 2 < r.y + r.h).sort((p, q) => p.base - q.base || p.x - q.x);
     const lin = []; for (const t of ts) { const u = lin.at(-1); if (u && Math.abs(u.base - t.base) < t.fh * .5) u.txt += ' ' + t.str; else lin.push({ base: t.base, txt: t.str }); }
     out.cabecalho = lin.map(l => l.txt.replace(/\s+/g, ' ').trim()).join('\n');
+  }
+  if (!out.cabecalho && cxs && cxs.cab && $('eareacab').checked) {   /* letras em curva: guarda o cabeçalho como imagem */
+    const a2 = cxs.cab, l = document.createElement('canvas'); l.width = Math.max(1, Math.round(a2.w * c.width)); l.height = Math.max(1, Math.round(a2.h * c.height));
+    l.getContext('2d').drawImage(c, -a2.x * c.width, -a2.y * c.height); out.cabImg = l.toDataURL('image/png');
   }
   const tons = paleta(c.getContext('2d').getImageData(0, 0, c.width, c.height).data), hx = t => rgbHex(hslRgb(t.h, t.s, t.l));
   out.cor1 = tons[0] ? hx(tons[0]) : '#333333'; out.cor2 = tons[1] ? hx(tons[1]) : out.cor1;
@@ -2836,18 +2849,25 @@ async function criarMarcaDePdf() {
           if (tinta < t.width * t.height * .06) { item('av', 'Página ' + n + ': só tem linhas ou medidas, não é arte de etiqueta; pulei.'); $('editor').hidden = true; ed = null; continue; }
         }
         if (!ed.caixasAchadas) { ed.num = 'nenhum'; mostrarNum(); }   /* sem caixa nem número de exemplo: etiqueta sem numeração */
+        const arteC = document.createElement('canvas'); arteC.width = fonteImg.naturalWidth; arteC.height = fonteImg.naturalHeight; arteC.getContext('2d').drawImage(fonteImg, 0, 0);
+        const tt = await reconhecerTipo(ed.wmm, ed.hmm, arteC);
+        /* mesmo desenho do tipo: a logo e o cabeçalho ficam no mesmo lugar, então usa as áreas do tipo */
+        if (tt && tt.areas) {
+          if (tt.areas.logo) { cxs.logo = { ...tt.areas.logo }; $('earealogo').checked = true; }
+          if (tt.areas.cab) { cxs.cab = { ...tt.areas.cab }; $('eareacab').checked = true; }
+          if (tt.areas.logo2) cxs.logo2 = { ...tt.areas.logo2 };
+        }
         /* a primeira etiqueta lida cria a marca */
         if (!marca) {
           const dd = dadosDaMarca();
           marca = normMarca({ id: 'b' + Date.now(), nome, ...dd });
           try { await idb.gravarMarca(marca); } catch (e) { throw new Error('Não foi possível salvar a marca neste navegador.'); }
           minhasMarcas = [...minhasMarcas.filter(x => x.id !== marca.id), marca]; preencherMarcas(); listarMarcas();
-          item(dd.logo && dd.cabecalho ? 'ok' : 'av', 'Marca ' + nome + ' criada' + (dd.logo ? ' com a logo' : ' sem logo (não achei a logo na etiqueta: envie em Editar na marca)') + (dd.cabecalho ? ', os dados da empresa' : ', sem os dados da empresa (não achei texto: digite em Editar na marca)') + ' e as cores da etiqueta.');
+          item(dd.logo && (dd.cabecalho || dd.cabImg) ? 'ok' : 'av', 'Marca ' + nome + ' criada' + (dd.logo ? ' com a logo' : ' sem logo (não achei a logo na etiqueta: envie em Editar na marca)') + (dd.cabecalho ? ', os dados da empresa' : dd.cabImg ? ', os dados da empresa (copiados como imagem da etiqueta)' : ', sem os dados da empresa (digite em Editar na marca)') + ' e as cores da etiqueta.');
         }
         $('emarcaorig').value = marca.nome;
-        const arteC = document.createElement('canvas'); arteC.width = fonteImg.naturalWidth; arteC.height = fonteImg.naturalHeight; arteC.getContext('2d').drawImage(fonteImg, 0, 0);
-        const tt = await reconhecerTipo(ed.wmm, ed.hmm, arteC);
-        let igual = false; if (tt) { try { const c = document.createElement('canvas'); c.width = fonteImg.naturalWidth; c.height = fonteImg.naturalHeight; c.getContext('2d').drawImage(fonteImg, 0, 0); igual = parecenca(c, await carregarImg(tt.src)) > .85; } catch (e) {} }
+        /* "mesma arte" só quando é praticamente idêntica e a marca é a dona do tipo; de outra marca, mesmo parecida, é a arte dela */
+        let igual = false; if (tt && origens(tt).includes(marca.nome.toLowerCase())) { try { igual = parecenca(arteC, await carregarImg(tt.src)) > .85; } catch (e) {} }
         if (tt && igual) { item('av', 'Página ' + n + ': é a mesma arte do tipo ' + tt.nome + ' que já existe; não salvei de novo.'); $('editor').hidden = true; ed = null; continue; }
         if (tt && (feitos.includes(tt.id) || criados.includes(tt.id) || origens(tt).includes(marca.nome.toLowerCase()))) { item('av', 'Página ' + n + ': outra versão de ' + tt.nome + ' da própria ' + nome + '; fiquei com a primeira.'); $('editor').hidden = true; ed = null; continue; }
         $('evariante').value = tt ? tt.id : '';
@@ -2855,7 +2875,7 @@ async function criarMarcaDePdf() {
         if (todos().some(x => x.nome.toLowerCase() === $('enome').value.toLowerCase())) $('enome').value += ' (' + n + (pecas.length > 1 ? '.' + (i + 1) : '') + ')';
         const m = await salvarModelo(true);
         if (!m) { item('av', 'Página ' + n + ': não consegui salvar (' + $('emsg').textContent + ').'); continue; }
-        if (tt) { feitos.push(tt.id); item('ok', 'Arte própria da ' + nome + ' para ' + tt.nome + '.'); }
+        if (tt) { feitos.push(tt.id); item('ok', 'Arte própria da ' + nome + ' para ' + tt.nome + ' (' + mm(m.wmm) + ' × ' + mm(m.hmm) + ' mm).'); }
         else { criados.push(m.id); item('ok', 'Tipo novo "' + m.nome + '" (' + mm(m.wmm) + ' × ' + mm(m.hmm) + ' mm' + (numDe(m) === 'nenhum' ? ', sem numeração' : '') + '), da ' + nome + '.'); }
       }
     }
@@ -2869,6 +2889,17 @@ async function criarMarcaDePdf() {
     $('editor').hidden = true; ed = null;
     $('marca').value = marca.id; preencherSelect(); listarModelos(); trocouModelo();
     em.className = 'msg ok'; em.textContent = 'Pronto: a ' + nome + ' já pode ser escolhida em Gerar etiquetas, em todos os tipos.';
+    /* miniaturas: como cada tipo fica com a marca */
+    const gal = document.createElement('li'); gal.className = 'gal';
+    for (const t of tipos()) {
+      const mt = comMarca(t, marca.id); if (!mt) continue;
+      try {
+        const r = await modeloPronto(mt.id), d = dims(mt), fig = document.createElement('figure'), cv = document.createElement('canvas'), cap = document.createElement('figcaption');
+        cv.width = 220; cv.height = Math.round(220 * d.hmm / d.wmm); etiqueta(cv.getContext('2d'), r.canvas, mt, 0, 0, 220 / d.wmm / MM, d.wmm * MM, d.hmm * MM, ANO_ATUAL, '1');
+        cap.textContent = t.nome + ' · ' + mm(d.wmm) + ' × ' + mm(d.hmm) + ' mm'; fig.append(cv, cap); gal.append(fig);
+      } catch (e) { console.warn(e); }
+    }
+    if (gal.children.length) rel.append(gal);
   } catch (e) { console.error(e); em.className = 'msg err'; em.textContent = (e && e.message) || 'Não consegui criar a marca.'; $('editor').hidden = true; ed = null; }
   finally { $('pcriar').disabled = false; }
 }
@@ -2884,7 +2915,8 @@ function listarMarcas() {
     if (b.logo) { im.src = b.logo; im.onerror = () => { lg.textContent = 'Logo não carregou: envie de novo em Editar'; lg.classList.add('sem'); }; lg.append(im); }
     else { lg.textContent = 'Sem logo: envie em Editar'; lg.classList.add('sem'); }
     h.textContent = b.nome; tp.className = 'tp';
-    if (b.cor1) { const cs = document.createElement('span'); cs.className = 'cores'; for (const c of [b.cor1, b.cor2]) { const i = document.createElement('i'); i.style.background = c; cs.append(i); } h.append(cs); } tp.textContent = (b.cabecalho || 'Sem cabeçalho') ; row.className = 'row';
+    if (!b.cabecalho && b.cabImg) { tp.textContent = 'Cabeçalho em imagem (tirado da etiqueta)'; }
+    if (b.cor1) { const cs = document.createElement('span'); cs.className = 'cores'; for (const c of [b.cor1, b.cor2]) { const i = document.createElement('i'); i.style.background = c; cs.append(i); } h.append(cs); } if (!tp.textContent) tp.textContent = (b.cabecalho || 'Sem cabeçalho'); row.className = 'row';
     const fixa = marcasFixas.some(f => f.id === b.id), minha = minhasMarcas.some(f => f.id === b.id);
     const bt = (t, c, fn) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; if (c) x.className = c; x.addEventListener('click', fn); row.append(x); };
     bt('Editar', '', () => editarMarca(b));
