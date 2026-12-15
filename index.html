@@ -167,6 +167,7 @@ details>label{margin-bottom:16px}
 .blist li:hover{transform:translateY(-3px);box-shadow:0 16px 30px -20px rgba(11,37,82,.55)}
 .blist .lg{height:90px;border-radius:10px;display:grid;place-items:center;overflow:hidden}
 .blist .lg img{max-width:92%;max-height:84px;object-fit:contain}
+.blist .lg.sem{background:repeating-linear-gradient(45deg,var(--field) 0 8px,var(--card) 8px 16px)!important;color:var(--mut);font-size:13px;font-weight:600;text-align:center;padding:8px}
 .blist h3{margin:0;font-size:15px;display:flex;align-items:center;gap:8px}
 .blist .cores{display:inline-flex;gap:3px}.blist .cores i{width:14px;height:14px;border-radius:4px;border:1px solid var(--line)}
 .blist .tp{font-size:12px;color:var(--mut);white-space:pre-line;max-height:3.6em;overflow:hidden}
@@ -2005,6 +2006,7 @@ async function confirmarRecorte() {
       lido = 'Li os rótulos do PDF ("' + pdfc.rotAno.str + '" e "' + pdfc.rotSer.str + '") e achei as caixas de cada um.';
     }
     if (!lido) ed.num = n === 2 ? 'ano-serie' : n === 1 ? 'serie' : numDe(ed);
+    ed.caixasAchadas = lido && pdfc && (pdfc.ano || pdfc.serie) ? 2 : n;
     /* reconhece a logo, os dados da empresa e a marca original, para o modelo servir a qualquer marca */
     if (pagina0.pdf) {
       const rm = reconhecerMarca(sel, c);
@@ -2315,9 +2317,14 @@ async function imagensPdf(pg, vp) {
 }
 /* página que só tem traços (sem imagem e sem preenchimento): é o desenho da faca */
 async function ehPaginaFaca(pg) {
-  const ol = await pg.getOperatorList(), O = window.pdfjsLib.OPS; let tr = 0, outros = 0;
-  for (const fn of ol.fnArray) { if (fn === O.stroke || fn === O.closeStroke) tr++; else if (fn === O.fill || fn === O.eoFill || fn === O.fillStroke || fn === O.paintImageXObject || fn === O.paintInlineImageXObject || fn === O.showText) outros++; }
-  return tr > 0 && outros === 0;
+  const ol = await pg.getOperatorList(), O = window.pdfjsLib.OPS; let tr = 0, fills = 0, imgs = 0;
+  for (const fn of ol.fnArray) {
+    if (fn === O.stroke || fn === O.closeStroke) tr++;
+    else if (fn === O.fill || fn === O.eoFill || fn === O.fillStroke) fills++;
+    else if (fn === O.paintImageXObject || fn === O.paintInlineImageXObject || fn === O.paintJpegXObject) imgs++;
+  }
+  /* só traços (texto de medidas e setinhas preenchidas são aceitos): é desenho de corte, não arte */
+  return tr > 0 && imgs === 0 && fills <= Math.max(6, tr * .25);
 }
 /* opções de linha de corte para o PDF aberto */
 async function prepararFacas() {
@@ -2792,9 +2799,11 @@ async function criarMarcaDePdf() {
   const item = (cls, txt) => { const li = document.createElement('li'); li.className = cls; li.textContent = txt; rel.append(li); };
   if (!nome) { em.className = 'msg err'; em.textContent = 'Dê o nome da marca.'; $('pnome').focus(); return; }
   if (!f) { em.className = 'msg err'; em.textContent = 'Escolha o PDF da marca.'; return; }
-  if (todasMarcas().some(b => b.nome.toLowerCase() === nome.toLowerCase())) { em.className = 'msg err'; em.textContent = 'Já existe uma marca com esse nome. Use outro nome ou exclua a marca antiga.'; return; }
   rel.textContent = ''; $('pcriar').disabled = true; em.className = 'msg'; em.textContent = 'Abrindo o PDF…';
-  let marca = null; const feitos = [];
+  /* marca que já existe: as artes vão para ela, sem criar outra */
+  let marca = todasMarcas().find(b => b.nome.toLowerCase() === nome.toLowerCase()) || null; const feitos = [], criados = [];
+  if (!marca) { const oc = [...marcasFixas, ...minhasMarcas].find(b => b.nome.toLowerCase() === nome.toLowerCase()); if (oc) { ocultar('marcas', oc.id, false); marca = oc; preencherMarcas(); listarMarcas(); } }   /* marca fixa que tinha sido excluída volta */
+  if (marca) item('ok', 'A marca ' + marca.nome + ' já existia: as artes do PDF vão para ela.');
   try {
     const lib = await carregarPdfJs(); let pdf;
     try { pdf = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false }).promise; }
@@ -2812,31 +2821,39 @@ async function criarMarcaDePdf() {
           const bb = pecas[i].bb; sel = { x: bb.x + bb.w * .5 - 1, y: bb.y + bb.h * .5 - 1, w: 2, h: 2 }; await aplicarFaca(); }
         await confirmarRecorte();
         if (modo !== 'campos' || !fonteImg) { item('av', 'Página ' + n + ': não consegui recortar a etiqueta.'); continue; }
+        { /* página quase vazia (só linhas, medidas ou o contorno): não é arte de etiqueta */
+          const t = document.createElement('canvas'); t.width = 120; t.height = Math.max(1, Math.round(120 * fonteImg.naturalHeight / fonteImg.naturalWidth));
+          const x = t.getContext('2d'); x.drawImage(fonteImg, 0, 0, t.width, t.height); const d = x.getImageData(0, 0, t.width, t.height).data; let tinta = 0;
+          for (let q = 0; q < d.length; q += 4) if (Math.min(d[q], d[q + 1], d[q + 2]) < 225) tinta++;
+          if (tinta < t.width * t.height * .06) { item('av', 'Página ' + n + ': só tem linhas ou medidas, não é arte de etiqueta; pulei.'); $('editor').hidden = true; ed = null; continue; }
+        }
+        if (!ed.caixasAchadas) { ed.num = 'nenhum'; mostrarNum(); }   /* sem caixa nem número de exemplo: etiqueta sem numeração */
         /* a primeira etiqueta lida cria a marca */
         if (!marca) {
           const dd = dadosDaMarca();
           marca = normMarca({ id: 'b' + Date.now(), nome, ...dd });
           try { await idb.gravarMarca(marca); } catch (e) { throw new Error('Não foi possível salvar a marca neste navegador.'); }
           minhasMarcas = [...minhasMarcas.filter(x => x.id !== marca.id), marca]; preencherMarcas(); listarMarcas();
-          item('ok', 'Marca ' + nome + ' criada' + (dd.logo ? ' com a logo' : ' (sem logo: confira)') + (dd.cabecalho ? ', os dados da empresa' : ' (sem os dados da empresa: as letras estão em curva, digite em Editar)') + ' e as cores da etiqueta.');
+          item(dd.logo && dd.cabecalho ? 'ok' : 'av', 'Marca ' + nome + ' criada' + (dd.logo ? ' com a logo' : ' sem logo (não achei a logo na etiqueta: envie em Editar na marca)') + (dd.cabecalho ? ', os dados da empresa' : ', sem os dados da empresa (não achei texto: digite em Editar na marca)') + ' e as cores da etiqueta.');
         }
         $('emarcaorig').value = marca.nome;
         const arteC = document.createElement('canvas'); arteC.width = fonteImg.naturalWidth; arteC.height = fonteImg.naturalHeight; arteC.getContext('2d').drawImage(fonteImg, 0, 0);
         const tt = await reconhecerTipo(ed.wmm, ed.hmm, arteC);
         let igual = false; if (tt) { try { const c = document.createElement('canvas'); c.width = fonteImg.naturalWidth; c.height = fonteImg.naturalHeight; c.getContext('2d').drawImage(fonteImg, 0, 0); igual = parecenca(c, await carregarImg(tt.src)) > .85; } catch (e) {} }
         if (tt && igual) { item('av', 'Página ' + n + ': é a mesma arte do tipo ' + tt.nome + ' que já existe; não salvei de novo.'); $('editor').hidden = true; ed = null; continue; }
-        if (tt && feitos.includes(tt.id)) { item('av', 'Página ' + n + ': outra arte para ' + tt.nome + '; fiquei com a primeira.'); $('editor').hidden = true; ed = null; continue; }
+        if (tt && (feitos.includes(tt.id) || criados.includes(tt.id) || origens(tt).includes(marca.nome.toLowerCase()))) { item('av', 'Página ' + n + ': outra versão de ' + tt.nome + ' da própria ' + nome + '; fiquei com a primeira.'); $('editor').hidden = true; ed = null; continue; }
         $('evariante').value = tt ? tt.id : '';
-        $('enome').value = (tt ? tt.nome : 'Etiqueta ' + n + (pecas.length > 1 ? '.' + (i + 1) : '')) + ' ' + nome;
+        $('enome').value = (tt ? tt.nome : 'Etiqueta ' + mm(ed.wmm) + ' × ' + mm(ed.hmm)) + ' ' + nome;
+        if (todos().some(x => x.nome.toLowerCase() === $('enome').value.toLowerCase())) $('enome').value += ' (' + n + (pecas.length > 1 ? '.' + (i + 1) : '') + ')';
         const m = await salvarModelo(true);
         if (!m) { item('av', 'Página ' + n + ': não consegui salvar (' + $('emsg').textContent + ').'); continue; }
         if (tt) { feitos.push(tt.id); item('ok', 'Arte própria da ' + nome + ' para ' + tt.nome + '.'); }
-        else item('ok', 'Tipo novo "' + m.nome + '" (' + mm(m.wmm) + ' × ' + mm(m.hmm) + ' mm), da ' + nome + '.');
+        else { criados.push(m.id); item('ok', 'Tipo novo "' + m.nome + '" (' + mm(m.wmm) + ' × ' + mm(m.hmm) + ' mm' + (numDe(m) === 'nenhum' ? ', sem numeração' : '') + '), da ' + nome + '.'); }
       }
     }
     if (!marca) throw new Error('Não achei nenhuma etiqueta no PDF.');
     /* os tipos sem arte própria saem adaptados para a marca */
-    const resto = tipos().filter(t => t.tipo !== 'logo' && !feitos.includes(t.id) && t.marcaOrig !== marca.nome);
+    const resto = tipos().filter(t => !feitos.includes(t.id) && !criados.includes(t.id) && !origens(t).includes(marca.nome.toLowerCase()));
     for (const t of resto) item(temAreas(t) ? 'ad' : 'av', t.nome + ': ' + (temAreas(t) ? 'adaptado com a logo, os dados e as cores da ' + nome + '.' : 'não dá para adaptar (o tipo não tem área de marca).'));
     $('editor').hidden = true; ed = null;
     $('marca').value = marca.id; preencherSelect(); listarModelos(); trocouModelo();
@@ -2852,7 +2869,9 @@ function listarMarcas() {
   { const n = ocultos().marcas.filter(id => marcasFixas.some(f => f.id === id)).length; $('bvolta').hidden = !n; $('bvolta').textContent = 'Trazer de volta ' + n + (n > 1 ? ' marcas fixas excluídas' : ' marca fixa excluída'); }
   todasMarcas().forEach(b => {
     const li = document.createElement('li'), lg = document.createElement('div'), im = document.createElement('img'), h = document.createElement('h3'), tp = document.createElement('span'), row = document.createElement('div');
-    lg.className = 'lg'; lg.style.background = b.fundo; im.alt = 'Logo ' + b.nome; if (b.logo) im.src = b.logo; lg.append(im);
+    lg.className = 'lg'; lg.style.background = b.fundo; im.alt = 'Logo ' + b.nome;
+    if (b.logo) { im.src = b.logo; im.onerror = () => { lg.textContent = 'Logo não carregou: envie de novo em Editar'; lg.classList.add('sem'); }; lg.append(im); }
+    else { lg.textContent = 'Sem logo: envie em Editar'; lg.classList.add('sem'); }
     h.textContent = b.nome; tp.className = 'tp';
     if (b.cor1) { const cs = document.createElement('span'); cs.className = 'cores'; for (const c of [b.cor1, b.cor2]) { const i = document.createElement('i'); i.style.background = c; cs.append(i); } h.append(cs); } tp.textContent = (b.cabecalho || 'Sem cabeçalho') ; row.className = 'row';
     const fixa = marcasFixas.some(f => f.id === b.id), minha = minhasMarcas.some(f => f.id === b.id);
