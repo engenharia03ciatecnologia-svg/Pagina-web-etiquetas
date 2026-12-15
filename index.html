@@ -758,7 +758,7 @@ function normalizar(m) {
   if (FAMS[m.fam]) n.fam = m.fam; if (m.neg === false) n.neg = false;
   if (+m.digitos >= 2 && +m.digitos <= 8) n.digitos = +m.digitos;
   const okA = a => a && [a.x, a.y, a.w, a.h].every(v => isFinite(+v)) && +a.w > 0 && +a.h > 0;
-  if (m.areas && (okA(m.areas.logo) || okA(m.areas.cab) || okA(m.areas.logo2))) n.areas = { logo: okA(m.areas.logo) ? m.areas.logo : null, cab: okA(m.areas.cab) ? m.areas.cab : null, logo2: okA(m.areas.logo2) ? m.areas.logo2 : null, apagar: Array.isArray(m.areas.apagar) ? m.areas.apagar.filter(okA).slice(0, 8) : [] };
+  if (m.areas && (okA(m.areas.logo) || okA(m.areas.cab) || okA(m.areas.logo2))) n.areas = { logo: okA(m.areas.logo) ? m.areas.logo : null, cab: okA(m.areas.cab) ? m.areas.cab : null, logo2: okA(m.areas.logo2) ? m.areas.logo2 : null, apagar: Array.isArray(m.areas.apagar) ? m.areas.apagar.filter(okA).slice(0, 8) : [], proteger: Array.isArray(m.areas.proteger) ? m.areas.proteger.filter(okA).slice(0, 24) : [], linhasCab: Array.isArray(m.areas.linhasCab) ? m.areas.linhasCab.filter(okA).slice(0, 16) : [] };
   if (m.marcaOrig) n.marcaOrig = String(m.marcaOrig).slice(0, 120);
   if (m.variantDe) n.variantDe = String(m.variantDe).slice(0, 80);
   if (m.srcSang && +m.sangria > 0 && +m.sangria <= 10) { n.srcSang = m.srcSang; n.sangria = +m.sangria; }
@@ -878,11 +878,11 @@ function recolorir(ctx, m, W, H) {
   for (let i = 0; i < d.length; i += 64) { if (fora && fora(i / 4)) continue; cont++; const [, s, l] = rgbHsl(d[i], d[i + 1], d[i + 2]); if (s < .15 && l < .3) { escuro++; lsum += l; } }
   const [hb1, sb1, lb1] = rgbHsl(...hexRgb(b.cor1));
   if (escuro > cont * .25 && (sb1 > .2 || lb1 > .3)) {
-    const lm = lsum / escuro, alvo = Math.min(.45, Math.max(lb1, .12));
+    const lm = lsum / escuro, alvo = Math.min(.28, Math.max(lb1 * .7, .12));   /* tom contido: a superfície continua escura, só puxada para a cor da marca */
     for (let i = 0; i < d.length; i += 4) {
       if (fora && fora(i / 4)) continue;
       const [, s, l] = rgbHsl(d[i], d[i + 1], d[i + 2]); if (s >= .15 || l >= .42) continue;
-      const w = Math.min(1, (.42 - l) / .12), n = hslRgb(hb1, Math.max(sb1, .35), Math.min(.6, l * alvo / Math.max(.02, lm)));
+      const w = Math.min(1, (.42 - l) / .12), n = hslRgb(hb1, Math.min(.55, Math.max(sb1, .3)), Math.min(.4, l * alvo / Math.max(.02, lm)));
       d[i] += (n[0] - d[i]) * w; d[i + 1] += (n[1] - d[i + 1]) * w; d[i + 2] += (n[2] - d[i + 2]) * w;
     }
   }
@@ -929,31 +929,77 @@ function corModa(ctx, r) {
   let mx = null; for (const v of cont.values()) if (!mx || v[0] > mx[0]) mx = v;
   return mx ? [mx[1] / mx[0], mx[2] / mx[0], mx[3] / mx[0]] : [255, 255, 255];
 }
+/* cor de fundo de uma região: moda em faixas largas (madeira, foto e carbono têm muitos tons parecidos) */
+function fundoDe(ctx, r) {
+  const x0 = Math.max(0, Math.round(r.x)), y0 = Math.max(0, Math.round(r.y)), w = Math.max(1, Math.min(ctx.canvas.width - x0, Math.round(r.w))), h = Math.max(1, Math.min(ctx.canvas.height - y0, Math.round(r.h)));
+  return fundoDominante(ctx.getImageData(x0, y0, w, h).data, w, h, null);
+}
 async function aplicarMarca(ctx, m, W, H) {
   const b = m.marcaSel, A = m.areas, px = a => ({ x: a.x * W, y: a.y * H, w: a.w * W, h: a.h * H });
+  /* o que não pode sumir quando a logo e os dados antigos são apagados: caixas de número (com o título acima delas) e
+     textos do PDF que passam pela área (título "INDICADOR…", "Número Série") */
+  const guardas = [...Object.values(camposDe(m)).map(c => { const q = px(c); return { x: q.x - q.h * .15, y: q.y - q.h * .15, w: q.w + q.h * .3, h: q.h * 1.3 }; }), ...(A.proteger || []).map(px)]
+    .map(g => { const x = Math.max(0, Math.floor(g.x)), y = Math.max(0, Math.floor(g.y)); return { x, y, w: Math.min(W - x, Math.ceil(g.x + g.w) - x), h: Math.min(H - y, Math.ceil(g.y + g.h) - y) }; }).filter(g => g.w > 0 && g.h > 0);
+  const cruza = (g, r) => g.x < r.x + r.w && g.x + g.w > r.x && g.y < r.y + r.h && g.y + g.h > r.y;
+  const guardar = r => guardas.filter(g => cruza(g, r)).map(g => ({ g, d: ctx.getImageData(g.x, g.y, g.w, g.h) }));
+  const devolver = l => { for (const { g, d } of l) ctx.putImageData(d, g.x, g.y); };
+  /* parte da área livre para escrever/colocar a logo sem passar por cima do que é guardado */
+  const livre = r => {
+    let x0 = r.x, y0 = r.y, x1 = r.x + r.w, y1 = r.y + r.h;
+    for (const g of guardas) {
+      if (!cruza(g, { x: x0, y: y0, w: x1 - x0, h: y1 - y0 })) continue;
+      const opc = [['x1', g.x - 2, (g.x - 2 - x0) / (x1 - x0)], ['x0', g.x + g.w + 2, (x1 - g.x - g.w - 2) / (x1 - x0)], ['y1', g.y - 2, (g.y - 2 - y0) / (y1 - y0)], ['y0', g.y + g.h + 2, (y1 - g.y - g.h - 2) / (y1 - y0)]].filter(o => o[2] > .35).sort((p, q) => q[2] - p[2]);
+      if (!opc.length) continue; const [k, v] = opc[0]; if (k === 'x1') x1 = v; else if (k === 'x0') x0 = v; else if (k === 'y1') y1 = v; else y0 = v;
+    }
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  };
+  /* dados antigos: se o tipo sabe onde estavam as linhas da empresa (texto do PDF), apaga só elas; senão, a área toda */
+  const apagarCab = r => {
+    const ls = (A.linhasCab || []).map(px);
+    if (ls.length) { for (const l of ls) { const e = l.h * .12, q = { x: l.x - e, y: l.y - e, w: l.w + 2 * e, h: l.h + 2 * e }, sv = guardar(q); continuarArte(ctx, q, true); devolver(sv); } }
+    else { const sv = guardar(r); continuarArte(ctx, r); devolver(sv); }
+  };
   if (A.cab && !b.cabecalho.trim() && b.cabImg) {   /* cabeçalho guardado como imagem */
     const r = px(A.cab), im0 = await carregarImg(b.cabImg), c0 = document.createElement('canvas'); c0.width = im0.naturalWidth; c0.height = im0.naturalHeight; c0.getContext('2d').drawImage(im0, 0, 0);
     /* só as letras: fundo da imagem fica transparente e saem linhas de contorno que vieram junto no recorte */
-    const im = aparar(c0).canvas, iw = im.width, ih = im.height, s2 = Math.min(r.w * .97 / iw, r.h * .94 / ih);
-    const bg = corModa(ctx, r), corTx = corDoTexto(ctx, r, bg);
-    ctx.fillStyle = rgbHex(bg); ctx.fillRect(r.x, r.y, r.w, r.h);
+    const rl = livre(r), im = aparar(c0).canvas, iw = im.width, ih = im.height, s2 = Math.min(rl.w * .97 / iw, rl.h * .94 / ih);
+    const bg = fundoDe(ctx, r), corTx = corDoTexto(ctx, r, bg);
+    apagarCab(r);   /* apaga os dados antigos continuando o fundo (liso, textura ou madeira) */
     /* letras da marca sem contraste com o fundo desta etiqueta (ex.: verde no carbono): pinta com a cor do texto original daqui */
     const lum = c => c[0] * .3 + c[1] * .59 + c[2] * .11;
     let fonte = im;
     { const d = im.getContext('2d').getImageData(0, 0, iw, ih).data; let sl = 0, n = 0; for (let i = 0; i < d.length; i += 16) if (d[i + 3] > 160) { sl += lum([d[i], d[i + 1], d[i + 2]]); n++; }
       if (n && Math.abs(sl / n - lum(bg)) < 120) { const t = document.createElement('canvas'); t.width = iw; t.height = ih; const tx = t.getContext('2d'); tx.drawImage(im, 0, 0); tx.globalCompositeOperation = 'source-in'; tx.fillStyle = rgbHex(corTx && Math.abs(lum(corTx) - lum(bg)) >= 120 ? corTx : lum(bg) < 128 ? [255, 255, 255] : [20, 20, 20]); tx.fillRect(0, 0, iw, ih); fonte = t; } }
-    ctx.drawImage(fonte, r.x + (r.w - iw * s2) / 2, r.y + (r.h - ih * s2) / 2, iw * s2, ih * s2);
+    ctx.drawImage(fonte, rl.x + (rl.w - iw * s2) / 2, rl.y + (rl.h - ih * s2) / 2, iw * s2, ih * s2);
   }
   if (A.cab && b.cabecalho.trim()) {
-    const r = px(A.cab), bg = corModa(ctx, r), cor = corDoTexto(ctx, r, bg) || [46, 48, 146];
-    ctx.fillStyle = rgbHex(bg); ctx.fillRect(r.x, r.y, r.w, r.h);
-    const lin = b.cabecalho.split('\n').map(l => l.trim()).filter(Boolean), lh = r.h / lin.length;
-    ctx.fillStyle = rgbHex(cor); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    for (const [i, l] of lin.entries()) {
-      let fs = lh * .78; ctx.font = '700 ' + fs + 'px Helvetica, Arial, sans-serif';
-      const w = ctx.measureText(l).width; if (w > r.w * .97) { fs *= r.w * .97 / w; ctx.font = '700 ' + fs + 'px Helvetica, Arial, sans-serif'; }
-      ctx.fillText(l, r.x + r.w / 2, r.y + lh * (i + .5));
+    const r0 = px(A.cab), bg = fundoDe(ctx, r0), lumC = c => c[0] * .3 + c[1] * .59 + c[2] * .11;
+    let cor = corDoTexto(ctx, r0, bg) || [46, 48, 146];
+    if (Math.abs(lumC(cor) - lumC(bg)) < 110) cor = lumC(bg) < 128 ? [255, 255, 255] : [25, 25, 25];   /* texto tem que aparecer no fundo */
+    apagarCab(r0);
+    const r = livre(r0);
+    /* cada linha pode ser quebrada nos " - " (endereço longo vira duas linhas em área estreita) e linhas curtas podem ser juntadas */
+    const lin0 = [], cola = [];
+    for (const l of b.cabecalho.split('\n').map(l => l.trim()).filter(Boolean)) {
+      /* quebra só em pedaços com corpo (sobra curta tipo "PR" fica grudada no pedaço anterior) */
+      const ps = []; for (const q of l.length > 34 ? l.split(/\s+-\s+/) : [l]) { if (ps.length && q.length < 12) ps[ps.length - 1] += ' - ' + q; else ps.push(q); }
+      ps.forEach((q, i) => { lin0.push(q + (i < ps.length - 1 ? ' -' : '')); cola.push(i > 0); });
     }
+    /* arruma as linhas para a letra ficar a maior possível: em área baixa e larga (ex.: carbono), junta linhas curtas
+       lado a lado ("CNPJ ... · Tel ..."); em área alta, deixa uma por linha. Todas com o mesmo tamanho de letra */
+    ctx.font = '700 100px Helvetica, Arial, sans-serif';
+    const larg = t => ctx.measureText(t).width / 100, SEP = '  ·  ';
+    let melhorL = lin0, melhorFs = 0;
+    const n = lin0.length, tent = n <= 11 ? 1 << Math.max(0, n - 1) : 1;
+    for (let mask = 0; mask < tent; mask++) {
+      const gr = [[lin0[0]]]; for (let i = 1; i < n; i++) { if (mask >> (i - 1) & 1) gr[gr.length - 1].push(lin0[i]); else gr.push([lin0[i]]); }
+      const ls = gr.map(g => g.reduce((acc, l) => acc ? acc + (/[-–,:]$/.test(acc) ? ' ' : SEP) + l : l, '')).map(l => l.replace(/\s+-$/, '')), lh0 = r.h / ls.length, fs = Math.min(lh0 * .78, ...ls.map(l => r.w * .97 / larg(l)));
+      /* letra maior ganha; empate: menos linhas (texto mais corrido, menos picado) */
+      if (fs > melhorFs * 1.06 || (fs > melhorFs * .97 && ls.length < melhorL.length)) { melhorFs = fs; melhorL = ls; }
+    }
+    const lin = melhorL, lh = r.h / lin.length, fsU = melhorFs;
+    ctx.fillStyle = rgbHex(cor); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '700 ' + fsU + 'px Helvetica, Arial, sans-serif';
+    for (const [i, l] of lin.entries()) ctx.fillText(l, r.x + r.w / 2, r.y + lh * (i + .5));
     ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
   }
   if (b.logo) {
@@ -971,14 +1017,13 @@ async function aplicarMarca(ctx, m, W, H) {
         ctx.drawImage(img, (W - iw * k) / 2, (H - ih * k) / 2, iw * k, ih * k);
         continue;
       }
-      /* as caixas de número (e o título logo acima) que caem dentro da área ficam como estão */
-      const guarda = caixas.map(c => { const g = { x: Math.max(0, Math.floor(c.x - c.h * .2)), y: Math.max(0, Math.floor(c.y - c.h * 1.15)), w: Math.ceil(c.w + c.h * .4), h: Math.ceil(c.h * 2.35) }; g.w = Math.min(W - g.x, g.w); g.h = Math.min(H - g.y, g.h); return g; })
-        .filter(g => g.w > 0 && g.h > 0 && g.x < r.x + r.w && g.x + g.w > r.x && g.y < r.y + r.h && g.y + g.h > r.y).map(g => ({ g, d: ctx.getImageData(g.x, g.y, g.w, g.h) }));
-      continuarArte(ctx, r);   /* apaga a logo antiga continuando o desenho em volta */
+      const guarda = guardar(r);   /* caixas, títulos e textos que passam pela área ficam como estão */
+      { const e = W / dims(m).wmm * .5, ri = { x: Math.max(0, r.x - e), y: Math.max(0, r.y - e), w: Math.min(W, r.x + r.w + e) - Math.max(0, r.x - e), h: Math.min(H, r.y + r.h + e) - Math.max(0, r.y - e) }; continuarArte(ctx, a.w * a.h > .5 ? r : ri); }   /* apaga a logo antiga (com meia mm de folga para pontas) continuando o desenho em volta */
       for (const e of A.apagar || []) continuarArte(ctx, px(e));   /* pontas da logo antiga fora do retângulo */
-      for (const { g, d } of guarda) ctx.putImageData(d, g.x, g.y);
+      devolver(guarda);
       /* espaço seguro: dentro da área, longe da borda/corte e sem encostar nos campos e nos títulos deles */
-      let x0 = Math.max(r.x + r.w * .02, mg), y0 = Math.max(r.y + r.h * .02, mg), x1 = Math.min(r.x + r.w * .98, W - mg), y1 = Math.min(r.y + r.h * .98, H - mg);
+      const rv = livre(r);
+      let x0 = Math.max(rv.x + rv.w * .02, mg), y0 = Math.max(rv.y + rv.h * .02, mg), x1 = Math.min(rv.x + rv.w * .98, W - mg), y1 = Math.min(rv.y + rv.h * .98, H - mg);
       for (const c of caixas) {
         const tc = c.y - c.h * 1.1;   /* título acima da caixa ("Ano de Fabricação", "Número Série") */
         if (tc < y1 && c.y + c.h > y0) { if (c.x >= (x0 + x1) / 2) x1 = Math.min(x1, c.x - 1.2 * pxmm); else if (c.x + c.w <= (x0 + x1) / 2) x0 = Math.max(x0, c.x + c.w + 1.2 * pxmm); }
@@ -1004,17 +1049,20 @@ async function aplicarMarca(ctx, m, W, H) {
 function contrasteBaixo(ctx, img, r) {
   try {
     const t = document.createElement('canvas'); t.width = 48; t.height = 48; const x = t.getContext('2d'); x.drawImage(img, 0, 0, 48, 48);
-    const d = x.getImageData(0, 0, 48, 48).data; let sl = 0, n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 160) { sl += d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; n++; }
+    const d = x.getImageData(0, 0, 48, 48).data;
     const a = ctx.getImageData(Math.round(r.x), Math.round(r.y), Math.max(1, Math.round(r.w)), Math.max(1, Math.round(r.h))).data; let sa = 0, m = 0;
     for (let i = 0; i < a.length; i += 4 * 9) { sa += a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11; m++; }
-    return n && m ? Math.abs(sl / n - sa / m) < 90 : false;
+    if (!m) return false; const fundoL = sa / m;
+    /* quanto da logo some no fundo: se metade ou mais dos pixels dela ficar com brilho parecido, precisa de placa */
+    let n = 0, ruim = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 160) { n++; if (Math.abs(d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11 - fundoL) < 80) ruim++; }
+    return n ? ruim > n * .45 : false;
   } catch (e) { return false; }
 }
 function temTransparencia(img) {
   try { const t = document.createElement('canvas'); t.width = 40; t.height = 40; const x = t.getContext('2d'); x.drawImage(img, 0, 0, 40, 40); const d = x.getImageData(0, 0, 40, 40).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] < 128) n++; return n > 40; } catch (e) { return false; }
 }
 /* preenche o retângulo continuando a arte de fora para dentro (difusão em baixa resolução), com um leve grão */
-function continuarArte(ctx, r) {
+function continuarArte(ctx, r, fino) {
   const m = Math.max(4, Math.min(r.w, r.h) * .12), X = Math.max(0, Math.floor(r.x - m)), Y = Math.max(0, Math.floor(r.y - m));
   const X1 = Math.min(ctx.canvas.width, Math.ceil(r.x + r.w + m)), Y1 = Math.min(ctx.canvas.height, Math.ceil(r.y + r.h + m)), BW = X1 - X, BH = Y1 - Y;
   const G = 72, gw = BW >= BH ? G : Math.max(8, Math.round(G * BW / BH)), gh = BW >= BH ? Math.max(8, Math.round(G * BH / BW)) : G;
@@ -1043,15 +1091,64 @@ function continuarArte(ctx, r) {
   { /* fundo com textura (ex.: carbono): repete, espelhada, a faixa de textura vizinha em vez de borrar */
     const CW = ctx.canvas.width, esq = RX, dir = CW - (RX + RW), daEsq = esq * .55 >= CW * .03;   /* prefere a esquerda: à direita costumam estar os campos e títulos */
     const sw = Math.round(Math.min(RW, esq * .55));
-    if (daEsq) {   /* só a faixa da esquerda: à direita ficam os títulos e campos, que iam aparecer espelhados */
+    /* pouco desenho e fino (linhas de texto): o preenchimento por vizinhança (abaixo) fica mais natural que repetir textura */
+    let pouco = false;
+    { const o = ctx.getImageData(RX, RY, RW, RH).data, bgc = fundoDominante(o, RW, RH, null), lim = bgc[0] + bgc[1] + bgc[2] < 300 ? 150 : 90; let c2 = 0;
+      for (let i = 0; i < RW * RH; i += 3) if (Math.abs(o[i * 4] - bgc[0]) + Math.abs(o[i * 4 + 1] - bgc[1]) + Math.abs(o[i * 4 + 2] - bgc[2]) > lim) c2++;
+      pouco = fino || c2 * 3 < RW * RH * .3;
+      if (pouco) {   /* letras finas: cada trecho apagado vira a emenda entre o fundo à esquerda e à direita na mesma linha (veio da madeira segue) */
+        /* cor de fundo tirada da volta (fora do retângulo): dentro, as letras podem ser a maioria */
+        const e = Math.max(3, Math.round(RH * .25)), EX = Math.max(0, RX - e), EY = Math.max(0, RY - e), EW = Math.min(CW, RX + RW + e) - EX, EH = Math.min(ctx.canvas.height, RY + RH + e) - EY;
+        const ev = ctx.getImageData(EX, EY, EW, EH).data, anel = [];
+        for (let y = 0; y < EH; y += 2) for (let x = 0; x < EW; x += 2) { const gx = EX + x, gy = EY + y; if (gx >= RX && gx < RX + RW && gy >= RY && gy < RY + RH) continue; const i = (y * EW + x) * 4; anel.push(ev[i], ev[i + 1], ev[i + 2], 255); }
+        const bg2 = anel.length ? fundoDominante(new Uint8ClampedArray(anel), anel.length / 4, 1, null) : bgc, lim2 = bg2[0] + bg2[1] + bg2[2] < 300 ? 150 : 90;
+        const n = EW * EH, mk = new Uint8Array(n), rr = Math.max(1, Math.round(CW / 400));
+        for (let y = RY - EY; y < RY - EY + RH; y++) for (let x = RX - EX; x < RX - EX + RW; x++) { const i = y * EW + x; if (Math.abs(ev[i * 4] - bg2[0]) + Math.abs(ev[i * 4 + 1] - bg2[1]) + Math.abs(ev[i * 4 + 2] - bg2[2]) > lim2) for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) { const xx = x + dx, yy = y + dy; if (xx >= RX - EX && yy >= RY - EY && xx < RX - EX + RW && yy < RY - EY + RH) mk[yy * EW + xx] = 1; } }
+        const id = ctx.getImageData(EX, EY, EW, EH), q = id.data;
+        for (let y = 0; y < EH; y++) {
+          let x = 0;
+          while (x < EW) {
+            if (!mk[y * EW + x]) { x++; continue; }
+            let x1 = x; while (x1 < EW && mk[y * EW + x1]) x1++;
+            const a0 = x > 0 ? (y * EW + x - 1) * 4 : -1, a1 = x1 < EW ? (y * EW + x1) * 4 : -1;
+            for (let k = x; k < x1; k++) { const t2 = (k - x + 1) / (x1 - x + 1), i = (y * EW + k) * 4;
+              for (let c = 0; c < 3; c++) { const v0 = a0 >= 0 ? q[a0 + c] : (a1 >= 0 ? q[a1 + c] : bg2[c]), v1 = a1 >= 0 ? q[a1 + c] : v0; q[i + c] = v0 + (v1 - v0) * t2 + (Math.random() - .5) * 4; } }
+            x = x1;
+          }
+        }
+        ctx.putImageData(id, EX, EY); return;
+      }
+    }
+    if (daEsq && !pouco) {   /* só a faixa da esquerda: à direita ficam os títulos e campos, que iam aparecer espelhados */
       const sx = RX - sw, t = document.createElement('canvas'); t.width = sw; t.height = RH;
       t.getContext('2d').drawImage(ctx.canvas, sx, RY, sw, RH, 0, 0, sw, RH);
+      const orig = ctx.getImageData(RX, RY, RW, RH);
       ctx.save(); ctx.beginPath(); ctx.rect(RX, RY, RW, RH); ctx.clip();
       for (let i = 0; i * sw < RW; i++) {
         const espelho = i % 2 === 0, x = daEsq ? RX + i * sw : RX + RW - (i + 1) * sw;   /* começa encostada na faixa, espelhada para emendar sem degrau */
         ctx.save(); if (espelho) { ctx.translate(x + sw, RY); ctx.scale(-1, 1); ctx.drawImage(t, 0, 0); } else ctx.drawImage(t, x, RY); ctx.restore();
       }
-      ctx.restore(); return;
+      ctx.restore();
+      { /* acerta o brilho médio da textura repetida com o da volta, para não aparecer um retângulo mais claro/escuro */
+        const e = Math.max(3, Math.round(Math.min(RW, RH) * .06)), med = (x, y, w, h) => { x = Math.max(0, x); y = Math.max(0, y); w = Math.min(CW - x, w); h = Math.min(ctx.canvas.height - y, h); if (w < 1 || h < 1) return null; const q = ctx.getImageData(x, y, w, h).data; let a = 0, b2 = 0, c2 = 0, n = 0; for (let i = 0; i < q.length; i += 12) { a += q[i]; b2 += q[i + 1]; c2 += q[i + 2]; n++; } return [a / n, b2 / n, c2 / n, n]; };
+        const fora = [med(RX, RY - e, RW, e), med(RX, RY + RH, RW, e), med(RX - e, RY, e, RH), med(RX + RW, RY, e, RH)].filter(Boolean), dentro = med(RX, RY, RW, RH);
+        if (fora.length && dentro) {
+          const tot = fora.reduce((p, v) => p + v[3], 0), alvo = [0, 1, 2].map(k => fora.reduce((p, v) => p + v[k] * v[3], 0) / tot), dif = alvo.map((v, k) => v - dentro[k]);
+          if (Math.abs(dif[0]) + Math.abs(dif[1]) + Math.abs(dif[2]) > 6) { const id = ctx.getImageData(RX, RY, RW, RH), q = id.data; for (let i = 0; i < q.length; i += 4) { q[i] += dif[0]; q[i + 1] += dif[1]; q[i + 2] += dif[2]; } ctx.putImageData(id, RX, RY); }
+        }
+      }
+      { /* troca só o desenho (letras, logo antiga) pela textura; o resto do fundo original fica: madeira e carbono seguem contínuos */
+        const o = orig.data, bgc = fundoDominante(o, RW, RH, null), lim = bgc[0] + bgc[1] + bgc[2] < 300 ? 150 : 90, n = RW * RH, mk = new Uint8Array(n);
+        let cnt = 0; for (let i = 0; i < n; i++) if (Math.abs(o[i * 4] - bgc[0]) + Math.abs(o[i * 4 + 1] - bgc[1]) + Math.abs(o[i * 4 + 2] - bgc[2]) > lim) { mk[i] = 1; cnt++; }
+        if (cnt < n * .7) {
+          const rr = Math.max(2, Math.round(ctx.canvas.width / 300)), gd = new Uint8Array(n);
+          for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) if (mk[y * RW + x]) for (let dy = -rr; dy <= rr; dy++) { const yy = y + dy; if (yy < 0 || yy >= RH) continue; for (let dx = -rr; dx <= rr; dx++) { const xx = x + dx; if (xx >= 0 && xx < RW) gd[yy * RW + xx] = 1; } }
+          const nv = ctx.getImageData(RX, RY, RW, RH), q = nv.data;
+          for (let i = 0; i < n; i++) if (!gd[i]) { q[i * 4] = o[i * 4]; q[i * 4 + 1] = o[i * 4 + 1]; q[i * 4 + 2] = o[i * 4 + 2]; }
+          ctx.putImageData(nv, RX, RY);
+        }
+      }
+      return;
     }
   }
   const est = document.createElement('canvas'); est.width = RW; est.height = RH; const ex = est.getContext('2d'); ex.imageSmoothingQuality = 'high';
@@ -2219,6 +2316,9 @@ async function confirmarRecorte() {
       const rm = reconhecerMarca(sel, c);
       if (rm.cab) { cxs.cab = rm.cab; $('eareacab').checked = true; }
       if (rm.logo) { cxs.logo = rm.logo; $('earealogo').checked = true; }
+      /* sem números, sem dados da empresa e sem logo separável (ex.: plaquinha que é uma foto inteira com a marca):
+         a etiqueta toda é a área da marca, como na Plaquinha de resina. Assim o tipo também serve para as outras marcas */
+      else if (!rm.cab && !ed.caixasAchadas) { cxs.logo = { x: 0, y: 0, w: 1, h: 1, r: 0 }; $('earealogo').checked = true; rm.como.push('a etiqueta inteira como área da marca (plaquinha só com a marca)'); }
       if (rm.logo) { const pl = await marcaPorLogo(c, rm.logo); if (pl) rm.marca = pl; }   /* a logo é o sinal mais forte da marca */
       preencherMarcas(); if (rm.marca) $('emarcaorig').value = rm.marca;
       /* é a arte de uma marca para um tipo que já existe? */
@@ -2735,6 +2835,39 @@ function crescerLogo1(c, semente, bloqueio, wmm, raio) {
   const pad = pxmm * .6, out = { x: Math.max(0, X0 - pad) / W, y: Math.max(0, Y0 - pad) / H, w: (Math.min(W, X1 + 1 + pad) - Math.max(0, X0 - pad)) / W, h: (Math.min(H, Y1 + 1 + pad) - Math.max(0, Y0 - pad)) / H };
   return out.w * out.h > .6 ? null : out;
 }
+/* a logo achada pode ter ficado curta (pontas de fita, letras que passam perto de um texto): estica cada lado enquanto
+   a faixa logo de fora ainda tem desenho encostado no que já está dentro, sem entrar em texto, caixas, cabeçalho ou borda */
+function crescerArea(c, a, bloqueio, wmm) {
+  const G = 360, W = G, H = Math.max(1, Math.round(G * c.height / c.width)), t = document.createElement('canvas'); t.width = W; t.height = H;
+  const x = t.getContext('2d'); x.drawImage(c, 0, 0, W, H); const d = x.getImageData(0, 0, W, H).data, n = W * H;
+  const fo = foraDaFaca(W, H, wmm), bg = fundoDominante(d, W, H, fo), lim = bg[0] + bg[1] + bg[2] < 300 ? 240 : 90, pxmm = W / wmm, borda = Math.round(pxmm * 1);
+  const ink = new Uint8Array(n);
+  for (let i = 0; i < n; i++) ink[i] = Math.abs(d[i * 4] - bg[0]) + Math.abs(d[i * 4 + 1] - bg[1]) + Math.abs(d[i * 4 + 2] - bg[2]) > lim && !(fo && fo[i]) ? 1 : 0;
+  for (const b of bloqueio) {
+    const x0 = Math.max(0, Math.floor(b.x * W)), y0 = Math.max(0, Math.floor(b.y * H)), y1 = Math.min(H, Math.ceil((b.y + b.h) * H));
+    let x1 = Math.min(W, Math.ceil((b.x + b.w) * W));
+    if (b.texto) {   /* caixa de texto do PDF pode vir larga (espaços no fim): vale até onde há letra, parando num vão de 1,5 mm */
+      const vao = Math.round(pxmm * 1.5); let ult = x0, sem = 0;
+      for (let xx = x0; xx < x1; xx++) { let tem = false; for (let y = y0; y < y1 && !tem; y++) if (ink[y * W + xx]) tem = true; if (tem) { ult = xx; sem = 0; } else if (++sem > vao && xx > x0 + vao) break; }
+      x1 = Math.min(x1, ult + 2);
+    }
+    for (let y = y0; y < y1; y++) for (let xx = x0; xx < x1; xx++) ink[y * W + xx] = 0;
+  }
+  let X0 = Math.round(a.x * W), Y0 = Math.round(a.y * H), X1 = Math.round((a.x + a.w) * W) - 1, Y1 = Math.round((a.y + a.h) * H) - 1;
+  const col = (xx, y0, y1, ref) => { for (let y = Math.max(0, y0); y <= Math.min(H - 1, y1); y++) if (ink[y * W + xx] && (ink[y * W + ref] || (y > 0 && ink[(y - 1) * W + ref]) || (y < H - 1 && ink[(y + 1) * W + ref]))) return true; return false; };
+  const lin = (yy, x0, x1, ref) => { for (let xx = Math.max(0, x0); xx <= Math.min(W - 1, x1); xx++) if (ink[yy * W + xx] && (ink[ref * W + xx] || (xx > 0 && ink[ref * W + xx - 1]) || (xx < W - 1 && ink[ref * W + xx + 1]))) return true; return false; };
+  const maxCresc = Math.round(pxmm * 8);
+  for (let k = 0, mud = true; mud && k < maxCresc; k++) {
+    mud = false;
+    if (X0 - 1 >= borda && col(X0 - 1, Y0, Y1, X0)) { X0--; mud = true; }
+    if (X1 + 1 < W - borda && col(X1 + 1, Y0, Y1, X1)) { X1++; mud = true; }
+    if (Y0 - 1 >= borda && lin(Y0 - 1, X0, X1, Y0)) { Y0--; mud = true; }
+    if (Y1 + 1 < H - borda && lin(Y1 + 1, X0, X1, Y1)) { Y1++; mud = true; }
+  }
+  const pad = pxmm * .3, out = { ...a, x: Math.max(0, X0 - pad) / W, y: Math.max(0, Y0 - pad) / H };
+  out.w = Math.min(1, (X1 + 1 + pad) / W) - out.x; out.h = Math.min(1, (Y1 + 1 + pad) / H) - out.y;
+  return out.w * out.h > .6 ? a : out;
+}
 /* reconhece no modelo novo: onde estão os dados da empresa (cabeçalho), onde está a logo e de qual marca ele é */
 function reconhecerMarca(sel, c) {
   const res = { cab: null, logo: null, marca: '', como: [] };
@@ -2780,6 +2913,7 @@ function reconhecerMarca(sel, c) {
     if (melhor.x < cx0 && melhor.x + melhor.w > cx0) melhor.w = cx0 - melhor.x;
     else if (melhor.x < cx1 && melhor.x + melhor.w > cx1 && melhor.x > cx0) { melhor.w = melhor.x + melhor.w - cx1; melhor.x = cx1; }
   }
+  if (melhor) melhor = crescerArea(c, melhor, [...ts.map(t => ({ ...rel({ x: t.x, y: t.y, w: t.w, h: t.h }), texto: true })), ...(res.cab ? [res.cab] : []), ...['ano', 'serie'].filter(k => cxs && cxs[k] && numDe(ed) !== 'nenhum').map(k => cxs[k]), ...ultimosAchados], ed.wmm || 70);
   if (melhor) { melhor = apertarArea(c, melhor); if (arteFotografica(c, melhor)) melhor.fundo = 'imagem'; }
   if (melhor) { res.logo = { ...melhor, r: 0 }; res.como.unshift('a logo'); }
   /* de qual marca é: nome, site ou CNPJ das marcas cadastradas aparecendo no texto */
@@ -2871,6 +3005,28 @@ function carregarPdfJs() {
 }
 
 $('esalvar').addEventListener('click', () => salvarModelo());
+/* textos do PDF que cruzam a área da logo ou do cabeçalho mas não são deles (título, rótulos das caixas): ficam guardados
+   para não serem apagados quando a marca muda */
+function textosProtegidos() {
+  if (!pagina0 || !pagina0.textos || !sel || !cxs) return [];
+  const ar = [$('earealogo').checked && cxs.logo, $('eareacab').checked && cxs.cab].filter(Boolean), out = []; linhasCab = [];
+  for (const t of pagina0.textos) {
+    const r = { x: (t.x - t.h * .3 - sel.x) / sel.w, y: (t.y - t.h * .15 - sel.y) / sel.h, w: (t.w + t.h * .6) / sel.w, h: t.h * 1.3 / sel.h };   /* folga: a letra desenhada passa um pouco da caixa do texto */
+    if (r.x + r.w < 0 || r.y + r.h < 0 || r.x > 1 || r.y > 1) continue;
+    const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    for (const [i, a] of ar.entries()) {
+      if (!(r.x < a.x + a.w && r.x + r.w > a.x && r.y < a.y + a.h && r.y + r.h > a.y)) continue;
+      const dentro = cx > a.x && cx < a.x + a.w && cy > a.y && cy < a.y + a.h;
+      const ehLogo = a === cxs.logo, cab = $('eareacab').checked && cxs.cab;
+      if (ehLogo && cab && cx > cab.x && cx < cab.x + cab.w && cy > cab.y && cy < cab.y + cab.h && !/indicador|pesagem|icv/i.test(t.str)) continue;   /* linha da empresa: vai ser trocada junto com o cabeçalho */
+      /* na área do cabeçalho, as linhas da empresa são o que deve ser trocado; o resto (título, rótulos) fica */
+      if (ehLogo || !dentro || ROT_ANO.test(t.str) || ROT_SER.test(t.str) || ehAno(t.str) || ehNumero(t.str) || /indicador|pesagem|icv/i.test(t.str)) { out.push(r); break; }
+      else linhasCab.push(r);   /* linha da empresa: na troca de marca apaga só ela, não o retângulo todo (rótulo desenhado ao lado fica) */
+    }
+  }
+  return out.slice(0, 24);
+}
+let linhasCab = [];
 async function salvarModelo(silencioso) {
   const em = $('emsg'), nome = $('enome').value.trim();
   if (!nome) { em.className = 'msg err'; em.textContent = 'Dê um nome para o modelo (a marca).'; $('enome').focus(); return; }
@@ -2885,7 +3041,7 @@ async function salvarModelo(silencioso) {
   if (todos().some(m => m.nome.toLowerCase() === nome.toLowerCase() && m.id !== ed.id)) { em.className = 'msg err'; em.textContent = 'Já existe um modelo com esse nome.'; return; }
   let src = ed.src;
   if (ed.tipo === 'logo' && $('ebranco').checked) src = edLogoFonte().toDataURL('image/png');
-  const m = normalizar({ ...ed, corte: ed.corte, nome, src, campos: ed.tipo === 'logo' ? CAMPOS_ICV : cxsNum(), areas: ed.tipo === 'logo' ? null : { logo: $('earealogo').checked && cxs && cxs.logo ? cxs.logo : null, cab: $('eareacab').checked && cxs && cxs.cab ? cxs.cab : null, logo2: $('earealogo').checked && cxs && cxs.logo2 ? cxs.logo2 : null }, marcaOrig: ed.marcaOrig && origens(ed).includes(($('emarcaorig').value || '').toLowerCase()) ? ed.marcaOrig : $('emarcaorig').value, variantDe: $('evariante').value || null, num: ed.tipo === 'logo' ? 'ano-serie' : numDe(ed), cor: $('ecor').value, fonte: +$('efonte').value, limpar: $('elimpar').checked, fam: $('efam').value.split('-')[0], neg: $('efam').value.endsWith('-b'), digitos: ed.digitos });
+  const m = normalizar({ ...ed, corte: ed.corte, nome, src, campos: ed.tipo === 'logo' ? CAMPOS_ICV : cxsNum(), areas: ed.tipo === 'logo' ? null : { logo: $('earealogo').checked && cxs && cxs.logo ? cxs.logo : null, cab: $('eareacab').checked && cxs && cxs.cab ? cxs.cab : null, logo2: $('earealogo').checked && cxs && cxs.logo2 ? cxs.logo2 : null, proteger: textosProtegidos(), linhasCab: linhasCab.slice(0, 16) }, marcaOrig: ed.marcaOrig && origens(ed).includes(($('emarcaorig').value || '').toLowerCase()) ? ed.marcaOrig : $('emarcaorig').value, variantDe: $('evariante').value || null, num: ed.tipo === 'logo' ? 'ano-serie' : numDe(ed), cor: $('ecor').value, fonte: +$('efonte').value, limpar: $('elimpar').checked, fam: $('efam').value.split('-')[0], neg: $('efam').value.endsWith('-b'), digitos: ed.digitos });
   if (!(await guardar(m))) return;
   if (!silencioso) { $('modelo').value = m.id; trocouModelo(); }
   $('editor').hidden = true; ed = null;
@@ -2998,7 +3154,9 @@ $('recolorir').addEventListener('change', () => { for (const k of [...cache.keys
 function dadosDaMarca() {
   const c = document.createElement('canvas'); c.width = fonteImg.naturalWidth; c.height = fonteImg.naturalHeight; c.getContext('2d').drawImage(fonteImg, 0, 0);
   const out = { logo: '', fundo: '#ffffff', cabecalho: '', cor1: '', cor2: '', cabImg: '' };
-  const a = cxs && cxs.logo && $('earealogo').checked ? cxs.logo : null;
+  const a0 = cxs && cxs.logo && $('earealogo').checked ? cxs.logo : null;
+  /* recorta com uma folga de ~1 mm: logo encostada na beira do recorte era confundida com linha de contorno e perdia partes */
+  const fx = 1 / ((ed && ed.wmm) || 70), fy = 1 / ((ed && ed.hmm) || 42), a = a0 && a0.w * a0.h < .8 ? { x: Math.max(0, a0.x - fx), y: Math.max(0, a0.y - fy), w: Math.min(1, a0.x + a0.w + fx) - Math.max(0, a0.x - fx), h: Math.min(1, a0.y + a0.h + fy) - Math.max(0, a0.y - fy) } : a0;
   if (a) {
     const l = document.createElement('canvas'); l.width = Math.max(1, Math.round(a.w * c.width)); l.height = Math.max(1, Math.round(a.h * c.height));
     l.getContext('2d').drawImage(c, -a.x * c.width, -a.y * c.height);
@@ -3124,7 +3282,8 @@ async function criarMarcaDePdf() {
         if (tt && (feitos.includes(tt.id) || criados.includes(tt.id) || origens(tt).includes(marca.nome.toLowerCase()))) { item('av', 'Página ' + n + ': outra versão de ' + tt.nome + ' da própria ' + nome + '; fiquei com a primeira.'); $('editor').hidden = true; ed = null; continue; }
         $('evariante').value = tt ? tt.id : '';
         const nomeTipo = $('ptipo').value.trim();
-        $('enome').value = tt ? tt.nome + ' ' + nome : nomeTipo ? nomeTipo + (criados.length ? ' ' + (criados.length + 1) : '') : 'Etiqueta ' + mm(ed.wmm) + ' × ' + mm(ed.hmm) + ' ' + nome;
+        $('enome').value = tt ? tt.nome + ' ' + nome : nomeTipo ? nomeTipo + (criados.length ? ' ' + (criados.length + 1) : '') : (numDe(ed) === 'nenhum' ? 'Plaquinha ' : 'Etiqueta ') + nome;   /* nome automático legível; o operador troca no relatório se quiser */
+        if (todos().some(x => x.nome.toLowerCase() === $('enome').value.toLowerCase())) $('enome').value += ' ' + mm(ed.wmm) + ' × ' + mm(ed.hmm);
         if (todos().some(x => x.nome.toLowerCase() === $('enome').value.toLowerCase())) $('enome').value += ' (' + n + (pecas.length > 1 ? '.' + (i + 1) : '') + ')';
         const m = await salvarModelo(true);
         if (!m) { item('av', 'Página ' + n + ': não consegui salvar (' + $('emsg').textContent + ').'); continue; }
@@ -3267,14 +3426,14 @@ function aparar(c) {
   const lab = new Int32Array(W * H), fila = new Int32Array(W * H), lixo = [], comps = []; let nl = 0;
   for (let s0 = 0; s0 < W * H; s0++) {
     if (!tinta[s0] || lab[s0]) continue;
-    nl++; let ini = 0, fim = 0, n = 0, bx0 = W, by0 = H, bx1 = 0, by1 = 0, borda = false; fila[fim++] = s0; lab[s0] = nl;
+    nl++; let ini = 0, fim = 0, n = 0, bx0 = W, by0 = H, bx1 = 0, by1 = 0, borda = false, rosas = 0; fila[fim++] = s0; lab[s0] = nl;
     while (ini < fim) {
-      const p = fila[ini++], x = p % W, y = (p - x) / W; n++;
+      const p = fila[ini++], x = p % W, y = (p - x) / W; n++; if (d[p * 4] > 150 && d[p * 4] - d[p * 4 + 1] > 45 && d[p * 4 + 2] - d[p * 4 + 1] > 15) rosas++;
       if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; if (x === 0 || y === 0 || x === W - 1 || y === H - 1) borda = true;
       for (const q of [x > 0 ? p - 1 : -1, x < W - 1 ? p + 1 : -1, y > 0 ? p - W : -1, y < H - 1 ? p + W : -1]) if (q >= 0 && tinta[q] && !lab[q]) { lab[q] = nl; fila[fim++] = q; }
     }
     const bw = bx1 - bx0 + 1, bh = by1 - by0 + 1, mn = Math.min(W, H);
-    comps.push({ id: nl, n, bx0, by0, bx1, by1, linha: borda && ((Math.min(bw, bh) < mn * .05 && Math.max(bw, bh) >= 4 * Math.min(bw, bh) && (bw > bh ? bw > W * .25 : bh > H * .25)) || (n / (bw * bh) < .12 && Math.max(bw, bh) > mn * .2)) });
+    comps.push({ id: nl, n, bx0, by0, bx1, by1, linha: (rosas > n * .5 && n < W * H * .01) || borda && ((Math.min(bw, bh) < mn * .05 && Math.max(bw, bh) >= 4 * Math.min(bw, bh) && (bw > bh ? bw > W * .25 : bh > H * .25)) || (n / (bw * bh) < .12 && Math.max(bw, bh) > mn * .2)) });
   }
   { /* pinguinho solto (longe de tudo) também sai; acento e ponto perto das letras ficam */
     const mn = Math.min(W, H), folga = Math.max(W, H) * .05, bons = comps.filter(k => !k.linha && k.n >= W * H * .0004);
@@ -3297,8 +3456,30 @@ function aparar(c) {
   const m = Math.round(Math.max(x1 - x0, y1 - y0) * .04); x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(W - 1, x1 + m); y1 = Math.min(H - 1, y1 + m);
   const r = document.createElement('canvas'); r.width = x1 - x0 + 1; r.height = y1 - y0 + 1; const rx = r.getContext('2d'); rx.drawImage(c, -x0, -y0);
   if (!transp) {   /* o fundo da logo vira transparente: assim a cor de fundo da marca pode ser trocada */
-    const id = rx.getImageData(0, 0, r.width, r.height), q = id.data;
-    for (let i = 0; i < q.length; i += 4) { const dd = Math.abs(q[i] - ref[0]) + Math.abs(q[i + 1] - ref[1]) + Math.abs(q[i + 2] - ref[2]); if (dd < k0) q[i + 3] = 0; else if (dd < k1) q[i + 3] = Math.round((dd - k0) / (k1 - k0) * 255); }
+    const id = rx.getImageData(0, 0, r.width, r.height), q = id.data, RW = r.width, RH = r.height;
+    /* fundo claro: só some o fundo de fora (ligado à borda do recorte). O branco de dentro da logo (o boi da JR, o miolo
+       de um selo) é desenho e fica. Fundo escuro/textura: some tudo que for da cor do fundo, até dentro das letras */
+    const claro = ref[0] * .3 + ref[1] * .59 + ref[2] * .11 > 190, dist = i => Math.abs(q[i] - ref[0]) + Math.abs(q[i + 1] - ref[1]) + Math.abs(q[i + 2] - ref[2]);
+    let fora = null;
+    if (claro) {
+      fora = new Uint8Array(RW * RH); const fila = new Int32Array(RW * RH); let ini = 0, fim = 0;
+      const pe = p => { if (!fora[p] && dist(p * 4) < k1) { fora[p] = 1; fila[fim++] = p; } };
+      for (let x = 0; x < RW; x++) { pe(x); pe((RH - 1) * RW + x); } for (let y = 0; y < RH; y++) { pe(y * RW); pe(y * RW + RW - 1); }
+      while (ini < fim) { const p = fila[ini++], x = p % RW; if (x > 0) pe(p - 1); if (x < RW - 1) pe(p + 1); if (p >= RW) pe(p - RW); if (p < RW * (RH - 1)) pe(p + RW); }
+    }
+    if (fora) {   /* miolo de letra (dentro do A, do B…) é fundo também; só área grande fechada (o boi do selo) é desenho */
+      const lab2 = new Uint8Array(RW * RH), fila2 = new Int32Array(RW * RH), miolos = [];
+      for (let s0 = 0; s0 < RW * RH; s0++) {
+        if (fora[s0] || lab2[s0] || dist(s0 * 4) >= k1) continue;
+        let ini = 0, fim = 0; fila2[fim++] = s0; lab2[s0] = 1;
+        while (ini < fim) { const p = fila2[ini++], x = p % RW; for (const v of [x > 0 ? p - 1 : -1, x < RW - 1 ? p + 1 : -1, p >= RW ? p - RW : -1, p < RW * (RH - 1) ? p + RW : -1]) if (v >= 0 && !lab2[v] && !fora[v] && dist(v * 4) < k1) { lab2[v] = 1; fila2[fim++] = v; } }
+        miolos.push(fila2.slice(0, fim));
+      }
+      /* pouca área fechada no total (só miolos de letras): vira fundo. Muita (selo com boi, estrelas, faixas brancas): é desenho */
+      const tot = miolos.reduce((p, v) => p + v.length, 0);
+      if (tot < RW * RH * .06) for (const v of miolos) for (const p of v) fora[p] = 1;
+    }
+    for (let i = 0; i < q.length; i += 4) { if (fora && !fora[i >> 2]) continue; const dd = dist(i); if (dd < k0) q[i + 3] = 0; else if (dd < k1) q[i + 3] = Math.round((dd - k0) / (k1 - k0) * 255); }
     rx.putImageData(id, 0, 0);
   }
   return { canvas: r, fundo: transp ? null : rgbHex(ref.slice(0, 3)) };

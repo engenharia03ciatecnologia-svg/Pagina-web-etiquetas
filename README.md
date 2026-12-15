@@ -88,8 +88,10 @@ Em Modelos → Marcas → **Criar marca a partir de um PDF**: dê o nome da marc
 
 1. cadastra a marca com a logo, os dados da empresa e as cores; se a primeira peça não tiver numeração (ex.: plaquinha só com a logo), a logo e os dados vêm da etiqueta numerada, que é onde eles estão;
 2. passa por cada página e peça. Numa folha de produção (várias etiquetas já numeradas, como as que vão para a plotter) lê **uma peça de cada arte**: o número muda, o desenho não; artes diferentes do mesmo tamanho viram tipos diferentes. Páginas só de faca são usadas junto com a arte do mesmo tamanho. Salva como **arte própria** da marca a etiqueta cujo desenho parece com um tipo existente; só o tamanho batendo não basta (desenho diferente vira tipo novo, com o nome que o operador quiser);
-3. usa a posição da logo e do cabeçalho do tipo reconhecido para recortar a logo e os dados da marca (se as letras estiverem em curva, o cabeçalho é copiado como imagem);
-4. mostra um relatório com as medidas e uma miniatura de cada tipo já na marca nova.
+3. em tipo novo, acha sozinho a logo (mesmo branca em cima de foto/madeira, larga, ou encostada em texto e caixas — e estica até pegar pontas de fita), os dados da empresa e quais textos são título/rótulo (esses ficam guardados e não são apagados na troca de marca). Plaquinha sem números e sem logo separável vira área de marca inteira, como a Plaquinha de resina, e serve para todas as marcas. O nome sai automático ("Etiqueta Kraieski", "Plaquinha Kraieski") e pode ser trocado no relatório;
+4. na troca de marca, apaga só as linhas antigas da empresa continuando o fundo (liso, carbono ou madeira), ajusta as linhas novas para a maior letra possível (junta ou quebra linhas conforme o espaço) e põe a logo sem passar por cima de caixas e títulos;
+5. usa a posição da logo e do cabeçalho do tipo reconhecido para recortar a logo e os dados da marca (se as letras estiverem em curva, o cabeçalho é copiado como imagem);
+6. mostra um relatório com as medidas e uma miniatura de cada tipo já na marca nova.
 
 No fim, a marca já fica escolhida em Gerar etiquetas e todos os tipos aparecem para ela.
 
