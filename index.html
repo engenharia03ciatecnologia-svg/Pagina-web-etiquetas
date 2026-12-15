@@ -115,7 +115,7 @@ h1,h2,h3{font-family:Montserrat,Inter,sans-serif;margin:0;text-wrap:balance}
 </style>
 <nav class="tabs" aria-label="Seções"><div class="inner" role="tablist">
 <button class="tab" role="tab" id="tab-gerar" aria-controls="gerar" aria-selected="true">Gerar etiquetas</button>
-<button class="tab" role="tab" id="tab-modelos" aria-controls="modelos" aria-selected="false">Modelos das marcas <span class="n" id="nmod">1</span></button>
+<button class="tab" role="tab" id="tab-modelos" aria-controls="modelos" aria-selected="false">Marcas e tipos <span class="n" id="nmod">1</span></button>
 <span class="tab-ind" id="tabind" aria-hidden="true"></span>
 </div></nav>
 
@@ -161,7 +161,50 @@ details>label{margin-bottom:16px}
 .cfginfo .alt{color:var(--err);font-weight:600}
 .cfgbtns{display:flex;flex-wrap:wrap;gap:8px}
 .numsel{display:grid;gap:8px}
+.campo{display:grid;gap:8px}
+.campo>label{font-weight:600;font-size:14px}
+.js-pick .campo>select{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:4px 14px 4px 5px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;transition:border-color .2s,background-color .2s,transform .15s,box-shadow .2s}
+.chip:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--blue) 45%,var(--line))}
+.chip[aria-pressed=true]{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,var(--card));box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 18%,transparent)}
+.chip .lg{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;overflow:hidden;flex:none;color:#fff;font-weight:800;font-size:14px}
+.chip .lg img{width:88%;height:88%;object-fit:contain}
+.chip.add{color:var(--blue);border-style:dashed;padding:4px 14px}
+.tcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tcard{font:inherit;text-align:left;display:grid;gap:6px;padding:8px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;transition:border-color .2s,transform .15s,box-shadow .2s}
+.tcard:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 10px 22px -16px rgba(11,37,82,.6)}
+.tcard[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 18%,transparent)}
+.tcard:disabled{opacity:.45;cursor:not-allowed}
+.tcard .th{aspect-ratio:5/3;border-radius:8px;background:var(--field);display:grid;place-items:center;overflow:hidden}
+.tcard canvas{max-width:100%;max-height:100%;display:block}
+.tcard b{font-size:13px;line-height:1.25}
+.tcard small{font-size:11.5px;color:var(--mut);line-height:1.3}
+.tvazio{grid-column:1/-1;margin:0;font-size:13px;color:var(--mut);padding:12px;border-radius:10px;background:var(--field)}
+.folhaseg{margin-bottom:2px}
+.js-pick #folhabox{display:none}
+.js-pick #folhabox.outra{display:block}
 .marcas-sec{margin-top:34px}
+.mais,.mais[open]{position:relative;display:inline-block;background:none;box-shadow:none;padding:0;border:0}
+.mcard .mais .menu button,.mcard .mais .menu button:hover{border:0;min-height:0;border-radius:8px;justify-content:flex-start;width:100%}
+.lbl{font-weight:600;font-size:14px}
+.vhf{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.filebox{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:46px;padding:6px;border:1.5px dashed var(--line);border-radius:10px;background:var(--field);transition:border-color .2s,background-color .2s}
+.filebox.sobre{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,var(--card))}
+.filebtn{font-weight:700;font-size:14px;color:#fff;background:var(--blue);padding:8px 14px;border-radius:999px;cursor:pointer}
+#pfilenome{font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.bman{margin-top:16px;background:none!important;box-shadow:none!important;padding:0!important}
+.bman>summary{cursor:pointer;font-weight:600;color:var(--blue2);padding:10px 0;list-style-position:inside}
+.bman .bform{margin-top:8px}
+.mais>summary{list-style:none;cursor:pointer;font:inherit;font-size:13px;font-weight:600;min-height:36px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.mais>summary::-webkit-details-marker{display:none}
+.mais>summary::after{content:"▾";font-size:11px;color:var(--mut)}
+.mais[open]>summary{border-color:var(--blue)}
+.mais .menu{position:absolute;z-index:6;right:0;top:calc(100% + 6px);min-width:170px;display:grid;padding:6px;border-radius:12px;background:var(--card);border:1px solid var(--line);box-shadow:0 18px 40px -18px rgba(11,37,82,.55)}
+.mais .menu button{font:inherit;font-size:14px;text-align:left;padding:9px 12px;border:0;border-radius:8px;background:none;color:var(--ink);cursor:pointer}
+.mais .menu button:hover{background:var(--field)}
+.mais .menu button.x{color:var(--err)}
+.tipos-sec{margin-top:40px}
 .blist{list-style:none;margin:14px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px}
 .blist li{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:8px;transition:transform .25s,box-shadow .25s}
 .blist li:hover{transform:translateY(-3px);box-shadow:0 16px 30px -20px rgba(11,37,82,.55)}
@@ -179,6 +222,7 @@ details>label{margin-bottom:16px}
 .blist .row{display:flex;gap:6px;flex-wrap:wrap}
 .blist button{font:inherit;font-size:13px;font-weight:600;min-height:34px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 .blist button.x{color:var(--err)}
+.blist button.pri{background:var(--blue);color:#fff;border-color:var(--blue)}
 .bform{background:var(--card);border:1.5px dashed var(--line);border-radius:14px;padding:16px;display:grid;gap:14px;max-width:720px}
 .bform h3{margin:0;font-size:16px}
 .bpdf{border-style:solid;border-color:color-mix(in srgb,var(--blue) 35%,var(--line));background:color-mix(in srgb,var(--blue) 4%,var(--card));margin-bottom:16px}
@@ -287,12 +331,17 @@ details .reset{margin-top:12px}
 <div class="cfgbtns"><button type="button" id="cok" class="pri">Salvar</button><button type="button" id="ccancel">Cancelar</button></div>
 </div>
 </fieldset>
-<fieldset><legend><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h14M5 15h14M10 3 8 21M16 3l-2 18"/></svg></span>Lote</legend>
-<label id="marcabox">Marca<select id="marca" required><option value="" selected disabled>Escolha a marca…</option></select></label>
-<label>Tipo de etiqueta<select id="modelo" required><option value="" selected disabled>Escolha o tipo…</option></select></label>
+<fieldset><legend><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h14M5 15h14M10 3 8 21M16 3l-2 18"/></svg></span>1 · Marca e tipo de etiqueta</legend>
+<div class="campo"><label id="marcabox" for="marca">Marca</label><select id="marca" required><option value="" selected disabled>Escolha a marca…</option></select>
+<div class="chips" id="marcachips" role="group" aria-label="Marca"></div></div>
+<div class="campo"><label for="modelo">Tipo de etiqueta</label><select id="modelo" required><option value="" selected disabled>Escolha o tipo…</option></select>
+<div class="tcards" id="tipocards" role="group" aria-label="Tipo de etiqueta"><p class="tvazio">Escolha a marca para ver os tipos já com a cara dela.</p></div></div>
 <button type="button" class="lnk" id="irModelos">Cadastrar outro tipo ou marca</button>
 <label class="chk" id="recolorbox" hidden><input type="checkbox" id="recolorir" checked> Trocar também as cores do modelo pelas da marca</label>
 <p class="escala" id="marcainfo" hidden></p>
+</fieldset>
+<fieldset id="fsnum"><legend><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h14M5 15h14M10 3 8 21M16 3l-2 18"/></svg></span>2 · Numeração</legend>
+<p class="escala" id="numnada" hidden>Este tipo de etiqueta não leva número: é só escolher a quantidade.</p>
 <label>Ano de fabricação<input id="ano" inputmode="numeric" maxlength="4" value="" autocomplete="off"></label>
 <div class="r2">
 <label>Série inicial<input id="ini" inputmode="numeric" value="1" autocomplete="off"></label>
@@ -300,8 +349,10 @@ details .reset{margin-top:12px}
 </div>
 <p class="contin" id="contin" hidden></p>
 </fieldset>
-<fieldset><legend><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></svg></span>Folha</legend>
-<label>Tamanho da folha<select id="folha" required><option value="" selected disabled>Escolha a folha…</option><option value="plotter">Plotter · 1000 × 1000 mm (padrão)</option><option value="plotter50">Plotter · 1000 × 500 mm (meia folha)</option><option value="A4">A4 · 210 × 297 mm</option><option value="carta">Carta · 216 × 279 mm</option><option value="oficio">Ofício · 216 × 330 mm</option><option value="A5">A5 · 148 × 210 mm</option><option value="A3">A3 · 297 × 420 mm</option><option value="pers">Personalizada…</option><option value="etiqueta">1 etiqueta por página (impressora de etiquetas)</option></select></label>
+<fieldset><legend><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></svg></span>3 · Folha</legend>
+<div class="seg folhaseg" id="folhaseg" role="group" aria-label="Folha">
+<button type="button" data-f="A4" aria-pressed="false">A4</button><button type="button" data-f="plotter" aria-pressed="false">Plotter 1 × 1 m</button><button type="button" data-f="plotter50" aria-pressed="false">Plotter 1 × 0,5 m</button><button type="button" data-f="+" aria-pressed="false">Outra…</button></div>
+<label id="folhabox">Tamanho da folha<select id="folha" required><option value="" selected disabled>Escolha a folha…</option><option value="plotter">Plotter · 1000 × 1000 mm (padrão)</option><option value="plotter50">Plotter · 1000 × 500 mm (meia folha)</option><option value="A4">A4 · 210 × 297 mm</option><option value="carta">Carta · 216 × 279 mm</option><option value="oficio">Ofício · 216 × 330 mm</option><option value="A5">A5 · 148 × 210 mm</option><option value="A3">A3 · 297 × 420 mm</option><option value="pers">Personalizada…</option><option value="etiqueta">1 etiqueta por página (impressora de etiquetas)</option></select></label>
 <label>Orientação<select id="ori"><option value="retrato">Retrato (padrão)</option><option value="paisagem">Paisagem</option></select></label>
 <div class="r2" id="persbox" hidden>
 <label>Largura da folha <small>mm</small><input id="fw" inputmode="decimal" value="210"></label>
@@ -314,7 +365,7 @@ details .reset{margin-top:12px}
 <label class="chk"><input type="checkbox" id="corte" checked> Linha de corte para a plotter</label>
 <p class="escala" id="corteinfo">O PDF leva o contorno de cada etiqueta na cor especial de corte. O programa da plotter usa essa linha para cortar e coloca as marcas de registro.</p>
 </fieldset>
-<fieldset><legend><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span>Etiqueta</legend>
+<fieldset><legend><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span>Medidas da etiqueta</legend>
 <p class="real" id="real">Escolha a marca para carregar as medidas reais da etiqueta.</p>
 <div class="r2">
 <label>Largura <small>mm</small><input id="lw" inputmode="decimal" value="71"></label>
@@ -451,37 +502,28 @@ details .reset{margin-top:12px}
 input[type=color]{padding:4px;height:46px;cursor:pointer}
 .edbtns{display:flex;flex-wrap:wrap;gap:10px}
 .mods:has(#editor[hidden]){grid-template-columns:minmax(0,1fr)}
+.mods>section:not(#editor){grid-column:1}
+.mods>#editor{grid-column:2;grid-row:1 / span 3}
+@media(max-width:860px){.mods>#editor{grid-column:1;grid-row:auto}}
 @media(max-width:860px){.mods{grid-template-columns:minmax(0,1fr)}.ed{position:static}}
 </style>
 <main class="inner mods" id="modelos" role="tabpanel" aria-labelledby="tab-modelos" hidden>
-<section>
-<h2>Modelos das marcas</h2>
-<p class="lead">Cada marca tem a sua etiqueta, com tamanho e layout próprios. Envie a etiqueta pronta da marca (PDF ou imagem) ou monte uma no padrão ICV a partir da logo.</p>
-<div class="acts">
-<button type="button" class="btn2 pri" id="novo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Novo modelo</button>
-<button type="button" class="btn2" id="importar">Importar modelo (.json)</button>
-<input type="file" id="impfile" accept=".json,application/json" hidden>
-</div>
-<ul class="mlist" id="mlist"></ul>
-<button type="button" class="lnk" id="mvolta" hidden></button>
-<p class="nota">Modelos novos ficam salvos neste navegador. Para liberar uma marca para todos, use <b>Exportar</b> e coloque o arquivo no repositório (veja o README).</p>
-<p class="msg" id="mmsg" role="status"></p>
-</section>
 <section class="marcas-sec" aria-labelledby="btit">
 <h2 id="btit">Marcas</h2>
-<p class="lead">Logo e dados de cada marca. Num modelo com área de marca (resinada, policarbonato, adesivo ICV…), é só escolher a marca na hora de gerar: o site troca a logo e o cabeçalho.</p>
+<p class="lead">Comece por aqui: para uma marca nova, envie o PDF de uma etiqueta dela. O site tira a logo, os dados da empresa e as cores e já deixa todos os tipos de etiqueta prontos para ela.</p>
 <ul class="blist" id="blist"></ul>
 <button type="button" class="lnk" id="bvolta" hidden></button>
 <div class="bform bpdf" id="bpdf">
 <h3>Criar marca a partir de um PDF</h3>
 <p class="escala">Envie o PDF de etiquetas da marca (uma ou várias, em páginas ou numa folha). O site cadastra a marca com a logo, os dados e as cores da etiqueta, salva a arte própria de cada tipo que reconhecer e deixa todos os outros tipos prontos para essa marca.</p>
 <div class="r2"><label>Nome da marca<input id="pnome" maxlength="60" autocomplete="off" placeholder="Ex.: Coimma"></label>
-<label>PDF da marca<input type="file" id="pfile" accept="application/pdf"></label></div>
+<div class="campo"><span class="lbl">PDF da marca</span><div class="filebox" id="pdrop"><input type="file" id="pfile" accept="application/pdf" class="vhf"><label for="pfile" class="filebtn">Escolher PDF…</label><span id="pfilenome">ou arraste o arquivo para cá</span></div></div></div>
 <label>Nome do tipo <small>opcional: se o PDF trouxer um tipo de etiqueta novo (ex.: Adesivo inox 80 × 50)</small><input id="ptipo" maxlength="60" autocomplete="off"></label>
-<div class="cfgbtns"><button type="button" class="pri" id="pcriar">Criar marca e modelos</button></div>
+<div class="cfgbtns"><button type="button" class="pri" id="pcriar">Criar marca</button></div>
 <p class="msg" id="pmsg" role="status"></p>
 <ul class="prel" id="prel"></ul>
 </div>
+<details class="bman" id="bmanual"><summary>Cadastrar ou editar uma marca à mão (logo, dados e cores)</summary>
 <div class="bform" id="bform">
 <h3 id="bftit">Nova marca</h3>
 <div class="r2"><label>Nome da marca<input id="bnome" maxlength="60" autocomplete="off" placeholder="Ex.: Coimma"></label>
@@ -495,7 +537,22 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
 <div class="cfgbtns"><button type="button" class="pri" id="bsalvar">Salvar marca</button><button type="button" id="bnova" hidden>Cancelar edição</button></div>
 <p class="msg" id="bmsg" role="status"></p>
 </div>
+</details>
 </section>
+<section class="tipos-sec" aria-labelledby="ttit">
+<h2 id="ttit">Tipos de etiqueta</h2>
+<p class="lead">Cada tipo é um formato de etiqueta (adesivo, resinada…), com tamanho, corte e lugar dos números. Todo tipo sai em qualquer marca: com a arte própria dela, se tiver, ou adaptado com a logo, os dados e as cores.</p>
+<div class="acts">
+<button type="button" class="btn2 pri" id="novo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Novo tipo (PDF ou imagem)</button>
+<button type="button" class="btn2" id="importar">Importar arquivo .json</button>
+<input type="file" id="impfile" accept=".json,application/json" hidden>
+</div>
+<ul class="mlist" id="mlist"></ul>
+<button type="button" class="lnk" id="mvolta" hidden></button>
+<p class="nota">O que for cadastrado aqui fica salvo neste navegador. Para liberar para todos os computadores, use <b>Mais opções → Exportar</b> e mande o arquivo para quem cuida do site.</p>
+<p class="msg" id="mmsg" role="status"></p>
+</section>
+
 
 <section class="card ed" id="editor" hidden>
 <h2 id="edtit">Novo modelo</h2>
@@ -1029,6 +1086,7 @@ function preencherSelect() {
     sel.append(o);
   });
   sel.value = tipos().some(m => m.id === v && serveParaMarca(m, b)) ? v : '';
+  renderTipoCards();
   $('nmod').textContent = todos().length;
   rotularTamanhos();
   if (typeof historico === 'function') historico();
@@ -1117,6 +1175,7 @@ const pos = (L, k) => [L.x0 + (k % L.cols) * (L.lw + L.g), L.y0 + Math.floor(k /
 function atualizar() {
   const { v, erro, m } = ler(), msg = $('msg'), r = $('resumo');
   $('persbox').hidden = v.folha !== 'pers';
+  marcarSelecao();
   { const e = pf($('esp').value); if (e >= 2 && e <= 20 && document.activeElement !== $('espr')) $('espr').value = e; }
   { const b = todasMarcas().find(x => x.id === $('marca').value);
     $('recolorbox').hidden = !(m && m.marcaSel); $('marcainfo').hidden = !(m && b);
@@ -1253,11 +1312,16 @@ function desenharFolha() {
   $('ptitle').textContent = A && A.pags > 1 ? 'Prévia da página ' + (pagina + 1) : 'Prévia da folha';
   const r = A && cache.get(A.m.id);
   if (A && !r) { modeloPronto(A.m.id).then(x => { if (x) desenharFolha(); }).catch(() => {}); return; }
-  if (!A) {
-    ctx.fillStyle = '#6a7a96'; ctx.textAlign = 'center';
-    ctx.font = '600 ' + Math.round(W / 34) + 'px Inter, system-ui, sans-serif';
-    ctx.fillText('Escolha a marca e a folha', W / 2, H / 2 - W / 40);
-    ctx.fillText('para ver a prévia', W / 2, H / 2 + W / 40);
+  if (!A) {   /* o que falta para aparecer a prévia */
+    const itens = [['Marca', !!$('marca').value], ['Tipo de etiqueta', !!$('modelo').value], ['Folha', !!$('folha').value]], fs = Math.round(W / 30), lh = fs * 1.9, y0 = H / 2 - lh * 1.6;
+    ctx.textAlign = 'left'; ctx.fillStyle = '#0b2552'; ctx.font = '700 ' + Math.round(fs * 1.05) + 'px Inter, system-ui, sans-serif';
+    const x0 = W / 2 - fs * 5.2; ctx.fillText('Para ver a prévia:', x0, y0);
+    itens.forEach(([t, ok], i) => {
+      const y = y0 + lh * (i + 1), cx = x0 + fs * .55;
+      ctx.beginPath(); ctx.arc(cx, y - fs * .35, fs * .55, 0, 7); ctx.fillStyle = ok ? '#178a4c' : '#fff'; ctx.fill(); ctx.lineWidth = Math.max(1.5, fs / 10); ctx.strokeStyle = ok ? '#178a4c' : '#b8c4d8'; ctx.stroke();
+      if (ok) { ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(2, fs / 8); ctx.beginPath(); ctx.moveTo(cx - fs * .25, y - fs * .35); ctx.lineTo(cx - fs * .05, y - fs * .13); ctx.lineTo(cx + fs * .28, y - fs * .58); ctx.stroke(); }
+      ctx.fillStyle = ok ? '#178a4c' : '#4b5a74'; ctx.font = (ok ? '600 ' : '500 ') + fs + 'px Inter, system-ui, sans-serif'; ctx.fillText(ok ? t : { Marca: 'Escolha a marca', 'Tipo de etiqueta': 'Escolha o tipo de etiqueta', Folha: 'Escolha a folha' }[t], cx + fs * 1.1, y);
+    });
     ctx.textAlign = 'start'; return;
   }
   ctx.translate(W / 2 - vcx * k, H / 2 - vcy * k);
@@ -1578,7 +1642,10 @@ function listarModelos() {
     else if (m.marcaOrig) { const og = document.createElement('small'); og.className = 'orig'; og.textContent = 'arte original da ' + m.marcaOrig.split(',').map(v => v.trim()).join(' / '); h3.append(document.createElement('br'), og); }
     tp.textContent = mm(d.wmm) + ' × ' + mm(d.hmm) + ' mm · ' + (fixos.includes(m) ? 'disponível para todos' : ehFixo(m.id) ? 'ajustado neste navegador' : 'salvo neste navegador');
     const row = document.createElement('div'); row.className = 'row';
-    const bt = (txt, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; if (cls) b.className = cls; b.addEventListener('click', fn); row.append(b); };
+    const det = document.createElement('details'), menu = document.createElement('div'), sm = document.createElement('summary');
+    det.className = 'mais'; sm.textContent = 'Mais opções'; menu.className = 'menu'; det.append(sm, menu);
+    const bt = (txt, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; if (cls) b.className = cls; b.addEventListener('click', () => { det.open = false; fn(); }); (txt === 'Usar' ? row : menu).append(b); };
+    queueMicrotask(() => row.append(det));
     bt('Usar', 'usar', () => {
       if (m.variantDe && todos().some(t => t.id === m.variantDe)) {   /* arte de uma marca: escolhe a marca e o tipo */
         const o = todasMarcas().find(x => origens(m).includes(x.nome.toLowerCase())); if (o) $('marca').value = o.id; preencherSelect();
@@ -2829,7 +2896,7 @@ $('emarcanova').addEventListener('click', () => {
   if (dd.logo) { bLogo = dd.logo; $('bimg').src = bLogo; $('bprev').hidden = false; }
   $('bfundo').value = dd.fundo; $('bcab').value = dd.cabecalho; $('bcor1').value = dd.cor1; $('bcor2').value = dd.cor2;
   $('bmsg').className = 'msg ok'; $('bmsg').textContent = 'Logo, dados e cores tirados da etiqueta. Dê o nome da marca e salve; depois escolha ela em "Esta arte é da marca".';
-  $('bform').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('bnome').focus();
+  $('bmanual').open = true; $('bform').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('bnome').focus();
 });
 /* peças diferentes de uma folha com linha rosa (uma de cada tamanho) */
 function pecasRosa() {
@@ -2940,6 +3007,10 @@ async function criarMarcaDePdf() {
   finally { $('pcriar').disabled = false; }
 }
 $('pcriar').addEventListener('click', () => criarMarcaDePdf());
+$('pfile').addEventListener('change', () => { const f = $('pfile').files[0]; $('pfilenome').textContent = f ? f.name : 'ou arraste o arquivo para cá'; if (f && !$('pnome').value.trim()) $('pnome').focus(); });
+['dragenter', 'dragover'].forEach(t => $('pdrop').addEventListener(t, e => { e.preventDefault(); $('pdrop').classList.add('sobre'); }));
+['dragleave', 'drop'].forEach(t => $('pdrop').addEventListener(t, () => $('pdrop').classList.remove('sobre')));
+$('pdrop').addEventListener('drop', e => { e.preventDefault(); const f = [...e.dataTransfer.files].find(x => /pdf$/i.test(x.type) || /\.pdf$/i.test(x.name)); if (!f) return; const dt = new DataTransfer(); dt.items.add(f); $('pfile').files = dt.files; $('pfile').dispatchEvent(new Event('change')); });
 /* ---------- cadastro de marcas ---------- */
 let bEdit = null, bLogo = '';
 function listarMarcas() {
@@ -2955,6 +3026,7 @@ function listarMarcas() {
     if (b.cor1) { const cs = document.createElement('span'); cs.className = 'cores'; for (const c of [b.cor1, b.cor2]) { const i = document.createElement('i'); i.style.background = c; cs.append(i); } h.append(cs); } if (!tp.textContent) tp.textContent = (b.cabecalho || 'Sem cabeçalho'); row.className = 'row';
     const fixa = marcasFixas.some(f => f.id === b.id), minha = minhasMarcas.some(f => f.id === b.id);
     const bt = (t, c, fn) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; if (c) x.className = c; x.addEventListener('click', fn); row.append(x); };
+    bt('Gerar com esta marca', 'pri', () => { aba('gerar'); $('marca').value = b.id; $('marca').dispatchEvent(new Event('change')); setTimeout(() => $('tipocards').scrollIntoView({ behavior: 'smooth', block: 'center' }), 80); });
     bt('Editar', '', () => editarMarca(b));
     if (minha && fixa) bt('Restaurar original', '', () => excluirMarca(b, 'restaurar'));
     bt('Excluir', 'x', () => excluirMarca(b, 'excluir'));
@@ -2967,7 +3039,7 @@ function editarMarca(b) {
   $('bnome').value = b ? b.nome : ''; $('bfundo').value = b ? b.fundo : '#ffffff'; $('bcab').value = b ? b.cabecalho : '';
   $('bcor1').value = (b && b.cor1) || '#2e3092'; $('bcor2').value = (b && b.cor2) || '#e6007e';
   $('bprev').hidden = !bLogo; $('bimg').src = bLogo || ''; $('bprev').style.background = ''; $('bmsg').textContent = '';
-  if (b) $('bform').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (b) { $('bmanual').open = true; $('bform').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 }
 let bExcl = null;
 async function excluirMarca(b, modo) {
@@ -2981,6 +3053,7 @@ async function excluirMarca(b, modo) {
   $('bmsg').className = 'msg'; $('bmsg').textContent = restaurar ? 'Marca ' + b.nome + ' voltou ao original.' : 'Marca ' + b.nome + ' excluída.';
 }
 $('bvolta').addEventListener('click', () => restaurarExcluidos('marcas'));
+document.addEventListener('click', e => { document.querySelectorAll('details.mais[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }); });
 $('mvolta').addEventListener('click', () => restaurarExcluidos('modelos'));
 /* logo enviada: PDF vira imagem; corta as margens da cor do fundo e sugere a cor de fundo */
 $('blogo').addEventListener('change', async () => {
@@ -3040,11 +3113,62 @@ $('bsalvar').addEventListener('click', async () => {
   preencherMarcas(); listarMarcas(); editarMarca(null); atualizar();
   em.className = 'msg ok'; em.textContent = 'Marca ' + b.nome + ' salva. Escolha ela em "Marca na etiqueta" na hora de gerar.';
 });
+/* ---------- escolha visual de marca, tipo e folha ---------- */
+document.body.classList.add('js-pick');
+function renderMarcaChips() {
+  const box = $('marcachips'); if (!box) return; box.textContent = '';
+  for (const b of todasMarcas()) {
+    const c = document.createElement('button'), lg = document.createElement('span'); c.type = 'button'; c.className = 'chip'; c.setAttribute('aria-pressed', $('marca').value === b.id);
+    lg.className = 'lg'; lg.style.background = b.logo ? b.fundo : (b.cor1 || '#1559b0');
+    if (b.logo) { const im = document.createElement('img'); im.src = b.logo; im.alt = ''; lg.append(im); } else lg.textContent = b.nome.slice(0, 1).toUpperCase();
+    c.append(lg, b.nome); c.addEventListener('click', () => { $('marca').value = b.id; $('marca').dispatchEvent(new Event('change')); });
+    box.append(c);
+  }
+  const add = document.createElement('button'); add.type = 'button'; add.className = 'chip add'; add.textContent = '+ Marca nova';
+  add.addEventListener('click', () => { aba('modelos'); setTimeout(() => { $('bpdf').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('pnome').focus(); }, 80); });
+  box.append(add);
+}
+let tipoRender = 0;
+async function renderTipoCards() {
+  const box = $('tipocards'); if (!box) return; const meu = ++tipoRender;
+  const b = todasMarcas().find(x => x.id === $('marca').value);
+  box.textContent = '';
+  if (!b) { const p = document.createElement('p'); p.className = 'tvazio'; p.textContent = 'Escolha a marca para ver os tipos já com a cara dela.'; box.append(p); return; }
+  const lista = tipos();
+  if (!lista.length) { const p = document.createElement('p'); p.className = 'tvazio'; p.textContent = 'Nenhum tipo cadastrado. Cadastre em "Marcas e tipos".'; box.append(p); return; }
+  const fila = [];
+  for (const t of lista) {
+    const ok = serveParaMarca(t, b), mt = ok ? comMarca(t, b.id) : null, d = dims(mt || t);
+    const c = document.createElement('button'), th = document.createElement('span'), nm = document.createElement('b'), inf = document.createElement('small'), cv = document.createElement('canvas');
+    c.type = 'button'; c.className = 'tcard'; c.disabled = !ok; c.setAttribute('aria-pressed', $('modelo').value === t.id);
+    th.className = 'th'; th.append(cv); nm.textContent = t.nome;
+    inf.textContent = mm(d.wmm) + ' × ' + mm(d.hmm) + ' mm · ' + (!ok ? 'só ' + t.marcaOrig : mt.arteDaMarca ? 'arte da ' + b.nome : mt.marcaSel ? 'adaptado' : 'original');
+    c.append(th, nm, inf); c.addEventListener('click', () => { $('modelo').value = t.id; $('modelo').dispatchEvent(new Event('change')); });
+    box.append(c); if (mt) fila.push([mt, cv, d]);
+  }
+  for (const [mt, cv, d] of fila) {   /* miniaturas aos poucos, sem travar a página */
+    if (meu !== tipoRender) return;
+    try { const r = await modeloPronto(mt.id); if (meu !== tipoRender) return; const W = 220; cv.width = W; cv.height = Math.round(W * d.hmm / d.wmm); etiqueta(cv.getContext('2d'), r.canvas, mt, 0, 0, W / (d.wmm * MM), d.wmm * MM, d.hmm * MM, ANO_ATUAL, '1'); } catch (e) {}
+  }
+}
+function marcarSelecao() {
+  document.querySelectorAll('#marcachips .chip:not(.add)').forEach((c, i) => c.setAttribute('aria-pressed', (todasMarcas()[i] || {}).id === $('marca').value));
+  document.querySelectorAll('#tipocards .tcard').forEach((c, i) => c.setAttribute('aria-pressed', (tipos()[i] || {}).id === $('modelo').value));
+  const f = $('folha').value, rapido = ['A4', 'plotter', 'plotter50'].includes(f);
+  document.querySelectorAll('#folhaseg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.f === '+' ? !!f && !rapido || $('folhabox').classList.contains('outra') && !rapido : x.dataset.f === f));
+  if (f && !rapido) $('folhabox').classList.add('outra');
+  const m = modeloAtual(); $('numnada').hidden = !(m && !temSerie(m) && !temAno(m));
+}
+document.querySelectorAll('#folhaseg button').forEach(x => x.addEventListener('click', () => {
+  if (x.dataset.f === '+') { $('folhabox').classList.add('outra'); $('folha').focus(); marcarSelecao(); return; }
+  $('folhabox').classList.remove('outra'); $('folha').value = x.dataset.f; $('folha').dispatchEvent(new Event('change', { bubbles: true }));
+}));
 function preencherMarcas() {
   const sel = $('marca'), v = sel.value || store.get('etq-icv', {}).marca || '';
   sel.querySelectorAll('option:not(:first-child)').forEach(o => o.remove());
   todasMarcas().forEach(b => { const o = document.createElement('option'); o.value = b.id; o.textContent = b.nome; sel.append(o); });
   sel.value = [...sel.options].some(o => o.value === v) ? v : '';
+  renderMarcaChips();
   const e = $('emarcaorig'); if (e) { const ve = e.value; e.querySelectorAll('option:not(:first-child)').forEach(o => o.remove()); todasMarcas().forEach(b => { const o = document.createElement('option'); o.value = b.nome; o.textContent = b.nome; e.append(o); }); e.value = ve; }
 }
 ['ini', 'qtd'].forEach(k => $(k).addEventListener('input', () => { pagina = 0; atualizar(); }));
