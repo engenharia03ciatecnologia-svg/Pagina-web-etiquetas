@@ -175,6 +175,10 @@ details>label{margin-bottom:16px}
 .blist button.x{color:var(--err)}
 .bform{background:var(--card);border:1.5px dashed var(--line);border-radius:14px;padding:16px;display:grid;gap:14px;max-width:720px}
 .bform h3{margin:0;font-size:16px}
+.bpdf{border-style:solid;border-color:color-mix(in srgb,var(--blue) 35%,var(--line));background:color-mix(in srgb,var(--blue) 4%,var(--card));margin-bottom:16px}
+.prel{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14px}
+.prel li{padding:8px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.prel li.ok{border-left:4px solid #178a4c}.prel li.ad{border-left:4px solid var(--blue)}.prel li.av{border-left:4px solid #d98a00}
 .bform textarea{font:inherit;font-size:14px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--field);color:var(--ink);width:100%;resize:vertical;margin-top:6px}
 .bprev{background:repeating-conic-gradient(#eef2f8 0 25%,#fff 0 50%) 0 0/16px 16px;border-radius:10px;padding:10px;display:grid;place-items:center}
 .bprev img{max-height:110px;max-width:100%}
@@ -458,6 +462,15 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
 <p class="lead">Logo e dados de cada marca. Num modelo com área de marca (resinada, policarbonato, adesivo ICV…), é só escolher a marca na hora de gerar: o site troca a logo e o cabeçalho.</p>
 <ul class="blist" id="blist"></ul>
 <button type="button" class="lnk" id="bvolta" hidden></button>
+<div class="bform bpdf" id="bpdf">
+<h3>Criar marca a partir de um PDF</h3>
+<p class="escala">Envie o PDF de etiquetas da marca (uma ou várias, em páginas ou numa folha). O site cadastra a marca com a logo, os dados e as cores da etiqueta, salva a arte própria de cada tipo que reconhecer e deixa todos os outros tipos prontos para essa marca.</p>
+<div class="r2"><label>Nome da marca<input id="pnome" maxlength="60" autocomplete="off" placeholder="Ex.: Coimma"></label>
+<label>PDF da marca<input type="file" id="pfile" accept="application/pdf"></label></div>
+<div class="cfgbtns"><button type="button" class="pri" id="pcriar">Criar marca e modelos</button></div>
+<p class="msg" id="pmsg" role="status"></p>
+<ul class="prel" id="prel"></ul>
+</div>
 <div class="bform" id="bform">
 <h3 id="bftit">Nova marca</h3>
 <div class="r2"><label>Nome da marca<input id="bnome" maxlength="60" autocomplete="off" placeholder="Ex.: Coimma"></label>
@@ -1622,7 +1635,7 @@ let semBranco = null;
 let perto = true;
 
 function abrirEditor(m) {
-  ed = m ? { ...m } : { id: 'm' + Date.now(), nome: '', tipo: 'pronta', src: '', esc: 100, dx: 0, dy: 0, limpar: true, cor: '#222222', fonte: 100 };
+  ed = m ? { ...m } : { id: 'm' + Date.now() + Math.random().toString(36).slice(2, 6), nome: '', tipo: 'pronta', src: '', esc: 100, dx: 0, dy: 0, limpar: true, cor: '#222222', fonte: 100 };
   ed.novo = !m; fonteImg = null; pagina0 = null; sel = null; semBranco = null;
   cxs = m ? JSON.parse(JSON.stringify({ ...CX_PADRAO, ...camposDe(m), ...((m.areas && Object.fromEntries(Object.entries(m.areas).filter(([, v]) => v))) || {}) })) : null;
   preencherVariantes(m); $('evariante').value = (m && m.variantDe) || '';
@@ -1650,15 +1663,16 @@ function preencherVariantes(m) {
   tipos().filter(t => !m || t.id !== m.id).forEach(t => { const o = document.createElement('option'), d = dims(t); o.value = t.id; o.textContent = t.nome + ' · ' + mm(d.wmm) + ' × ' + mm(d.hmm) + ' mm'; s2.append(o); });
 }
 /* qual tipo já cadastrado tem o mesmo tamanho, corte e numeração desta etiqueta */
-function reconhecerTipo(wmm, hmm) {
+async function reconhecerTipo(wmm, hmm, arte) {
   let melhor = null;
   for (const t of tipos()) {
-    if (t.tipo === 'logo' || (ed && t.id === ed.id)) continue;
+    if (ed && t.id === ed.id) continue;
     const d = dims(t), tol = Math.max(3, Math.max(d.wmm, d.hmm) * .04), ex = Math.abs(d.wmm - wmm), ey = Math.abs(d.hmm - hmm);
     if (ex > tol || ey > tol) continue;
     let nota = 1 - (ex + ey) / (2 * tol);
-    if (!!t.faca === !!(ed && ed.faca)) nota += .5;
+    if (!!t.faca === !!(ed && ed.faca)) nota += .25;   /* pouco peso: alguns tipos trazem o corte desenhado na arte, sem faca */
     if (numDe(t) === numDe(ed)) nota += .5;
+    if (arte && t.src) { try { const pc = parecenca(arte, await carregarImg(t.src)); nota += 3 * Math.max(0, pc); } catch (e) {} }   /* desenho parecido pesa mais que o tamanho */
     if (!melhor || nota > melhor.nota) melhor = { t, nota };
   }
   return melhor && melhor.nota > .8 ? melhor.t : null;
@@ -1914,7 +1928,8 @@ function acharEtiqueta(canvas, r, pxmm) {
 $('cauto').addEventListener('click', () => { if (!pagina0 || !sel) return; const r = acharEtiqueta(pagina0.canvas, sel, pagina0.pxmm); if (r) { sel = r; atualizarMedidas(); edDesenhar(); } });
 $('cdetect').addEventListener('click', () => { if (!pagina0) return; sel = acharEtiqueta(pagina0.canvas, null, pagina0.pxmm) || { x: 0, y: 0, w: pagina0.canvas.width, h: pagina0.canvas.height }; atualizarMedidas(); edDesenhar(); });
 
-$('crok').addEventListener('click', async () => {
+$('crok').addEventListener('click', () => confirmarRecorte());
+async function confirmarRecorte() {
   const em = $('emsg'), w = pf($('cw').value), h = pf($('ch').value);
   if (!(w >= 10 && w <= 400 && h >= 8 && h <= 400)) { em.className = 'msg err'; em.textContent = 'Confira a largura e a altura reais da etiqueta (em mm).'; return; }
   em.className = 'msg'; em.textContent = 'Preparando a etiqueta em alta resolução…';
@@ -1998,7 +2013,7 @@ $('crok').addEventListener('click', async () => {
       if (rm.logo) { const pl = await marcaPorLogo(c, rm.logo); if (pl) rm.marca = pl; }   /* a logo é o sinal mais forte da marca */
       preencherMarcas(); if (rm.marca) $('emarcaorig').value = rm.marca;
       /* é a arte de uma marca para um tipo que já existe? */
-      preencherVariantes(ed); let tt = reconhecerTipo(ed.wmm, ed.hmm), igual = false;
+      preencherVariantes(ed); let tt = await reconhecerTipo(ed.wmm, ed.hmm, c), igual = false;
       if (tt) { try { igual = parecenca(c, await carregarImg(tt.src)) > .85; } catch (e) {} }
       if (tt && igual) { rm.como.push('que é a mesma arte do tipo ' + tt.nome); if (!rm.marca && tt.marcaOrig) { const o = todasMarcas().find(x => origens(tt).includes(x.nome.toLowerCase())); if (o) { rm.marca = o.nome; $('emarcaorig').value = o.nome; } } tt = null; }
       if (tt && (!rm.marca || !mesmaMarca(tt, { nome: rm.marca }))) {
@@ -2012,7 +2027,7 @@ $('crok').addEventListener('click', async () => {
     edDesenhar(); em.className = lido ? 'msg ok' : 'msg'; em.textContent = lido || (n === 2 ? 'Achei as caixas do ano e do número de série.' : n === 1 ? 'Achei só uma caixa: marquei como "Só nº de série". Se não for isso, escolha abaixo.'
       : 'Não achei caixas de número. Se a etiqueta não leva numeração, escolha "Sem numeração" abaixo; se leva, arraste as caixas azuis até o lugar.');
   } catch (err) { console.error(err); em.className = 'msg err'; em.textContent = 'Não foi possível recortar (' + ((err && err.message) || 'erro desconhecido') + '). Tente um recorte menor ou envie o arquivo em PNG/JPG.'; }
-});
+}
 $('czoom').addEventListener('click', () => { perto = !perto; $('czoom').textContent = perto ? 'Ver folha inteira' : 'Aproximar da etiqueta'; edDesenhar(); });
 $('erecorte').addEventListener('click', () => { if (pagina0) { modo = 'recorte'; painel(); } });
 
@@ -2313,7 +2328,14 @@ async function prepararFacas() {
   try { pagina0.imagens = await imagensPdf(pagina0.pagina, pagina0.vp); } catch (e) { pagina0.imagens = []; }
   if (pagina0.caminhos.some(c => ehRosa(c.cor))) add('rosa', 'Linha rosa de corte desenhada nesta página');
   const facas = [];
-  for (let i = 1; i <= Math.min(pdf.numPages, 12); i++) if (i !== pagina0.n) { try { if (await ehPaginaFaca(await pdf.getPage(i))) { facas.push(i); add('p' + i, 'Desenho de corte da página ' + i); } } catch (e) {} }
+  const v0 = pagina0.pagina.getViewport({ scale: 1 });
+  for (let i = 1; i <= Math.min(pdf.numPages, 12); i++) if (i !== pagina0.n) {
+    try {
+      const pg = await pdf.getPage(i), v = pg.getViewport({ scale: 1 });
+      if (Math.abs(v.width - v0.width) > v0.width * .01 || Math.abs(v.height - v0.height) > v0.height * .01) continue;   /* faca só vale para página do mesmo tamanho da arte */
+      if (await ehPaginaFaca(pg)) { facas.push(i); add('p' + i, 'Desenho de corte da página ' + i); }
+    } catch (e) {}
+  }
   $('efacabox').hidden = sp.options.length < 2;
   sp.value = facas.length ? 'p' + facas[0] : pagina0.caminhos.some(c => ehRosa(c.cor)) ? 'rosa' : '';
   await aplicarFaca();
@@ -2607,7 +2629,8 @@ function carregarPdfJs() {
   });
 }
 
-$('esalvar').addEventListener('click', async () => {
+$('esalvar').addEventListener('click', () => salvarModelo());
+async function salvarModelo(silencioso) {
   const em = $('emsg'), nome = $('enome').value.trim();
   if (!nome) { em.className = 'msg err'; em.textContent = 'Dê um nome para o modelo (a marca).'; $('enome').focus(); return; }
   if (modo === 'recorte') { em.className = 'msg err'; em.textContent = 'Clique em "Usar este recorte" antes de salvar.'; return; }
@@ -2623,10 +2646,11 @@ $('esalvar').addEventListener('click', async () => {
   if (ed.tipo === 'logo' && $('ebranco').checked) src = edLogoFonte().toDataURL('image/png');
   const m = normalizar({ ...ed, corte: ed.corte, nome, src, campos: ed.tipo === 'logo' ? CAMPOS_ICV : cxsNum(), areas: ed.tipo === 'logo' ? null : { logo: $('earealogo').checked && cxs && cxs.logo ? cxs.logo : null, cab: $('eareacab').checked && cxs && cxs.cab ? cxs.cab : null, logo2: $('earealogo').checked && cxs && cxs.logo2 ? cxs.logo2 : null }, marcaOrig: ed.marcaOrig && origens(ed).includes(($('emarcaorig').value || '').toLowerCase()) ? ed.marcaOrig : $('emarcaorig').value, variantDe: $('evariante').value || null, num: ed.tipo === 'logo' ? 'ano-serie' : numDe(ed), cor: $('ecor').value, fonte: +$('efonte').value, limpar: $('elimpar').checked, fam: $('efam').value.split('-')[0], neg: $('efam').value.endsWith('-b'), digitos: ed.digitos });
   if (!(await guardar(m))) return;
-  $('modelo').value = m.id; trocouModelo();
+  if (!silencioso) { $('modelo').value = m.id; trocouModelo(); }
   $('editor').hidden = true; ed = null;
-  $('mmsg').className = 'msg ok'; $('mmsg').textContent = 'Modelo "' + m.nome + '" salvo e selecionado.';
-});
+  if (!silencioso) { $('mmsg').className = 'msg ok'; $('mmsg').textContent = 'Modelo "' + m.nome + '" salvo e selecionado.'; }
+  return m;
+}
 $('ecancel').addEventListener('click', () => { $('editor').hidden = true; ed = null; });
 $('novo').addEventListener('click', () => abrirEditor());
 
@@ -2727,30 +2751,100 @@ $('esp').addEventListener('input', () => { const v = pf($('esp').value); if (v >
 $('marca').addEventListener('change', () => { const antes = $('modelo').value; preencherSelect(); if (antes && !$('modelo').value) $('msg').textContent = ''; trocouModelo(); });
 $('recolorir').addEventListener('change', () => { for (const k of [...cache.keys()]) if (k.includes('@')) cache.delete(k); pagina = 0; atualizar(); });
 /* ---------- marca nova tirada da etiqueta aberta no editor ---------- */
-$('emarcanova').addEventListener('click', () => {
-  if (!fonteImg) { $('emsg').className = 'msg err'; $('emsg').textContent = 'Envie e recorte a etiqueta primeiro.'; return; }
+/* logo, dados da empresa e cores da marca, tirados da etiqueta aberta no editor */
+function dadosDaMarca() {
   const c = document.createElement('canvas'); c.width = fonteImg.naturalWidth; c.height = fonteImg.naturalHeight; c.getContext('2d').drawImage(fonteImg, 0, 0);
-  editarMarca(null);
+  const out = { logo: '', fundo: '#ffffff', cabecalho: '', cor1: '', cor2: '' };
   const a = cxs && cxs.logo && $('earealogo').checked ? cxs.logo : null;
   if (a) {
     const l = document.createElement('canvas'); l.width = Math.max(1, Math.round(a.w * c.width)); l.height = Math.max(1, Math.round(a.h * c.height));
     l.getContext('2d').drawImage(c, -a.x * c.width, -a.y * c.height);
-    const t = aparar(l); bLogo = t.canvas.toDataURL('image/png'); $('bimg').src = bLogo; $('bprev').hidden = false;
-    if (t.fundo) $('bfundo').value = t.fundo;
+    const t = aparar(l); out.logo = t.canvas.toDataURL('image/png'); if (t.fundo) out.fundo = t.fundo;
   }
-  /* dados da empresa: linhas de texto do PDF dentro da área do cabeçalho */
   if (cxs && cxs.cab && $('eareacab').checked && pagina0 && pagina0.textos && sel) {
     const r = { x: sel.x + cxs.cab.x * sel.w, y: sel.y + cxs.cab.y * sel.h, w: cxs.cab.w * sel.w, h: cxs.cab.h * sel.h };
     const ts = pagina0.textos.filter(t => t.x + t.w / 2 > r.x && t.x + t.w / 2 < r.x + r.w && t.y + t.h / 2 > r.y && t.y + t.h / 2 < r.y + r.h).sort((p, q) => p.base - q.base || p.x - q.x);
     const lin = []; for (const t of ts) { const u = lin.at(-1); if (u && Math.abs(u.base - t.base) < t.fh * .5) u.txt += ' ' + t.str; else lin.push({ base: t.base, txt: t.str }); }
-    $('bcab').value = lin.map(l => l.txt.replace(/\s+/g, ' ').trim()).join('\n');
+    out.cabecalho = lin.map(l => l.txt.replace(/\s+/g, ' ').trim()).join('\n');
   }
-  /* cores: as da própria etiqueta */
   const tons = paleta(c.getContext('2d').getImageData(0, 0, c.width, c.height).data), hx = t => rgbHex(hslRgb(t.h, t.s, t.l));
-  if (tons[0]) $('bcor1').value = hx(tons[0]); if (tons[1]) $('bcor2').value = hx(tons[1]);
+  out.cor1 = tons[0] ? hx(tons[0]) : '#333333'; out.cor2 = tons[1] ? hx(tons[1]) : out.cor1;
+  return out;
+}
+$('emarcanova').addEventListener('click', () => {
+  if (!fonteImg) { $('emsg').className = 'msg err'; $('emsg').textContent = 'Envie e recorte a etiqueta primeiro.'; return; }
+  const dd = dadosDaMarca(); editarMarca(null);
+  if (dd.logo) { bLogo = dd.logo; $('bimg').src = bLogo; $('bprev').hidden = false; }
+  $('bfundo').value = dd.fundo; $('bcab').value = dd.cabecalho; $('bcor1').value = dd.cor1; $('bcor2').value = dd.cor2;
   $('bmsg').className = 'msg ok'; $('bmsg').textContent = 'Logo, dados e cores tirados da etiqueta. Dê o nome da marca e salve; depois escolha ela em "Esta arte é da marca".';
   $('bform').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('bnome').focus();
 });
+/* peças diferentes de uma folha com linha rosa (uma de cada tamanho) */
+function pecasRosa() {
+  const cs = (pagina0.caminhos || []).filter(c => ehRosa(c.cor)), grandes = cs.filter(c => c.bb.w > 40 && c.bb.h > 40);
+  const fora = grandes.filter(c => !grandes.some(o => o !== c && o.bb.x <= c.bb.x && o.bb.y <= c.bb.y && o.bb.x + o.bb.w >= c.bb.x + c.bb.w && o.bb.y + o.bb.h >= c.bb.y + c.bb.h));
+  const tipos2 = [];
+  for (const c of fora) if (!tipos2.some(t => Math.abs(t.bb.w - c.bb.w) < c.bb.w * .04 && Math.abs(t.bb.h - c.bb.h) < c.bb.h * .04)) tipos2.push(c);
+  return tipos2.slice(0, 8);
+}
+async function criarMarcaDePdf() {
+  const em = $('pmsg'), rel = $('prel'), nome = $('pnome').value.trim(), f = $('pfile').files[0];
+  const item = (cls, txt) => { const li = document.createElement('li'); li.className = cls; li.textContent = txt; rel.append(li); };
+  if (!nome) { em.className = 'msg err'; em.textContent = 'Dê o nome da marca.'; $('pnome').focus(); return; }
+  if (!f) { em.className = 'msg err'; em.textContent = 'Escolha o PDF da marca.'; return; }
+  if (todasMarcas().some(b => b.nome.toLowerCase() === nome.toLowerCase())) { em.className = 'msg err'; em.textContent = 'Já existe uma marca com esse nome. Use outro nome ou exclua a marca antiga.'; return; }
+  rel.textContent = ''; $('pcriar').disabled = true; em.className = 'msg'; em.textContent = 'Abrindo o PDF…';
+  let marca = null; const feitos = [];
+  try {
+    const lib = await carregarPdfJs(); let pdf;
+    try { pdf = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false }).promise; }
+    catch (e) { throw new Error(e && e.name === 'PasswordException' ? 'Esse PDF está protegido por senha.' : 'Não consegui abrir esse PDF.'); }
+    const N = Math.min(pdf.numPages, 12);
+    for (let n = 1; n <= N; n++) {
+      const pg = await pdf.getPage(n);
+      if (N > 1 && await ehPaginaFaca(pg)) continue;   /* página só com linha de corte: é usada junto com a arte */
+      /* cada peça da página: uma só, ou uma de cada tamanho numa folha com linha rosa */
+      abrirEditor(); await abrirPaginaPdf(pdf, n); novoRecorte(); modo = 'recorte'; await prepararFacas();
+      const pecas = $('efaca').value === 'rosa' ? pecasRosa() : [null];
+      for (let i = 0; i < pecas.length; i++) {
+        em.textContent = 'Lendo a página ' + n + ' de ' + N + (pecas.length > 1 ? ', peça ' + (i + 1) + ' de ' + pecas.length : '') + '…';
+        if (i > 0 || pecas[i]) { if (i > 0) { abrirEditor(); await abrirPaginaPdf(pdf, n); novoRecorte(); modo = 'recorte'; await prepararFacas(); $('efaca').value = 'rosa'; }
+          const bb = pecas[i].bb; sel = { x: bb.x + bb.w * .5 - 1, y: bb.y + bb.h * .5 - 1, w: 2, h: 2 }; await aplicarFaca(); }
+        await confirmarRecorte();
+        if (modo !== 'campos' || !fonteImg) { item('av', 'Página ' + n + ': não consegui recortar a etiqueta.'); continue; }
+        /* a primeira etiqueta lida cria a marca */
+        if (!marca) {
+          const dd = dadosDaMarca();
+          marca = normMarca({ id: 'b' + Date.now(), nome, ...dd });
+          try { await idb.gravarMarca(marca); } catch (e) { throw new Error('Não foi possível salvar a marca neste navegador.'); }
+          minhasMarcas = [...minhasMarcas.filter(x => x.id !== marca.id), marca]; preencherMarcas(); listarMarcas();
+          item('ok', 'Marca ' + nome + ' criada' + (dd.logo ? ' com a logo' : ' (sem logo: confira)') + (dd.cabecalho ? ', os dados da empresa' : ' (sem os dados da empresa: as letras estão em curva, digite em Editar)') + ' e as cores da etiqueta.');
+        }
+        $('emarcaorig').value = marca.nome;
+        const arteC = document.createElement('canvas'); arteC.width = fonteImg.naturalWidth; arteC.height = fonteImg.naturalHeight; arteC.getContext('2d').drawImage(fonteImg, 0, 0);
+        const tt = await reconhecerTipo(ed.wmm, ed.hmm, arteC);
+        let igual = false; if (tt) { try { const c = document.createElement('canvas'); c.width = fonteImg.naturalWidth; c.height = fonteImg.naturalHeight; c.getContext('2d').drawImage(fonteImg, 0, 0); igual = parecenca(c, await carregarImg(tt.src)) > .85; } catch (e) {} }
+        if (tt && igual) { item('av', 'Página ' + n + ': é a mesma arte do tipo ' + tt.nome + ' que já existe; não salvei de novo.'); $('editor').hidden = true; ed = null; continue; }
+        if (tt && feitos.includes(tt.id)) { item('av', 'Página ' + n + ': outra arte para ' + tt.nome + '; fiquei com a primeira.'); $('editor').hidden = true; ed = null; continue; }
+        $('evariante').value = tt ? tt.id : '';
+        $('enome').value = (tt ? tt.nome : 'Etiqueta ' + n + (pecas.length > 1 ? '.' + (i + 1) : '')) + ' ' + nome;
+        const m = await salvarModelo(true);
+        if (!m) { item('av', 'Página ' + n + ': não consegui salvar (' + $('emsg').textContent + ').'); continue; }
+        if (tt) { feitos.push(tt.id); item('ok', 'Arte própria da ' + nome + ' para ' + tt.nome + '.'); }
+        else item('ok', 'Tipo novo "' + m.nome + '" (' + mm(m.wmm) + ' × ' + mm(m.hmm) + ' mm), da ' + nome + '.');
+      }
+    }
+    if (!marca) throw new Error('Não achei nenhuma etiqueta no PDF.');
+    /* os tipos sem arte própria saem adaptados para a marca */
+    const resto = tipos().filter(t => t.tipo !== 'logo' && !feitos.includes(t.id) && t.marcaOrig !== marca.nome);
+    for (const t of resto) item(temAreas(t) ? 'ad' : 'av', t.nome + ': ' + (temAreas(t) ? 'adaptado com a logo, os dados e as cores da ' + nome + '.' : 'não dá para adaptar (o tipo não tem área de marca).'));
+    $('editor').hidden = true; ed = null;
+    $('marca').value = marca.id; preencherSelect(); listarModelos(); trocouModelo();
+    em.className = 'msg ok'; em.textContent = 'Pronto: a ' + nome + ' já pode ser escolhida em Gerar etiquetas, em todos os tipos.';
+  } catch (e) { console.error(e); em.className = 'msg err'; em.textContent = (e && e.message) || 'Não consegui criar a marca.'; $('editor').hidden = true; ed = null; }
+  finally { $('pcriar').disabled = false; }
+}
+$('pcriar').addEventListener('click', () => criarMarcaDePdf());
 /* ---------- cadastro de marcas ---------- */
 let bEdit = null, bLogo = '';
 function listarMarcas() {

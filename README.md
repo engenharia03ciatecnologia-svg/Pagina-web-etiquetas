@@ -82,6 +82,16 @@ Quando a etiqueta vem em PDF, o site lê o conteúdo do arquivo, não só a imag
 
 Etiquetas com textos convertidos em curvas (sem texto no PDF) continuam sendo lidas pela imagem.
 
+### Marca nova a partir de um PDF só
+
+Em Modelos → Marcas → **Criar marca a partir de um PDF**: dê o nome da marca e envie o PDF de etiquetas dela (uma ou várias, em páginas ou numa folha com linha rosa). O site:
+
+1. cadastra a marca com a logo, os dados da empresa e as cores tirados da primeira etiqueta;
+2. passa por cada página e peça (páginas só de faca são usadas junto com a arte do mesmo tamanho) e salva como **arte própria** da marca cada etiqueta que reconhecer como um tipo existente (tamanho, numeração e, principalmente, desenho parecido); arte igual à de um tipo já cadastrado não é salva de novo, e etiqueta que não bate com nenhum tipo vira um tipo novo;
+3. mostra um relatório: quais tipos têm arte própria e quais saem adaptados para a marca.
+
+No fim, a marca já fica escolhida em Gerar etiquetas e todos os tipos aparecem para ela.
+
 ### Arte própria de cada marca
 
 Quando a marca já tem a arte pronta de um tipo (ex.: o policarbonato da Amós), cadastre o PDF em **Novo modelo**. O site reconhece:
