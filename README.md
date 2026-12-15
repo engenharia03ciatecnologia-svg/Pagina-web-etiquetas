@@ -86,8 +86,8 @@ Etiquetas com textos convertidos em curvas (sem texto no PDF) continuam sendo li
 
 Em Modelos → Marcas → **Criar marca a partir de um PDF**: dê o nome da marca e envie o PDF de etiquetas dela (uma ou várias, em páginas ou numa folha com linha rosa). O site:
 
-1. cadastra a marca com a logo, os dados da empresa e as cores tirados da primeira etiqueta;
-2. passa por cada página e peça (páginas só de faca são usadas junto com a arte do mesmo tamanho) e salva como **arte própria** da marca cada etiqueta que reconhecer como um tipo existente (tamanho, numeração e, principalmente, desenho parecido); arte igual à de um tipo já cadastrado não é salva de novo, e etiqueta que não bate com nenhum tipo vira um tipo novo;
+1. cadastra a marca com a logo, os dados da empresa e as cores; se a primeira peça não tiver numeração (ex.: plaquinha só com a logo), a logo e os dados vêm da etiqueta numerada, que é onde eles estão;
+2. passa por cada página e peça. Numa folha de produção (várias etiquetas já numeradas, como as que vão para a plotter) lê **uma peça de cada arte**: o número muda, o desenho não; artes diferentes do mesmo tamanho viram tipos diferentes. Páginas só de faca são usadas junto com a arte do mesmo tamanho. Salva como **arte própria** da marca a etiqueta cujo desenho parece com um tipo existente; só o tamanho batendo não basta (desenho diferente vira tipo novo, com o nome que o operador quiser);
 3. usa a posição da logo e do cabeçalho do tipo reconhecido para recortar a logo e os dados da marca (se as letras estiverem em curva, o cabeçalho é copiado como imagem);
 4. mostra um relatório com as medidas e uma miniatura de cada tipo já na marca nova.
 

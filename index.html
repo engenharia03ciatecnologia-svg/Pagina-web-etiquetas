@@ -815,8 +815,12 @@ function fundoCaixa(ctx, r) {
   const amostra = (x, y) => { const i = (Math.min(H - 1, Math.max(0, Math.round(y))) * W + Math.min(W - 1, Math.max(0, Math.round(x)))) * 4; pts.push([d.data[i], d.data[i + 1], d.data[i + 2]]); };
   for (let t = .2; t <= .8; t += .05) { amostra(W * t, H * .14); amostra(W * t, H * .86); }
   for (let t = .25; t <= .75; t += .1) { amostra(W * .1, H * t); amostra(W * .9, H * t); }
-  const med = k => pts.map(p => p[k]).sort((a, b) => a - b)[pts.length >> 1];
-  return [med(0), med(1), med(2)];
+  /* a caixa marcada pode ser maior que o quadro branco desenhado: amostra também perto do número, dos lados dele */
+  for (let t = .3; t <= .7; t += .1) for (const u of [.04, .08, .13, .18, .82, .87, .92, .96]) amostra(W * u, H * t);
+  /* cor que mais aparece (moda), não a mediana: metade de fora da caixa puxava para o fundo escuro da etiqueta */
+  const cont = new Map(); for (const p of pts) { const k = (p[0] >> 5) << 6 | (p[1] >> 5) << 3 | p[2] >> 5, v = cont.get(k) || [0, 0, 0, 0]; v[0]++; v[1] += p[0]; v[2] += p[1]; v[3] += p[2]; cont.set(k, v); }
+  let mx = null; for (const v of cont.values()) if (!mx || v[0] > mx[0]) mx = v;
+  return [mx[1] / mx[0], mx[2] / mx[0], mx[3] / mx[0]];
 }
 function limparCaixas(ctx, campos, W, H) {
   for (const c of Object.values(campos)) {
@@ -967,8 +971,12 @@ async function aplicarMarca(ctx, m, W, H) {
         ctx.drawImage(img, (W - iw * k) / 2, (H - ih * k) / 2, iw * k, ih * k);
         continue;
       }
+      /* as caixas de número (e o título logo acima) que caem dentro da área ficam como estão */
+      const guarda = caixas.map(c => { const g = { x: Math.max(0, Math.floor(c.x - c.h * .2)), y: Math.max(0, Math.floor(c.y - c.h * 1.15)), w: Math.ceil(c.w + c.h * .4), h: Math.ceil(c.h * 2.35) }; g.w = Math.min(W - g.x, g.w); g.h = Math.min(H - g.y, g.h); return g; })
+        .filter(g => g.w > 0 && g.h > 0 && g.x < r.x + r.w && g.x + g.w > r.x && g.y < r.y + r.h && g.y + g.h > r.y).map(g => ({ g, d: ctx.getImageData(g.x, g.y, g.w, g.h) }));
       continuarArte(ctx, r);   /* apaga a logo antiga continuando o desenho em volta */
       for (const e of A.apagar || []) continuarArte(ctx, px(e));   /* pontas da logo antiga fora do retângulo */
+      for (const { g, d } of guarda) ctx.putImageData(d, g.x, g.y);
       /* espaço seguro: dentro da área, longe da borda/corte e sem encostar nos campos e nos títulos deles */
       let x0 = Math.max(r.x + r.w * .02, mg), y0 = Math.max(r.y + r.h * .02, mg), x1 = Math.min(r.x + r.w * .98, W - mg), y1 = Math.min(r.y + r.h * .98, H - mg);
       for (const c of caixas) {
@@ -1232,7 +1240,20 @@ function comSangria(r, m) {
       if (e[0] > mx) { mx = e[0]; melhor = 'rgb(' + Math.round(e[1] / e[0]) + ',' + Math.round(e[2] / e[0]) + ',' + Math.round(e[3] / e[0]) + ')'; }
     }
     x.fillStyle = melhor; x.fillRect(0, 0, o.width, o.height);
-    x.save(); x.translate(s, s); caminhoFaca(x, m, 0, 0, k, wpt, hpt); x.clip(); x.drawImage(c, 0, 0); x.restore();
+    /* a arte entra só até ~0,6 mm antes do corte: ali costuma ter sobra do PDF (fundo branco da folha, pedaço da etiqueta vizinha,
+       resto da linha rosa); essa faixa fica na cor de fundo, igual à sangria */
+    let r0 = W / d.wmm * .6;
+    { /* quanto de sobra tem: fileiras da beira (dentro do retângulo, longe dos cantos) com mais de 5% de pixels longe da cor de fundo */
+      const fc = melhor.match(/\d+/g).map(Number), cd = c.getContext('2d'), lim = W / d.wmm * 1.5;
+      const sujo = (x0, y0, w0, h0) => { const q = cd.getImageData(x0, y0, w0, h0).data; let n = 0, t = 0; for (let i = 0; i < q.length; i += 8) { t++; if (Math.abs(q[i] - fc[0]) + Math.abs(q[i + 1] - fc[1]) + Math.abs(q[i + 2] - fc[2]) > 300) n++; } return n > t * .05; };
+      const fundo = (a0, f) => { let p0 = 0; while (p0 < lim && f(Math.round(p0))) p0 += 1; return p0; };
+      /* lado em que o desenho de verdade chega na beira (foto, faixa) não conta: vale o mais fundo entre os lados só com sobra */
+      const lados = [fundo(0, y => sujo(Math.round(W * .25), y, Math.round(W * .5), 1)), fundo(0, y => sujo(Math.round(W * .25), H - 1 - y, Math.round(W * .5), 1)),
+        fundo(0, x => sujo(x, Math.round(H * .25), 1, Math.round(H * .5))), fundo(0, x => sujo(W - 1 - x, Math.round(H * .25), 1, Math.round(H * .5)))].filter(v => v < lim);
+      if (lados.length >= 2) r0 = Math.max(r0, Math.max(...lados) + W / d.wmm * .15);
+    }
+    x.save(); x.translate(s, s); x.translate(W / 2, H / 2); x.scale((W - 2 * r0) / W, (H - 2 * r0) / H); x.translate(-W / 2, -H / 2); caminhoFaca(x, m, 0, 0, k, wpt, hpt); x.restore();
+    x.save(); x.clip(); x.drawImage(c, s, s); x.restore();
     o.frac = s / W; o.fracH = s / H; r.sang = o; return o;
   }
   x.drawImage(c, 0, 0, W, 1, s, 0, W, s); x.drawImage(c, 0, H - 1, W, 1, s, H + s, W, s);          /* estica as bordas para fora */
@@ -1850,7 +1871,9 @@ async function reconhecerTipo(wmm, hmm, arte) {
     let nota = 1 - (ex + ey) / (2 * tol);
     if (!!t.faca === !!(ed && ed.faca)) nota += .25;   /* pouco peso: alguns tipos trazem o corte desenhado na arte, sem faca */
     if (numDe(t) === numDe(ed)) nota += .5;
-    if (arte && t.src) { try { const pc = parecenca(arte, await carregarImg(t.src)); nota += 3 * Math.max(0, pc); } catch (e) {} }   /* desenho parecido pesa mais que o tamanho */
+    if (arte && t.src) { let pc = 0; try { pc = parecenca(arte, await carregarImg(t.src)); } catch (e) {}
+      if (pc < .5) continue;   /* só o tamanho batendo não basta: desenho diferente é outro tipo */
+      nota += 3 * pc; }   /* desenho parecido pesa mais que o tamanho */
     if (!melhor || nota > melhor.nota) melhor = { t, nota };
   }
   return melhor && melhor.nota > .8 ? melhor.t : null;
@@ -2162,7 +2185,14 @@ async function confirmarRecorte() {
           const x0 = Math.max(px.x, ix0), y0 = Math.max(px.y, iy0), x1 = Math.min(px.x + px.w, ix1), y1 = Math.min(px.y + px.h, iy1);
           if (x1 > x0 && y1 > y0) px = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
         }
-        const corTxt = corDoTexto(ctx2, px), bg = fundoAnel(ctx2, px);
+        let bg = fundoAnel(ctx2, px);
+        if (bx) {   /* com caixa: a cor de fundo é a de dentro dela (o anel em volta do número saía para fora da caixa, no fundo escuro) */
+          const m = bx.h * c.height * .12, ri = { x: bx.x * c.width + m, y: bx.y * c.height + m, w: bx.w * c.width - 2 * m, h: bx.h * c.height - 2 * m }, dd = ctx2.getImageData(Math.round(ri.x), Math.round(ri.y), Math.max(1, Math.round(ri.w)), Math.max(1, Math.round(ri.h))), Wd = dd.width, Hd = dd.height, cont = new Map();
+          const am = (x, y) => { const i = (y * Wd + x) * 4, k = (dd.data[i] >> 5) << 6 | (dd.data[i + 1] >> 5) << 3 | dd.data[i + 2] >> 5, v = cont.get(k) || [0, 0, 0, 0]; v[0]++; v[1] += dd.data[i]; v[2] += dd.data[i + 1]; v[3] += dd.data[i + 2]; cont.set(k, v); };
+          for (let x = 0; x < Wd; x += 2) { am(x, 0); am(x, Hd - 1); } for (let y = 0; y < Hd; y += 2) { am(0, y); am(Wd - 1, y); }
+          let mx = null; for (const v of cont.values()) if (!mx || v[0] > mx[0]) mx = v; if (mx) bg = [mx[1] / mx[0], mx[2] / mx[0], mx[3] / mx[0]];
+        }
+        const corTxt = corDoTexto(ctx2, px, bg);
         if (corTxt && k === 'serie' || corTxt && !pdfc.serie) $('ecor').value = rgbHex(corTxt);
         ctx2.fillStyle = rgbHex(bg); ctx2.fillRect(px.x, px.y, px.w, px.h);
         novo[k] = { ...box, fs: Math.round(t.fs * 10000) / 10000 };
@@ -2568,13 +2598,33 @@ function famDaFonte(nome) {
 }
 const RE_EMPRESA = /cnpj|ltda|eireli|\bs\/?a\b|\bme\b|\brua\b|\bav\.?\b|avenida|rodovia|\brod\.|\bcep\b|\btel\b|fone|whats|www\.|\.com|@|cx\.? ?postal|ind[úu]stria|com[ée]rcio/i;
 /* componentes de "tinta" (diferente do fundo) da etiqueta, com a tinta engordada rx × ry mm */
+/* fora da linha de corte (cantos arredondados, contorno rosa): não é desenho da etiqueta para achar logo e cabeçalho */
+function foraDaFaca(W, H, wmm) {
+  if (!ed || !ed.faca || !ed.faca.length) return null;
+  const t = document.createElement('canvas'); t.width = W; t.height = H; const x = t.getContext('2d'), b = W / wmm * 1.2;
+  x.translate(W / 2, H / 2); x.scale((W - 2 * b) / W, (H - 2 * b) / H); x.translate(-W / 2, -H / 2); x.beginPath();
+  for (const q of ed.faca) { const P = i => [q[i] * W, q[i + 1] * H]; if (q[0] === 'M') x.moveTo(...P(1)); else if (q[0] === 'L') x.lineTo(...P(1)); else if (q[0] === 'C') x.bezierCurveTo(...P(1), ...P(3), ...P(5)); else x.closePath(); }
+  x.fillStyle = '#000'; x.fill();
+  const d = x.getImageData(0, 0, W, H).data, o = new Uint8Array(W * H); let dentro = 0;
+  for (let i = 0; i < W * H; i++) { o[i] = d[i * 4 + 3] < 128 ? 1 : 0; dentro += 1 - o[i]; }
+  return dentro > W * H * .3 ? o : null;   /* faca estranha (só furos, por ex.): ignora */
+}
+/* cor do fundo para achar desenhos: moda em faixas largas (fundo de foto/madeira tem muitos tons parecidos, e a moda fina
+   acabava caindo no branco dos textos e caixas) e só dentro do corte */
+function fundoDominante(d, W, H, fora) {
+  const cont = new Map();
+  for (let i = 0; i < W * H; i += 3) { if (fora && fora[i]) continue; const k = (d[i * 4] >> 5) << 6 | (d[i * 4 + 1] >> 5) << 3 | d[i * 4 + 2] >> 5, v = cont.get(k) || [0, 0, 0, 0]; v[0]++; v[1] += d[i * 4]; v[2] += d[i * 4 + 1]; v[3] += d[i * 4 + 2]; cont.set(k, v); }
+  let mx = null; for (const v of cont.values()) if (!mx || v[0] > mx[0]) mx = v;
+  return mx ? [mx[1] / mx[0], mx[2] / mx[0], mx[3] / mx[0]] : [255, 255, 255];
+}
 function componentes(c, bloqueio, wmm, rxmm, rymm) {
   const G = 360, W = G, H = Math.max(1, Math.round(G * c.height / c.width)), t = document.createElement('canvas'); t.width = W; t.height = H;
   const x = t.getContext('2d'); x.drawImage(c, 0, 0, W, H); const d = x.getImageData(0, 0, W, H).data;
-  const bg = corModa(x, { x: 0, y: 0, w: W, h: H }), n = W * H, ink = new Uint8Array(n), bloq = new Uint8Array(n), pxmm = W / wmm, borda = Math.round(pxmm * 1.6);
+  const fo0 = foraDaFaca(W, H, wmm), bg = fundoDominante(d, W, H, fo0), n = W * H, ink = new Uint8Array(n), bloq = new Uint8Array(n), pxmm = W / wmm, borda = Math.round(pxmm * 1.6);
   const lim = bg[0] + bg[1] + bg[2] < 300 ? 240 : 90;   /* fundo escuro costuma ter textura (carbono): exige mais contraste */
   for (let i = 0; i < n; i++) ink[i] = Math.abs(d[i * 4] - bg[0]) + Math.abs(d[i * 4 + 1] - bg[1]) + Math.abs(d[i * 4 + 2] - bg[2]) > lim ? 1 : 0;
   for (let y = 0; y < H; y++) for (let x2 = 0; x2 < W; x2++) if (x2 < borda || y < borda || x2 >= W - borda || y >= H - borda) bloq[y * W + x2] = 1;
+  if (fo0) for (let i = 0; i < n; i++) if (fo0[i]) bloq[i] = 1;
   for (const b of bloqueio) { const x0 = Math.max(0, Math.floor(b.x * W)), y0 = Math.max(0, Math.floor(b.y * H)), x1 = Math.min(W, Math.ceil((b.x + b.w) * W)), y1 = Math.min(H, Math.ceil((b.y + b.h) * H)); for (let y = y0; y < y1; y++) for (let x2 = x0; x2 < x1; x2++) bloq[y * W + x2] = 1; }
   const rx = Math.max(0, Math.round(pxmm * rxmm)), ry = Math.max(0, Math.round(pxmm * rymm)), gorda = new Uint8Array(n);
   for (let y = 0; y < H; y++) for (let x2 = 0; x2 < W; x2++) if (ink[y * W + x2] && !bloq[y * W + x2]) for (let dy = -ry; dy <= ry; dy++) { const yy = y + dy; if (yy < 0 || yy >= H) continue; for (let dx = -rx; dx <= rx; dx++) { const xx = x2 + dx; if (xx >= 0 && xx < W && !bloq[yy * W + xx]) gorda[yy * W + xx] = 1; } }
@@ -2594,7 +2644,7 @@ function componentes(c, bloqueio, wmm, rxmm, rymm) {
 /* sem imagem no PDF (ou imagem de fundo): a logo é o maior desenho "compacto" fora de textos, caixas e borda */
 function logoPorDesenho(c, bloqueio, wmm) {
   for (const r of [.5, .25]) {
-    const cs = componentes(c, bloqueio, wmm, r, r).filter(k => k.w * k.h > .04 && k.w * k.h < .45 && k.wmm / k.hmm > .3 && k.wmm / k.hmm < 3.5);
+    const cs = componentes(c, bloqueio, wmm, r, r).filter(k => k.w * k.h > .04 && k.w * k.h < .45 && k.wmm / k.hmm > .3 && k.wmm / k.hmm < 5);   /* logo com nome por extenso é larga (ex.: símbolo + ARAGUAÍNA BALANÇAS) */
     if (cs.length) { const g = cs.sort((a, b) => b.w * b.h - a.w * a.h)[0], pad = .006; return { x: Math.max(0, g.x - pad), y: Math.max(0, g.y - pad), w: Math.min(1, g.w + 2 * pad), h: Math.min(1, g.h + 2 * pad) }; }
   }
   return null;
@@ -2662,10 +2712,11 @@ function crescerLogo(c, semente, bloqueio, wmm) {
 function crescerLogo1(c, semente, bloqueio, wmm, raio) {
   const G = 360, W = G, H = Math.max(1, Math.round(G * c.height / c.width)), t = document.createElement('canvas'); t.width = W; t.height = H;
   const x = t.getContext('2d'); x.drawImage(c, 0, 0, W, H); const d = x.getImageData(0, 0, W, H).data;
-  const bg = corModa(x, { x: 0, y: 0, w: W, h: H }), n = W * H, ink = new Uint8Array(n), bloq = new Uint8Array(n), lim = bg[0] + bg[1] + bg[2] < 300 ? 240 : 90;
+  const fo0 = foraDaFaca(W, H, wmm), bg = fundoDominante(d, W, H, fo0), n = W * H, ink = new Uint8Array(n), bloq = new Uint8Array(n), lim = bg[0] + bg[1] + bg[2] < 300 ? 240 : 90;
   for (let i = 0; i < n; i++) ink[i] = Math.abs(d[i * 4] - bg[0]) + Math.abs(d[i * 4 + 1] - bg[1]) + Math.abs(d[i * 4 + 2] - bg[2]) > lim ? 1 : 0;
   const pxmm = W / wmm, borda = Math.round(pxmm * 1.6);
   for (let y = 0; y < H; y++) for (let x2 = 0; x2 < W; x2++) if (x2 < borda || y < borda || x2 >= W - borda || y >= H - borda) bloq[y * W + x2] = 1;
+  if (fo0) for (let i = 0; i < n; i++) if (fo0[i]) bloq[i] = 1;
   for (const b of bloqueio) { const x0 = Math.max(0, Math.floor(b.x * W)), y0 = Math.max(0, Math.floor(b.y * H)), x1 = Math.min(W, Math.ceil((b.x + b.w) * W)), y1 = Math.min(H, Math.ceil((b.y + b.h) * H)); for (let y = y0; y < y1; y++) for (let x2 = x0; x2 < x1; x2++) bloq[y * W + x2] = 1; }
   /* tinta engordada ~0,7 mm: liga as partes de uma mesma logo */
   const r = Math.max(1, Math.round(pxmm * raio)), gorda = new Uint8Array(n);
@@ -2695,8 +2746,8 @@ function reconhecerMarca(sel, c) {
   if (emp.length) {
     const fs = emp.map(t => t.fh).sort((a, b) => a - b)[emp.length >> 1];
     let y0 = Math.min(...emp.map(t => t.y)), y1 = Math.max(...emp.map(t => t.y + t.h * 1.25));
-    for (let mud = true; mud;) { mud = false; for (const t of ts) { if (Math.abs(t.fh - fs) / fs > .25 || ehAno(t.str) || ehNumero(t.str)) continue; if (t.y + t.h * 1.25 >= y0 - fs * .8 && t.y <= y1 + fs * .8 && (t.y < y0 || t.y + t.h * 1.25 > y1)) { y0 = Math.min(y0, t.y); y1 = Math.max(y1, t.y + t.h * 1.25); mud = true; } } }
-    const lin = ts.filter(t => t.y >= y0 - 1 && t.y + t.h <= y1 + 1);
+    for (let mud = true; mud;) { mud = false; for (const t of ts) { if (Math.abs(t.fh - fs) / fs > .25 || ehAno(t.str) || ehNumero(t.str) || ROT_ANO.test(t.str) || ROT_SER.test(t.str)) continue; if (t.y + t.h * 1.25 >= y0 - fs * .8 && t.y <= y1 + fs * .8 && (t.y < y0 || t.y + t.h * 1.25 > y1)) { y0 = Math.min(y0, t.y); y1 = Math.max(y1, t.y + t.h * 1.25); mud = true; } } }
+    const lin = ts.filter(t => t.y >= y0 - 1 && t.y + t.h <= y1 + 1 && !ehAno(t.str) && !ehNumero(t.str) && !ROT_ANO.test(t.str) && !ROT_SER.test(t.str));
     const x0 = Math.min(...lin.map(t => t.x)), x1 = Math.max(...lin.map(t => t.x + t.w)), pad = fs * .25;
     res.cab = rel({ x: Math.max(sel.x, x0 - pad), y: y0 - pad, w: Math.min(sel.x + sel.w, x1 + pad) - Math.max(sel.x, x0 - pad), h: y1 - y0 + pad * 2 });
     res.como.push('os dados da empresa (' + emp.length + (emp.length > 1 ? ' linhas' : ' linha') + ')');
@@ -2707,7 +2758,10 @@ function reconhecerMarca(sel, c) {
     return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
   }).filter(r => r.w > 0 && r.h > 0 && r.w * r.h < sel.w * sel.h * .35 && r.w < sel.w * .8 && r.w * r.h > sel.w * sel.h * .01);   /* imagem grande ou faixa de fora a fora é fundo, não logo */
   /* a logo cresce a partir das imagens: junta o desenho vizinho (letras em curva, símbolo), sem pegar fundo, textos, caixas e borda */
-  const bloqueio = [...ts.map(t => rel({ x: t.x, y: t.y - t.h * .2, w: t.w, h: t.h * 1.4 })), ...(res.cab ? [res.cab] : []), ...['ano', 'serie'].filter(k => cxs && cxs[k] && numDe(ed) !== 'nenhum').map(k => ({ x: cxs[k].x - cxs[k].w * .08, y: cxs[k].y - cxs[k].h * 1.5, w: cxs[k].w * 1.16, h: cxs[k].h * 2.6 })), ...ultimosAchados];
+  /* rótulos das caixas escritos em texto no PDF já estão bloqueados como texto; a faixa acima da caixa só se bloqueia
+     quando o rótulo é desenho (letras em curva) — senão uma logo encostada em cima da caixa saía cortada */
+  const rotEmTexto = ts.some(t => ROT_ANO.test(t.str) || ROT_SER.test(t.str));
+  const bloqueio = [...ts.map(t => rel({ x: t.x, y: t.y - t.h * .2, w: t.w, h: t.h * 1.4 })), ...(res.cab ? [res.cab] : []), ...['ano', 'serie'].filter(k => cxs && cxs[k] && numDe(ed) !== 'nenhum').map(k => rotEmTexto ? { x: cxs[k].x, y: cxs[k].y, w: cxs[k].w, h: cxs[k].h } : { x: cxs[k].x - cxs[k].w * .08, y: cxs[k].y - cxs[k].h * 1.5, w: cxs[k].w * 1.16, h: cxs[k].h * 2.6 }), ...ultimosAchados];
   const seeds = ims.map(rel).sort((a, b) => a.w * a.h - b.w * b.h);
   let melhor = null;
   for (const sd of seeds) { const g = crescerLogo(c, sd, bloqueio, ed.wmm || 70); if (g && (!melhor || g.w * g.h > melhor.w * melhor.h)) melhor = g; }
@@ -2718,7 +2772,10 @@ function reconhecerMarca(sel, c) {
   if (!melhor) melhor = logoPorDesenho(c, bloqueio, ed.wmm || 70);
   /* a logo não invade a coluna dos números (caixas e seus rótulos) */
   const nums = ['ano', 'serie'].filter(k => cxs && cxs[k] && numDe(ed) !== 'nenhum').map(k => cxs[k]);
-  if (melhor && nums.length) {
+  /* logo que passa por baixo/por cima das caixas (ex.: nome por extenso embaixo de tudo) não é cortada: a troca de logo
+     protege as caixas. Só corta quando a logo fica ao lado delas, na mesma altura */
+  const ladoAlado = melhor && nums.length && (() => { const y0 = Math.min(...nums.map(b => b.y - b.h * 1.2)), y1 = Math.max(...nums.map(b => b.y + b.h)); const sob = Math.max(0, Math.min(melhor.y + melhor.h, y1) - Math.max(melhor.y, y0)); return sob > melhor.h * .6; })();
+  if (melhor && nums.length && ladoAlado) {
     const cx0 = Math.min(...nums.map(b => b.x)) - .02, cx1 = Math.max(...nums.map(b => b.x + b.w)) + .02;
     if (melhor.x < cx0 && melhor.x + melhor.w > cx0) melhor.w = cx0 - melhor.x;
     else if (melhor.x < cx1 && melhor.x + melhor.w > cx1 && melhor.x > cx0) { melhor.w = melhor.x + melhor.w - cx1; melhor.x = cx1; }
@@ -2945,6 +3002,20 @@ function dadosDaMarca() {
   if (a) {
     const l = document.createElement('canvas'); l.width = Math.max(1, Math.round(a.w * c.width)); l.height = Math.max(1, Math.round(a.h * c.height));
     l.getContext('2d').drawImage(c, -a.x * c.width, -a.y * c.height);
+    /* texto do PDF que passa por cima da área (ex.: título encostado na logo) não é logo: some com a cor do fundo */
+    if (pagina0 && pagina0.textos && sel) {
+      const lx = l.getContext('2d'), bgL = corModa(lx, { x: 0, y: 0, w: l.width, h: l.height }), kx = l.width / (a.w * sel.w), ky = l.height / (a.h * sel.h);
+      lx.fillStyle = rgbHex(bgL);
+      for (const cp of Object.values(cxsNum() || {})) {   /* caixas de número que caem dentro da área também não são logo */
+        const rx = (cp.x - a.x) / a.w * l.width, ry = (cp.y - a.y) / a.h * l.height, rw = cp.w / a.w * l.width, rh = cp.h / a.h * l.height;
+        if (rx + rw > 0 && ry + rh > 0 && rx < l.width && ry < l.height) lx.fillRect(rx - rh * .15, ry - rh * .15, rw + rh * .3, rh * 1.3);
+      }
+      for (const t of pagina0.textos) {
+        const rx = (t.x - (sel.x + a.x * sel.w)) * kx, ry = (t.y - (sel.y + a.y * sel.h)) * ky, rw = t.w * kx, rh = t.h * ky;
+        if (rx + rw <= 0 || ry + rh <= 0 || rx >= l.width || ry >= l.height) continue;
+        lx.fillRect(rx - rh * .08, ry - rh * .15, rw + rh * .16, rh * 1.3);
+      }
+    }
     const t = aparar(l); out.logo = t.canvas.toDataURL('image/png'); if (t.fundo) out.fundo = t.fundo;
   }
   if (cxs && cxs.cab && $('eareacab').checked && pagina0 && pagina0.textos && sel) {
@@ -2974,8 +3045,15 @@ function pecasRosa() {
   const cs = (pagina0.caminhos || []).filter(c => ehRosa(c.cor)), grandes = cs.filter(c => c.bb.w > 40 && c.bb.h > 40);
   const fora = grandes.filter(c => !grandes.some(o => o !== c && o.bb.x <= c.bb.x && o.bb.y <= c.bb.y && o.bb.x + o.bb.w >= c.bb.x + c.bb.w && o.bb.y + o.bb.h >= c.bb.y + c.bb.h));
   const tipos2 = [];
-  for (const c of fora) if (!tipos2.some(t => Math.abs(t.bb.w - c.bb.w) < c.bb.w * .04 && Math.abs(t.bb.h - c.bb.h) < c.bb.h * .04)) tipos2.push(c);
-  return tipos2.slice(0, 8);
+  /* uma peça de cada arte: mesmo tamanho só conta como igual se o desenho também for (o número muda, o resto não) */
+  const pc = pagina0.canvas, rec = bb => { const t = document.createElement('canvas'); t.width = Math.max(1, Math.round(bb.w)); t.height = Math.max(1, Math.round(bb.h)); t.getContext('2d').drawImage(pc, bb.x, bb.y, bb.w, bb.h, 0, 0, t.width, t.height); return t; };
+  for (const c of fora) {
+    if (tipos2.length >= 8) break;
+    const mesmos = tipos2.filter(t => Math.abs(t.bb.w - c.bb.w) < c.bb.w * .04 && Math.abs(t.bb.h - c.bb.h) < c.bb.h * .04);
+    if (mesmos.some(t => { t.img = t.img || rec(t.bb); return parecenca(t.img, rec(c.bb)) > .75; })) continue;
+    tipos2.push(c);
+  }
+  return tipos2;
 }
 async function criarMarcaDePdf() {
   const em = $('pmsg'), rel = $('prel'), nome = $('pnome').value.trim(), f = $('pfile').files[0];
@@ -2984,7 +3062,7 @@ async function criarMarcaDePdf() {
   if (!f) { em.className = 'msg err'; em.textContent = 'Escolha o PDF da marca.'; return; }
   rel.textContent = ''; $('pcriar').disabled = true; em.className = 'msg'; em.textContent = 'Abrindo o PDF…';
   /* marca que já existe: as artes vão para ela, sem criar outra */
-  let marca = todasMarcas().find(b => b.nome.toLowerCase() === nome.toLowerCase()) || null; const feitos = [], criados = [];
+  let marca = todasMarcas().find(b => b.nome.toLowerCase() === nome.toLowerCase()) || null, criadaAgora = false, fonteMarcaNum = false, liMarca = null; const feitos = [], criados = [];
   if (!marca) { const oc = [...marcasFixas, ...minhasMarcas].find(b => b.nome.toLowerCase() === nome.toLowerCase()); if (oc) { ocultar('marcas', oc.id, false); marca = oc; preencherMarcas(); listarMarcas(); } }   /* marca fixa que tinha sido excluída volta */
   if (marca) item('ok', 'A marca ' + marca.nome + ' já existia: as artes do PDF vão para ela.');
   try {
@@ -3019,13 +3097,25 @@ async function criarMarcaDePdf() {
           if (tt.areas.cab) { cxs.cab = { ...tt.areas.cab }; $('eareacab').checked = true; }
           if (tt.areas.logo2) cxs.logo2 = { ...tt.areas.logo2 };
         }
+        /* a marca criada agora a partir de uma peça sem numeração (ex.: plaquinha só com a logo) pega logo e dados
+           da etiqueta numerada quando ela aparece: é ali que estão os dados da empresa e a logo no tamanho de uso */
+        if (marca && criadaAgora && (ed.caixasAchadas && !fonteMarcaNum || !(marca.cabecalho || marca.cabImg))) {
+          const dd = dadosDaMarca(), antes = !!(marca.cabecalho || marca.cabImg);
+          if (dd.logo || dd.cabecalho || dd.cabImg) {
+            marca = normMarca({ ...marca, ...Object.fromEntries(Object.entries(dd).filter(([, v]) => v)) });
+            try { await idb.gravarMarca(marca); } catch (e) {}
+            minhasMarcas = [...minhasMarcas.filter(x => x.id !== marca.id), marca]; preencherMarcas(); listarMarcas(); limparCache(marca.id);
+            if (ed.caixasAchadas) fonteMarcaNum = true;
+          }
+        }
         /* a primeira etiqueta lida cria a marca */
         if (!marca) {
+          criadaAgora = true; fonteMarcaNum = !!ed.caixasAchadas;
           const dd = dadosDaMarca();
           marca = normMarca({ id: 'b' + Date.now(), nome, ...dd });
           try { await idb.gravarMarca(marca); } catch (e) { throw new Error('Não foi possível salvar a marca neste navegador.'); }
           minhasMarcas = [...minhasMarcas.filter(x => x.id !== marca.id), marca]; preencherMarcas(); listarMarcas();
-          item(dd.logo && (dd.cabecalho || dd.cabImg) ? 'ok' : 'av', 'Marca ' + nome + ' criada' + (dd.logo ? ' com a logo' : ' sem logo (não achei a logo na etiqueta: envie em Editar na marca)') + (dd.cabecalho ? ', os dados da empresa' : dd.cabImg ? ', os dados da empresa (copiados como imagem da etiqueta)' : ', sem os dados da empresa (digite em Editar na marca)') + ' e as cores da etiqueta.');
+          liMarca = item('ok', '');
         }
         $('emarcaorig').value = marca.nome;
         /* "mesma arte" só quando é praticamente idêntica e a marca é a dona do tipo; de outra marca, mesmo parecida, é a arte dela */
@@ -3051,6 +3141,11 @@ async function criarMarcaDePdf() {
       }
     }
     if (!marca) throw new Error('Não achei nenhuma etiqueta no PDF.');
+    if (liMarca) {   /* resumo da marca no fim: logo e dados podem ter vindo de etiquetas diferentes do PDF */
+      const lg = !!marca.logo, cb = !!(marca.cabecalho || marca.cabImg);
+      liMarca.className = lg && cb ? 'ok' : 'av';
+      liMarca.textContent = 'Marca ' + nome + ' criada' + (lg ? ' com a logo' : ' sem logo (não achei a logo na etiqueta: envie em Editar na marca)') + (marca.cabecalho ? ', os dados da empresa' : marca.cabImg ? ', os dados da empresa (copiados como imagem da etiqueta)' : ', sem os dados da empresa (digite em Editar na marca)') + ' e as cores da etiqueta.';
+    }
     /* os tipos sem arte própria saem adaptados para a marca */
     const resto = tipos().filter(t => !feitos.includes(t.id) && !criados.includes(t.id));
     for (const t of resto) {
@@ -3162,7 +3257,11 @@ function aparar(c) {
   for (const p of volta) { if (d[p * 4 + 3] < 20) { nt++; continue; } const k = (d[p * 4] >> 4) << 8 | (d[p * 4 + 1] >> 4) << 4 | d[p * 4 + 2] >> 4, v = cont.get(k) || [0, 0, 0, 0]; v[0]++; v[1] += d[p * 4]; v[2] += d[p * 4 + 1]; v[3] += d[p * 4 + 2]; cont.set(k, v); }
   let mx = null; for (const v of cont.values()) if (!mx || v[0] > mx[0]) mx = v;
   const transp = nt > volta.length * .5 || !mx, ref = mx ? [mx[1] / mx[0], mx[2] / mx[0], mx[3] / mx[0], 255] : [255, 255, 255, 255];
-  const fundoP = i => transp ? d[i + 3] < 20 : Math.abs(d[i] - ref[0]) + Math.abs(d[i + 1] - ref[1]) + Math.abs(d[i + 2] - ref[2]) < 40;
+  /* fundo com textura (foto, madeira, carbono): a volta varia muito, então a tolerância cresce junto */
+  let esp = 0, ne = 0; if (!transp) for (const p of volta) { if (d[p * 4 + 3] < 20) continue; const dv = Math.abs(d[p * 4] - ref[0]) + Math.abs(d[p * 4 + 1] - ref[1]) + Math.abs(d[p * 4 + 2] - ref[2]); esp += Math.min(dv, 200); ne++; }
+  esp = ne ? esp / ne : 0;
+  const tol = Math.max(40, Math.min(170, esp * 3)), k0 = tol * .75, k1 = tol * 1.5;
+  const fundoP = i => transp ? d[i + 3] < 20 : Math.abs(d[i] - ref[0]) + Math.abs(d[i + 1] - ref[1]) + Math.abs(d[i + 2] - ref[2]) < tol;
   /* pedaços que não são da logo: risquinhos soltos e linhas (contorno/corte da etiqueta) encostadas na borda do recorte */
   const tinta = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) tinta[i] = fundoP(i * 4) ? 0 : 1;
   const lab = new Int32Array(W * H), fila = new Int32Array(W * H), lixo = [], comps = []; let nl = 0;
@@ -3199,7 +3298,7 @@ function aparar(c) {
   const r = document.createElement('canvas'); r.width = x1 - x0 + 1; r.height = y1 - y0 + 1; const rx = r.getContext('2d'); rx.drawImage(c, -x0, -y0);
   if (!transp) {   /* o fundo da logo vira transparente: assim a cor de fundo da marca pode ser trocada */
     const id = rx.getImageData(0, 0, r.width, r.height), q = id.data;
-    for (let i = 0; i < q.length; i += 4) { const dd = Math.abs(q[i] - ref[0]) + Math.abs(q[i + 1] - ref[1]) + Math.abs(q[i + 2] - ref[2]); if (dd < 30) q[i + 3] = 0; else if (dd < 60) q[i + 3] = Math.round((dd - 30) / 30 * 255); }
+    for (let i = 0; i < q.length; i += 4) { const dd = Math.abs(q[i] - ref[0]) + Math.abs(q[i + 1] - ref[1]) + Math.abs(q[i + 2] - ref[2]); if (dd < k0) q[i + 3] = 0; else if (dd < k1) q[i + 3] = Math.round((dd - k0) / (k1 - k0) * 255); }
     rx.putImageData(id, 0, 0);
   }
   return { canvas: r, fundo: transp ? null : rgbHex(ref.slice(0, 3)) };
