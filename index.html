@@ -169,6 +169,7 @@ details>label{margin-bottom:16px}
 .blist .lg img{max-width:92%;max-height:84px;object-fit:contain}
 .blist .lg.sem{background:repeating-linear-gradient(45deg,var(--field) 0 8px,var(--card) 8px 16px)!important;color:var(--mut);font-size:13px;font-weight:600;text-align:center;padding:8px}
 .blist h3{margin:0;font-size:15px;display:flex;align-items:center;gap:8px}
+.mcard h3 small.orig{font-weight:600;font-size:12px;color:var(--mut)}
 .blist .cores{display:inline-flex;gap:3px}.blist .cores i{width:14px;height:14px;border-radius:4px;border:1px solid var(--line)}
 .blist .tp{font-size:12px;color:var(--mut);white-space:pre-line;max-height:3.6em;overflow:hidden}
 .blist .row{display:flex;gap:6px;flex-wrap:wrap}
@@ -1556,6 +1557,7 @@ function listarModelos() {
     const tp = document.createElement('span'); tp.className = 'tp';
     const base = m.variantDe && todos().find(t => t.id === m.variantDe);
     if (base) h3.textContent = base.nome + ' · arte da ' + (m.marcaOrig || '?');
+    else if (m.marcaOrig) { const og = document.createElement('small'); og.className = 'orig'; og.textContent = 'arte original da ' + m.marcaOrig.split(',').map(v => v.trim()).join(' / '); h3.append(document.createElement('br'), og); }
     tp.textContent = mm(d.wmm) + ' × ' + mm(d.hmm) + ' mm · ' + (fixos.includes(m) ? 'disponível para todos' : ehFixo(m.id) ? 'ajustado neste navegador' : 'salvo neste navegador');
     const row = document.createElement('div'); row.className = 'row';
     const bt = (txt, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; if (cls) b.className = cls; b.addEventListener('click', fn); row.append(b); };
@@ -1564,8 +1566,9 @@ function listarModelos() {
         const o = todasMarcas().find(x => origens(m).includes(x.nome.toLowerCase())); if (o) $('marca').value = o.id; preencherSelect();
         $('modelo').value = m.variantDe; trocouModelo(); aba('gerar'); return;
       }
-      const b = todasMarcas().find(x => x.id === $('marca').value);
-      if (!b || !serveParaMarca(m, b)) { const o = todasMarcas().find(x => m.marcaOrig && x.nome.toLowerCase() === m.marcaOrig.toLowerCase()); if (o) $('marca').value = o.id; preencherSelect(); }
+      /* "Usar" num modelo usa ele como ele é: escolhe a marca original dele */
+      const o = todasMarcas().find(x => origens(m).includes(x.nome.toLowerCase()));
+      if (o) $('marca').value = o.id; preencherSelect();
       $('modelo').value = m.id; trocouModelo(); aba('gerar');
     });
     bt('Editar', '', () => abrirEditor(m));
